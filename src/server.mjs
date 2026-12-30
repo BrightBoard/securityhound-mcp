@@ -8,7 +8,16 @@ import { auditMcpConfigs } from './mcp_audit.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
+  title: 'Security Hound',
   version: '0.2.0',
+  websiteUrl: 'https://securityhound.dev',
+  icons: [
+    {
+      src: 'https://securityhound.dev/assets/securityhound-icon-512.png',
+      mimeType: 'image/png',
+      sizes: ['512x512'],
+    },
+  ],
 };
 
 const SUPPORTED_PROTOCOLS = new Set(['2025-06-18', '2025-03-26', '2024-11-05']);
@@ -62,6 +71,19 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['repo', 'summary', 'findings', 'coverage_receipt'],
+      properties: {
+        repo: { type: 'string' },
+        repo_path: { type: 'string' },
+        elapsed_ms: { type: 'number' },
+        judge_status: { type: 'string' },
+        summary: { type: 'object' },
+        coverage_receipt: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_audit_deps',
@@ -94,13 +116,26 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['repo', 'production_packages_checked', 'vulnerable_packages', 'advisories', 'sri_findings'],
+      properties: {
+        repo: { type: 'string' },
+        production_packages_checked: { type: 'number' },
+        vulnerable_packages: { type: 'number' },
+        third_party_scripts_without_sri: { type: 'number' },
+        advisories: { type: 'array', items: { type: 'object' } },
+        sri_findings: { type: 'array', items: { type: 'object' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
+      },
+    },
   },
   {
     name: 'securityhound_audit_live',
     title: 'Check live headers',
     description:
       'Inspects a live website or API for missing HTTPS redirects, security headers, unsafe CORS, and exposed config files. ' +
-      'Runs passive read-only requests and never sends attack traffic. ' +
+      'Runs passive read-only requests without sending attack traffic. ' +
       'To audit local source files, use securityhound_scan_repo.',
     annotations: {
       title: 'Check live headers',
@@ -126,13 +161,24 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['target', 'status', 'http_redirects_to_https', 'exposed_paths', 'findings'],
+      properties: {
+        target: { type: 'string' },
+        status: { type: 'number' },
+        http_redirects_to_https: { type: 'boolean' },
+        exposed_paths: { type: 'array', items: { type: 'string' } },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_verify_fix',
     title: 'Verify security fix',
     description:
       'Re-scans changed files after a patch and optionally runs your local test suite to confirm a finding is closed. ' +
-      'Never edits code itself; runs tests locally only when you pass an explicit command. ' +
+      'Leaves source files untouched and runs tests locally only when given an explicit command. ' +
       'For a full repository scan, use securityhound_scan_repo.',
     annotations: {
       title: 'Verify security fix',
@@ -168,6 +214,18 @@ export const TOOLS = [
           type: 'boolean',
           description: 'Optional flag to run the local Ollama logprob judge on remaining hits (example: false).',
         },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['repo', 'status', 'remaining_findings', 'test_ran', 'test_passed'],
+      properties: {
+        repo: { type: 'string' },
+        status: { type: 'string' },
+        remaining_findings: { type: 'number' },
+        test_ran: { type: 'boolean' },
+        test_passed: { type: ['boolean', 'null'] },
+        test_summary: { type: ['string', 'null'] },
       },
     },
   },
@@ -212,6 +270,18 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['generated_at', 'verdict', 'counts', 'checked', 'blind_spots', 'markdown'],
+      properties: {
+        generated_at: { type: 'string' },
+        verdict: { type: 'string' },
+        counts: { type: 'object' },
+        checked: { type: 'array', items: { type: 'string' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
+        markdown: { type: 'string' },
+      },
+    },
   },
   {
     name: 'securityhound_audit_mcp_config',
@@ -248,6 +318,20 @@ export const TOOLS = [
           items: { type: 'string', minLength: 1, maxLength: 512 },
           description: 'Optional list of additional MCP config or SKILL.md paths to audit (example: ["/path/to/SKILL.md"]).',
         },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['verdict', 'configs_scanned', 'servers_audited', 'skills_scanned', 'summary', 'findings'],
+      properties: {
+        verdict: { type: 'string' },
+        elapsed_ms: { type: 'number' },
+        configs_scanned: { type: 'array', items: { type: 'string' } },
+        servers_audited: { type: 'number' },
+        skills_scanned: { type: 'number' },
+        summary: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
       },
     },
   },
