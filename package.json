@@ -10,6 +10,12 @@
   "bin": {
     "securityhound-mcp": "bin/securityhound-mcp.mjs"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "node bin/securityhound-mcp.mjs",
     "test": "node --test test/*.test.mjs"

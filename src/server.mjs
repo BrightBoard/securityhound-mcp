@@ -10,15 +10,17 @@ export const SERVER_INFO = {
   version: '0.1.0',
 };
 
-// Under 512 chars per mcp-tool-words / PLAYBOOK §2b
+const SUPPORTED_PROTOCOLS = new Set(['2025-06-18', '2025-03-26', '2024-11-05']);
+
+// Under 512 chars per mcp-tool-words / PLAYBOOK §2b, incl. mandatory Anthropic disclaimer line
 export const SERVER_INSTRUCTIONS =
   'Security Hound audits code, dependencies, and live sites with low noise and a coverage receipt.\n' +
-  '- Scan local source code: securityhound_scan_repo\n' +
+  '- Scan local code: securityhound_scan_repo\n' +
   '- Audit lockfiles and scripts: securityhound_audit_deps\n' +
   '- Check live HTTPS headers: securityhound_audit_live\n' +
   '- Re-scan and verify a fix: securityhound_verify_fix\n' +
   '- Build a coverage receipt: securityhound_receipt\n' +
-  'Never edits files, never sends exploit traffic, and never uploads private code.';
+  'Automated checks are not a formal penetration test or legal compliance audit. Never edits files or sends exploit traffic.';
 
 export const TOOLS = [
   {
@@ -42,11 +44,14 @@ export const TOOLS = [
       properties: {
         repoPath: {
           type: 'string',
+          minLength: 1,
+          maxLength: 512,
           description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
         },
         subpaths: {
           type: 'array',
-          items: { type: 'string' },
+          maxItems: 50,
+          items: { type: 'string', minLength: 1, maxLength: 256 },
           description: 'Optional list of relative files or folders to scope the scan (example: ["src/auth", "wrangler.toml"]).',
         },
         useLocalJudge: {
@@ -77,6 +82,8 @@ export const TOOLS = [
       properties: {
         repoPath: {
           type: 'string',
+          minLength: 1,
+          maxLength: 512,
           description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
         },
         checkOsv: {
@@ -107,6 +114,8 @@ export const TOOLS = [
       properties: {
         url: {
           type: 'string',
+          minLength: 8,
+          maxLength: 512,
           description: 'Public HTTPS URL of the site or API to inspect (example: "https://example.com").',
         },
         checkExposedPaths: {
@@ -120,12 +129,12 @@ export const TOOLS = [
     name: 'securityhound_verify_fix',
     title: 'Verify security fix',
     description:
-      'Re-scans changed files after a patch and optionally runs your test suite to confirm a finding is closed. ' +
-      'Never edits code and runs tests only when you pass an explicit command. ' +
+      'Re-scans changed files after a patch and optionally runs your local test suite to confirm a finding is closed. ' +
+      'Never edits code itself; runs tests locally only when you pass an explicit command. ' +
       'For a full repository scan, use securityhound_scan_repo.',
     annotations: {
       title: 'Verify security fix',
-      readOnlyHint: true,
+      readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
       openWorldHint: false,
@@ -137,16 +146,21 @@ export const TOOLS = [
       properties: {
         repoPath: {
           type: 'string',
+          minLength: 1,
+          maxLength: 512,
           description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
         },
         changedFiles: {
           type: 'array',
-          items: { type: 'string' },
+          maxItems: 50,
+          items: { type: 'string', minLength: 1, maxLength: 256 },
           description: 'Relative paths of modified files to re-scan (example: ["src/customers.js"]).',
         },
         testCommand: {
           type: 'string',
-          description: 'Optional test runner command to execute after re-scanning (example: "npm test").',
+          minLength: 1,
+          maxLength: 256,
+          description: 'Optional local test runner command to execute after re-scanning (example: "npm test").',
         },
         useLocalJudge: {
           type: 'boolean',
@@ -160,14 +174,14 @@ export const TOOLS = [
     title: 'Build coverage receipt',
     description:
       'Produces a plain-language security coverage receipt showing what was checked, what passed, what stays open, and known blind spots. ' +
-      'Summarizes local scan results without modifying files or contacting external servers. ' +
-      'To run a fresh scan first, use securityhound_scan_repo.',
+      'Can include local scans, OSV advisory checks, and live header checks when given paths or a URL. ' +
+      'To run a detailed code scan alone, use securityhound_scan_repo.',
     annotations: {
       title: 'Build coverage receipt',
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
-      openWorldHint: false,
+      openWorldHint: true,
     },
     inputSchema: {
       type: 'object',
@@ -176,20 +190,95 @@ export const TOOLS = [
       properties: {
         repoPath: {
           type: 'string',
-          description: 'Optional local repository path to scan on the fly before building the receipt (example: "/Users/me/projects/my-app").',
+          minLength: 1,
+          maxLength: 512,
+          description: 'Optional local repository path to scan before building the receipt (example: "/Users/me/projects/my-app").',
         },
         liveUrl: {
           type: 'string',
+          minLength: 8,
+          maxLength: 512,
           description: 'Optional public HTTPS URL to include live header verification in the receipt (example: "https://example.com").',
         },
         checkOsv: {
           type: 'boolean',
-          description: 'Whether to include OSV lockfile checks when repoPath is provided (example: true).',
+          description: 'Whether to query public OSV advisories when repoPath is provided (example: true).',
         },
       },
     },
   },
 ];
+
+function validateArgs(name, args) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    return 'Tool arguments must be a JSON object.';
+  }
+  const checkStr = (k, req, min = 1, max = 512) => {
+    const v = args[k];
+    if (v === undefined) return req ? `Missing required argument "${k}".` : null;
+    if (typeof v !== 'string' || v.length < min || v.length > max) return `Argument "${k}" must be a string (${min}..${max} chars).`;
+    return null;
+  };
+  const checkStrArr = (k, maxItems = 50) => {
+    const v = args[k];
+    if (v === undefined) return null;
+    if (!Array.isArray(v) || v.length > maxItems || v.some(x => typeof x !== 'string' || !x.length || x.length > 256)) {
+      return `Argument "${k}" must be an array of up to ${maxItems} non-empty strings.`;
+    }
+    return null;
+  };
+
+  if (name === 'securityhound_scan_repo') return checkStr('repoPath', true) || checkStrArr('subpaths');
+  if (name === 'securityhound_audit_deps') return checkStr('repoPath', true);
+  if (name === 'securityhound_audit_live') return checkStr('url', true, 8);
+  if (name === 'securityhound_verify_fix') return checkStr('repoPath', true) || checkStrArr('changedFiles') || checkStr('testCommand', false, 1, 256);
+  if (name === 'securityhound_receipt') return checkStr('repoPath', false) || checkStr('liveUrl', false, 8);
+  return `Unknown tool: ${name}`;
+}
+
+function formatMarkdown(name, data) {
+  if (name === 'securityhound_receipt') return data.markdown.slice(0, 7800);
+  if (name === 'securityhound_scan_repo') {
+    const lines = [
+      `## Security Hound Scan: \`${data.repo}\``,
+      `- Files scanned: **${data.summary.files_scanned}** | Active findings: **${data.summary.active_findings}** (High: ${data.summary.by_severity.HIGH}, Medium: ${data.summary.by_severity.MEDIUM}, Low: ${data.summary.by_severity.LOW}) | Suppressed FP: ${data.summary.suppressed_false_positives}`,
+    ];
+    for (const f of data.findings.slice(0, 25)) {
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
+    return lines.join('\n').slice(0, 7800);
+  }
+  if (name === 'securityhound_audit_deps') {
+    const lines = [
+      `## Dependency Audit: \`${data.repo}\``,
+      `- Lockfiles: ${data.lockfiles_checked.join(', ') || 'none'} | Production packages: **${data.production_packages_checked}** | OSV advisories: **${data.vulnerable_packages}** | External scripts missing SRI: **${data.third_party_scripts_without_sri}**`,
+    ];
+    for (const a of data.advisories.slice(0, 15)) {
+      lines.push(`- **${a.package}@${a.version}** (${a.ecosystem}): \`${a.advisory_id}\` (${a.reference})`);
+    }
+    for (const s of data.sri_findings.slice(0, 10)) {
+      lines.push(`- **[SRI]** \`${s.file}:${s.line}\`: ${s.claim}`);
+    }
+    return lines.join('\n').slice(0, 7800);
+  }
+  if (name === 'securityhound_audit_live') {
+    const lines = [
+      `## Live Passive Audit: ${data.target}`,
+      `- HTTPS status: **${data.status}** | HTTP->HTTPS redirect: **${data.http_redirects_to_https}** | Exposed config files: **${data.exposed_paths.length}** | Findings: **${data.findings.length}**`,
+    ];
+    for (const f of data.findings) lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.detail}`);
+    return lines.join('\n').slice(0, 7800);
+  }
+  if (name === 'securityhound_verify_fix') {
+    const lines = [
+      `## Fix Verification: \`${data.repo}\` — **${data.status}**`,
+      `- Remaining findings: **${data.remaining_findings}** | Tests ran: ${data.test_ran} | Test passed: ${data.test_passed}`,
+    ];
+    if (data.test_summary) lines.push('```\n' + data.test_summary.slice(0, 1200) + '\n```');
+    return lines.join('\n').slice(0, 7800);
+  }
+  return JSON.stringify(data, null, 2).slice(0, 7800);
+}
 
 async function dispatchTool(name, args = {}) {
   switch (name) {
@@ -228,15 +317,21 @@ async function dispatchTool(name, args = {}) {
 }
 
 export async function handleJsonRpc(msg) {
+  if (!msg || typeof msg !== 'object') {
+    return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
+  }
   const { id, method, params } = msg;
-  if (method === 'notifications/initialized') return null;
+  // All JSON-RPC notifications (no id) must return silently per MCP spec
+  if (id === undefined || id === null) return null;
 
   if (method === 'initialize') {
+    const reqProto = params?.protocolVersion;
+    const protocolVersion = SUPPORTED_PROTOCOLS.has(reqProto) ? reqProto : '2025-03-26';
     return {
       jsonrpc: '2.0',
       id,
       result: {
-        protocolVersion: params?.protocolVersion || '2025-03-26',
+        protocolVersion,
         capabilities: { tools: {} },
         serverInfo: SERVER_INFO,
         instructions: SERVER_INSTRUCTIONS,
@@ -250,13 +345,19 @@ export async function handleJsonRpc(msg) {
     return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
   }
   if (method === 'tools/call') {
+    const toolName = params?.name;
+    const toolArgs = params?.arguments || {};
+    const valErr = validateArgs(toolName, toolArgs);
+    if (valErr) {
+      return { jsonrpc: '2.0', id, error: { code: -32602, message: valErr } };
+    }
     try {
-      const result = await dispatchTool(params?.name, params?.arguments || {});
+      const result = await dispatchTool(toolName, toolArgs);
       return {
         jsonrpc: '2.0',
         id,
         result: {
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text', text: formatMarkdown(toolName, result) }],
           structuredContent: result,
           isError: false,
         },
@@ -288,6 +389,7 @@ export function startStdioServer() {
     try {
       msg = JSON.parse(trimmed);
     } catch {
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n');
       return;
     }
     const resp = await handleJsonRpc(msg);

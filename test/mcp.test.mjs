@@ -41,8 +41,9 @@ function startClient() {
   };
 }
 
-test('MCP metadata meets mcp-tool-words and Glama grade-A limits', () => {
+test('MCP metadata meets mcp-tool-words, Anthropic honesty, and Glama grade-A limits', () => {
   assert.ok(SERVER_INSTRUCTIONS.length <= 512, `instructions too long: ${SERVER_INSTRUCTIONS.length}`);
+  assert.match(SERVER_INSTRUCTIONS, /not a formal penetration test/i);
   const listBytes = Buffer.byteLength(JSON.stringify({ tools: TOOLS }), 'utf8');
   assert.ok(listBytes <= 25_000, `tools/list too large: ${listBytes}`);
   for (const t of TOOLS) {
@@ -53,6 +54,20 @@ test('MCP metadata meets mcp-tool-words and Glama grade-A limits', () => {
       assert.equal(typeof t.annotations[flag], 'boolean', `${t.name} missing boolean ${flag}`);
     }
   }
+  // Honesty assertions from MCP Suite Hub review
+  const verifyTool = TOOLS.find(t => t.name === 'securityhound_verify_fix');
+  const receiptTool = TOOLS.find(t => t.name === 'securityhound_receipt');
+  assert.equal(verifyTool.annotations.readOnlyHint, false);
+  assert.equal(receiptTool.annotations.openWorldHint, true);
+});
+
+test('JSON-RPC handles notifications silently, clamps protocolVersion, and returns -32602 on invalid params', async () => {
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  assert.equal(await handleJsonRpc({ jsonrpc: '2.0', method: 'notifications/cancelled' }), null);
+  const init = await handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2099-01-01' } });
+  assert.equal(init.result.protocolVersion, '2025-03-26');
+  const bad = await handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'securityhound_scan_repo', arguments: {} } });
+  assert.equal(bad.error.code, -32602);
 });
 
 test('stdio MCP server scans, verifies fix, audits deps/SRI, blocks SSRF, and builds receipt', async t => {
