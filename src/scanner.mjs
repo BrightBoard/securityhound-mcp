@@ -220,35 +220,76 @@ function scanFile(rel, ext, txt, repoAll) {
       }
     }
 
-    // String-concatenated SQL (e.g. Sequelize / pg / mysql `query("SELECT ... " + req.body...)`)
+    // 1-hop local taint tracking: capture identifiers assigned from req.(query|body|params) or searchParams.get
+    const taintedVars = new Set();
+    for (const m of txt.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*[^;\n]*\b(?:req\.(?:query|body|params)|searchParams\.get\s*\()/g)) {
+      if (m[1].length >= 2) taintedVars.add(m[1]);
+    }
+    for (const m of txt.matchAll(/\b(?:const|let|var)\s*\{\s*([^}]+)\}\s*=\s*req\.(?:query|body|params)\b/g)) {
+      for (const part of m[1].split(',')) {
+        const name = (part.split(':')[1] || part.split('=')[0] || '').trim();
+        if (/^[A-Za-z_$][A-Za-z0-9_$]{1,}$/.test(name)) taintedVars.add(name);
+      }
+    }
+    const taintedPattern = taintedVars.size
+      ? new RegExp(`\\b(?:${[...taintedVars].slice(0, 30).join('|')})\\b`)
+      : null;
+
+    // String-concatenated SQL (direct or 1-hop tainted)
     for (const m of txt.matchAll(/\.(?:query|prepare|exec)\s*\(\s*(['"`])[^'"`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`]*\1\s*\+/gi)) {
       add('sh-ts-sqli-concat', 'HIGH', 'CWE-89', m.index, 'SQL statement built via string concatenation', 'Use bound SQL parameters (`?` / `$1` / `replacements`) instead of concatenating variables into SQL.');
     }
 
-    // NoSQL injection ($where with dynamic value or raw req.body/req.query passed into Mongo find/update)
+    // NoSQL injection ($where with dynamic value OR Mongo find/update with tainted $ne/$gt or raw req.body)
     for (const m of txt.matchAll(/\$where\s*:\s*(?:`[^`]*\$\{|['"][^'"]*['"]\s*\+)/g)) {
       add('sh-nosql-injection', 'HIGH', 'CWE-943', m.index, 'Dynamic input interpolated into MongoDB $where operator (NoSQL injection)', 'Replace `$where` with parameterized field filters and validate input types explicitly.');
     }
+    for (const m of txt.matchAll(/\.(?:find|findOne|update|deleteOne|deleteMany)\s*\(\s*\{[^}\n]{0,140}\b(?:req\.(?:body|query)|\$where)\b/g)) {
+      add('sh-nosql-injection', 'HIGH', 'CWE-943', m.index, 'Unvalidated request object or $where passed directly into NoSQL query filter', 'Extract and validate primitive field types (e.g. String(id)) before building NoSQL query objects.');
+    }
 
-    // Unvalidated SSRF (outbound fetch/axios with direct req.query/req.body/req.params URL)
-    for (const m of txt.matchAll(/\b(?:fetch|axios\.(?:get|post|request)|http\.get|https\.get)\s*\(\s*(?:String\s*\(\s*)?req\.(?:query|body|params)\b/g)) {
-      const win = txt.slice(Math.max(0, m.index - 240), m.index + 160);
+    // Command execution / VM sandbox escape / Server-Side Template Injection
+    for (const m of txt.matchAll(/\b(?:child_process\.exec|execSync|vm\.runIn(?:New|This)?Context)\s*\(/g)) {
+      const win = txt.slice(m.index, m.index + 240);
+      if (/\$\{|req\.|\+/.test(win) || (taintedPattern && taintedPattern.test(win))) {
+        add('sh-js-cmd-or-vm-injection', 'HIGH', 'CWE-78', m.index, 'Dynamic or request-derived input passed into shell exec or Node vm context', 'Use `execFile` with an explicit argument array or remove dynamic code execution.');
+      }
+    }
+    for (const m of txt.matchAll(/\b(?:pug\.compile|ejs\.render|nunjucks\.renderString|handlebars\.compile)\s*\(/g)) {
+      const win = txt.slice(m.index, m.index + 200);
+      if (/req\.|\$\{|\+/.test(win) || (taintedPattern && taintedPattern.test(win))) {
+        add('sh-js-ssti', 'HIGH', 'CWE-1336', m.index, 'User-controlled input compiled directly as a server-side template (SSTI)', 'Render a static template file and pass user data strictly as escaped template variables.');
+      }
+    }
+
+    // Unvalidated SSRF (direct req.* or 1-hop tainted variable)
+    for (const m of txt.matchAll(/\b(?:fetch|axios\.(?:get|post|request)|http\.get|https\.get|request\.get)\s*\(([^)\n]{1,180})\)/g)) {
+      const arg = m[1];
+      const isUser = /\breq\.(?:query|body|params)\b/.test(arg) || (taintedPattern && taintedPattern.test(arg));
+      if (!isUser) continue;
+      const win = txt.slice(Math.max(0, m.index - 260), m.index + 160);
       if (!/ALLOWED_HOSTS|isPublicIp|assertPublic|allowlist/i.test(win)) {
         add('sh-ssrf-unvalidated-fetch', 'HIGH', 'CWE-918', m.index, 'Outbound HTTP request uses unvalidated user-controlled URL (SSRF)', 'Validate URL protocol (https only), enforce a strict host allowlist, and block private/loopback IPs.');
       }
     }
 
-    // Open redirect from unvalidated request input
-    for (const m of txt.matchAll(/\b(?:res\.redirect|Response\.redirect)\s*\(\s*(?:String\s*\(\s*)?(?:req\.(?:query|body|params)|url\.searchParams\.get)/g)) {
-      const win = txt.slice(Math.max(0, m.index - 240), m.index + 160);
+    // Open redirect (direct req.* or 1-hop tainted variable)
+    for (const m of txt.matchAll(/\b(?:res\.redirect|Response\.redirect)\s*\(([^)\n]{1,160})\)/g)) {
+      const arg = m[1];
+      const isUser = /\b(?:req\.(?:query|body|params)|searchParams\.get)\b/.test(arg) || (taintedPattern && taintedPattern.test(arg));
+      if (!isUser) continue;
+      const win = txt.slice(Math.max(0, m.index - 260), m.index + 160);
       if (!/ALLOWED_REDIRECT|allowlist|startsWith\s*\(\s*['"]\/['"]\s*\)/i.test(win)) {
-        add('sh-open-redirect', 'MEDIUM', 'CWE-601', m.index, 'Redirect target taken directly from user-supplied query/body parameter (Open Redirect)', 'Restrict redirects to relative paths or an explicit allowlist of trusted origins.');
+        add('sh-open-redirect', 'MEDIUM', 'CWE-601', m.index, 'Redirect target taken from user-supplied input without strict origin validation (Open Redirect)', 'Restrict redirects to relative paths or an explicit allowlist of trusted origins.');
       }
     }
 
-    // Path traversal into sendFile / readFile
-    for (const m of txt.matchAll(/\b(?:res\.sendFile|fs\.readFile(?:Sync)?)\s*\([^)\n]*req\.(?:params|query|body)\b/g)) {
-      const win = txt.slice(Math.max(0, m.index - 300), m.index + 120);
+    // Path traversal into sendFile / readFile (direct req.* or 1-hop tainted variable)
+    for (const m of txt.matchAll(/\b(?:res\.sendFile|fs\.readFile(?:Sync)?|fs\.createReadStream)\s*\(([^)\n]{1,200})\)/g)) {
+      const arg = m[1];
+      const isUser = /\breq\.(?:params|query|body)\b/.test(arg) || (taintedPattern && taintedPattern.test(arg));
+      if (!isUser) continue;
+      const win = txt.slice(Math.max(0, m.index - 320), m.index + 120);
       if (!/startsWith\s*\(|path\.basename\s*\(/i.test(win)) {
         add('sh-path-traversal', 'HIGH', 'CWE-22', m.index, 'File read or sendFile uses unvalidated request path input (Path Traversal)', 'Canonicalize with `path.resolve()` and verify the resolved path starts with the intended base directory.');
       }
