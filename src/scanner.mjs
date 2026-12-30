@@ -8,7 +8,7 @@ const SKIP_DIRS = new Set([
 ]);
 
 const CODE_EXTS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.swift', '.sh', '.toml', '.plist', '.html',
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.swift', '.sh', '.toml', '.plist', '.html', '.yml', '.yaml',
 ]);
 
 const SYSTEM_PROMPT_VHF =
@@ -38,7 +38,7 @@ function collectFiles(root, subpaths = null) {
     }
     for (const ent of entries) {
       if (ent.isDirectory()) {
-        if (!SKIP_DIRS.has(ent.name) && !ent.name.startsWith('.')) {
+        if (!SKIP_DIRS.has(ent.name) && (!ent.name.startsWith('.') || ent.name === '.github')) {
           walk(path.join(dir, ent.name));
         }
       } else if (ent.isFile()) {
@@ -46,6 +46,8 @@ function collectFiles(root, subpaths = null) {
         const ext = path.extname(ent.name).toLowerCase();
         if (!CODE_EXTS.has(ext)) continue;
         const rel = path.relative(root, full).split(path.sep).join('/');
+        // Only scan YAML files inside .github/workflows to avoid noisy non-CI YAML docs
+        if ((ext === '.yml' || ext === '.yaml') && !rel.startsWith('.github/workflows/')) continue;
         if (isTestPath(rel)) continue;
         try {
           if (fs.statSync(full).size <= 512_000) out.push({ full, rel, ext });
@@ -215,6 +217,65 @@ function scanFile(rel, ext, txt, repoAll) {
     for (const m of txt.matchAll(/findUnique\s*\(\s*\{\s*where\s*:\s*\{\s*id\s*:/g)) {
       if (/route\.[tj]s$/.test(rel) && !/\b(orgId|tenantId|userId|accountId)\b/.test(txt.slice(m.index, m.index + 320))) {
         add('sh-unscoped-findunique', 'HIGH', 'CWE-639', m.index, 'API route looks up record by id without tenant/org ownership filter', 'Switch to `findFirst({ where: { id, orgId: session.orgId } })` to enforce tenant isolation.');
+      }
+    }
+
+    // String-concatenated SQL (e.g. Sequelize / pg / mysql `query("SELECT ... " + req.body...)`)
+    for (const m of txt.matchAll(/\.(?:query|prepare|exec)\s*\(\s*(['"`])[^'"`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`]*\1\s*\+/gi)) {
+      add('sh-ts-sqli-concat', 'HIGH', 'CWE-89', m.index, 'SQL statement built via string concatenation', 'Use bound SQL parameters (`?` / `$1` / `replacements`) instead of concatenating variables into SQL.');
+    }
+
+    // NoSQL injection ($where with dynamic value or raw req.body/req.query passed into Mongo find/update)
+    for (const m of txt.matchAll(/\$where\s*:\s*(?:`[^`]*\$\{|['"][^'"]*['"]\s*\+)/g)) {
+      add('sh-nosql-injection', 'HIGH', 'CWE-943', m.index, 'Dynamic input interpolated into MongoDB $where operator (NoSQL injection)', 'Replace `$where` with parameterized field filters and validate input types explicitly.');
+    }
+
+    // Unvalidated SSRF (outbound fetch/axios with direct req.query/req.body/req.params URL)
+    for (const m of txt.matchAll(/\b(?:fetch|axios\.(?:get|post|request)|http\.get|https\.get)\s*\(\s*(?:String\s*\(\s*)?req\.(?:query|body|params)\b/g)) {
+      const win = txt.slice(Math.max(0, m.index - 240), m.index + 160);
+      if (!/ALLOWED_HOSTS|isPublicIp|assertPublic|allowlist/i.test(win)) {
+        add('sh-ssrf-unvalidated-fetch', 'HIGH', 'CWE-918', m.index, 'Outbound HTTP request uses unvalidated user-controlled URL (SSRF)', 'Validate URL protocol (https only), enforce a strict host allowlist, and block private/loopback IPs.');
+      }
+    }
+
+    // Open redirect from unvalidated request input
+    for (const m of txt.matchAll(/\b(?:res\.redirect|Response\.redirect)\s*\(\s*(?:String\s*\(\s*)?(?:req\.(?:query|body|params)|url\.searchParams\.get)/g)) {
+      const win = txt.slice(Math.max(0, m.index - 240), m.index + 160);
+      if (!/ALLOWED_REDIRECT|allowlist|startsWith\s*\(\s*['"]\/['"]\s*\)/i.test(win)) {
+        add('sh-open-redirect', 'MEDIUM', 'CWE-601', m.index, 'Redirect target taken directly from user-supplied query/body parameter (Open Redirect)', 'Restrict redirects to relative paths or an explicit allowlist of trusted origins.');
+      }
+    }
+
+    // Path traversal into sendFile / readFile
+    for (const m of txt.matchAll(/\b(?:res\.sendFile|fs\.readFile(?:Sync)?)\s*\([^)\n]*req\.(?:params|query|body)\b/g)) {
+      const win = txt.slice(Math.max(0, m.index - 300), m.index + 120);
+      if (!/startsWith\s*\(|path\.basename\s*\(/i.test(win)) {
+        add('sh-path-traversal', 'HIGH', 'CWE-22', m.index, 'File read or sendFile uses unvalidated request path input (Path Traversal)', 'Canonicalize with `path.resolve()` and verify the resolved path starts with the intended base directory.');
+      }
+    }
+
+    // Mass assignment on user/account models
+    for (const m of txt.matchAll(/\b(?:User|Account|Profile)\.(?:create|update|findByIdAndUpdate)\s*\([^)\n]*\breq\.body\b/g)) {
+      add('sh-mass-assignment', 'MEDIUM', 'CWE-915', m.index, 'Raw req.body passed directly into user/account model write (Mass Assignment)', 'Destructure and allowlist only user-editable fields (never accept role/isAdmin/plan from req.body).');
+    }
+
+    // JWT alg:none
+    for (const m of txt.matchAll(/algorithms\s*:\s*\[[^\]]*['"]none['"]/gi)) {
+      add('sh-jwt-weak-alg', 'HIGH', 'CWE-347', m.index, 'JWT verification explicitly allows the unsigned "none" algorithm', 'Remove "none" and pin an explicit cryptographic algorithm (e.g. RS256 or ES256).');
+    }
+  }
+
+  // GitHub Actions workflow supply-chain & injection rules
+  if ((ext === '.yml' || ext === '.yaml') && rel.startsWith('.github/workflows/')) {
+    for (const m of txt.matchAll(/^\s*-?\s*uses\s*:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)@([^\s#]+)/gm)) {
+      const ref = m[2].trim();
+      if (!/^[0-9a-f]{40}$/i.test(ref)) {
+        add('sh-gha-unpinned-action', 'MEDIUM', 'CWE-829', m.index, `GitHub Action ${m[1]}@${ref} uses a mutable tag/branch instead of a full 40-char commit SHA`, `Pin \`${m[1]}\` to an immutable 40-character commit SHA (e.g. \`uses: ${m[1]}@<40-char-sha> # ${ref}\`).`);
+      }
+    }
+    if (/pull_request_target/i.test(txt)) {
+      for (const m of txt.matchAll(/\$\{\{\s*github\.event\.pull_request\.(?:title|body|head\.ref|head\.label)\s*\}\}/g)) {
+        add('sh-gha-pr-target-injection', 'HIGH', 'CWE-94', m.index, 'Untrusted pull_request_target metadata interpolated directly into workflow shell command', 'Pass PR metadata via an intermediate environment variable instead of inline `${{ ... }}` interpolation.');
       }
     }
   }
@@ -390,9 +451,11 @@ export async function scanRepository({
       surfaces_mapped: surfaces,
       checked: [
         'Hardcoded live secrets and private keys',
-        'SQL template interpolation and Python f-string SQL',
-        'JWT unverified decode, empty-string secret fallbacks, URL query admin secrets',
+        'SQL template/concatenation injection, NoSQL $where injection, and Python f-string SQL',
+        'SSRF unvalidated outbound fetches, path traversal, open redirects, and mass assignment',
+        'JWT unverified decode / alg:none, empty-string secret fallbacks, URL query admin secrets',
         'Unscoped multi-tenant IDOR (Prisma findUnique) and permissive Supabase RLS',
+        'GitHub Actions unpinned action tags and pull_request_target command injection',
         'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
         'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
         'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',

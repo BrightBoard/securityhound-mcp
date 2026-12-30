@@ -4,23 +4,25 @@ import { auditDependencies } from './deps.mjs';
 import { auditLiveTarget } from './live.mjs';
 import { verifyFix } from './verify.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
+import { auditMcpConfigs } from './mcp_audit.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
-  version: '0.1.0',
+  version: '0.2.0',
 };
 
 const SUPPORTED_PROTOCOLS = new Set(['2025-06-18', '2025-03-26', '2024-11-05']);
 
 // Under 512 chars per mcp-tool-words / PLAYBOOK §2b, incl. mandatory Anthropic disclaimer line
 export const SERVER_INSTRUCTIONS =
-  'Security Hound audits code, dependencies, and live sites with low noise and a coverage receipt.\n' +
-  '- Scan local code: securityhound_scan_repo\n' +
-  '- Audit lockfiles and scripts: securityhound_audit_deps\n' +
-  '- Check live HTTPS headers: securityhound_audit_live\n' +
-  '- Re-scan and verify a fix: securityhound_verify_fix\n' +
-  '- Build a coverage receipt: securityhound_receipt\n' +
-  'Automated checks are not a formal penetration test or legal compliance audit. Never edits files or sends exploit traffic.';
+  'Security Hound audits code, dependencies, live sites, and MCP configs with low noise and a coverage receipt.\n' +
+  '- Code: securityhound_scan_repo\n' +
+  '- Packages & SRI: securityhound_audit_deps\n' +
+  '- Live HTTPS headers: securityhound_audit_live\n' +
+  '- MCP/skill poisoning: securityhound_audit_mcp_config\n' +
+  '- Verify patch: securityhound_verify_fix\n' +
+  '- Coverage receipt: securityhound_receipt\n' +
+  'Not a formal penetration test or legal compliance certification. Never edits files or sends exploit traffic.';
 
 export const TOOLS = [
   {
@@ -204,6 +206,48 @@ export const TOOLS = [
           type: 'boolean',
           description: 'Whether to query public OSV advisories when repoPath is provided (example: true).',
         },
+        includeMcpAudit: {
+          type: 'boolean',
+          description: 'Whether to include static MCP and skill config security audit in the receipt (example: false).',
+        },
+      },
+    },
+  },
+  {
+    name: 'securityhound_audit_mcp_config',
+    title: 'Audit MCP configs',
+    description:
+      'Checks local MCP configurations and agent skills for tool poisoning, hidden Unicode, unpinned package runners, plain HTTP remotes, and hardcoded tokens. ' +
+      'Reads config files passively without executing remote servers or printing secret values. ' +
+      'To audit application source code, use securityhound_scan_repo.',
+    annotations: {
+      title: 'Audit MCP configs',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: [],
+      properties: {
+        repoPath: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 512,
+          description: 'Optional repository folder containing .mcp.json or skills/ files (example: "/Users/me/projects/my-app").',
+        },
+        includeUserHarnesses: {
+          type: 'boolean',
+          description: 'Whether to inspect local Claude, Cursor, Codex, and Antigravity MCP config files (example: true).',
+        },
+        extraPaths: {
+          type: 'array',
+          maxItems: 20,
+          items: { type: 'string', minLength: 1, maxLength: 512 },
+          description: 'Optional list of additional MCP config or SKILL.md paths to audit (example: ["/path/to/SKILL.md"]).',
+        },
       },
     },
   },
@@ -233,6 +277,18 @@ function normalizeArgs(name, rawArgs) {
     a.testCommand = a.test_command;
     delete a.test_command;
   }
+  if (a.includeUserHarnesses === undefined && typeof a.include_user_harnesses === 'boolean' && name === 'securityhound_audit_mcp_config') {
+    a.includeUserHarnesses = a.include_user_harnesses;
+    delete a.include_user_harnesses;
+  }
+  if (a.extraPaths === undefined && Array.isArray(a.extra_paths ?? a.paths) && name === 'securityhound_audit_mcp_config') {
+    a.extraPaths = a.extra_paths ?? a.paths;
+    delete a.extra_paths; delete a.paths;
+  }
+  if (a.includeMcpAudit === undefined && typeof a.include_mcp_audit === 'boolean' && name === 'securityhound_receipt') {
+    a.includeMcpAudit = a.include_mcp_audit;
+    delete a.include_mcp_audit;
+  }
   return a;
 }
 
@@ -260,6 +316,7 @@ function validateArgs(name, args) {
   if (name === 'securityhound_audit_live') return checkStr('url', true, 8);
   if (name === 'securityhound_verify_fix') return checkStr('repoPath', true) || checkStrArr('changedFiles') || checkStr('testCommand', false, 1, 256);
   if (name === 'securityhound_receipt') return checkStr('repoPath', false) || checkStr('liveUrl', false, 8);
+  if (name === 'securityhound_audit_mcp_config') return checkStr('repoPath', false) || checkStrArr('extraPaths', 20);
   return `Unknown tool: ${name}`;
 }
 
@@ -312,6 +369,18 @@ function formatMarkdown(name, data) {
     lines.push(data.status === 'FIXED' ? 'Next: call `securityhound_receipt` to issue a fresh coverage receipt.' : 'Next: resolve remaining findings or failing tests and re-verify.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_audit_mcp_config') {
+    const lines = [
+      `Verdict: ${data.verdict} — ${data.configs_scanned.length} configs, ${data.servers_audited} MCP servers, ${data.skills_scanned} skills (${data.summary.active_findings} findings)`,
+    ];
+    for (const f of data.findings.slice(0, 20)) {
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
+    lines.push(data.summary.active_findings > 0
+      ? 'Next: quarantine poisoned skills, pin npx/uvx versions, and move secrets to Keychain.'
+      : 'Next: run `securityhound_scan_repo` to audit your application code.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -340,11 +409,18 @@ async function dispatchTool(name, args = {}) {
         testCommand: args.testCommand ?? null,
         useLocalJudge: Boolean(args.useLocalJudge),
       });
+    case 'securityhound_audit_mcp_config':
+      return auditMcpConfigs({
+        repoPath: args.repoPath ?? null,
+        includeUserHarnesses: args.includeUserHarnesses !== false,
+        extraPaths: args.extraPaths ?? [],
+      });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;
       const depAudit = args.repoPath ? await auditDependencies({ repoPath: args.repoPath, checkOsv: args.checkOsv !== false }) : null;
       const liveAudit = args.liveUrl ? await auditLiveTarget({ url: args.liveUrl }) : null;
-      return buildCoverageReceipt({ repoScan, depAudit, liveAudit });
+      const mcpAudit = args.includeMcpAudit ? auditMcpConfigs({ repoPath: args.repoPath ?? null, includeUserHarnesses: false }) : null;
+      return buildCoverageReceipt({ repoScan, depAudit, liveAudit, mcpAudit });
     }
     default:
       throw new Error(`Unknown tool: ${name}`);

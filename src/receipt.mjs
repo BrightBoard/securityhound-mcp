@@ -1,4 +1,4 @@
-export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, verifyResult = null }) {
+export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, verifyResult = null }) {
   const checked = [];
   const blindSpots = [];
   let high = 0, medium = 0, low = 0;
@@ -33,9 +33,19 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     blindSpots.push('Live deployed TLS/header/exposed-file check not run yet.');
   }
 
+  if (mcpAudit) {
+    checked.push(`MCP & AI-skill config audit: ${mcpAudit.configs_scanned.length} configs, ${mcpAudit.servers_audited} MCP servers, ${mcpAudit.skills_scanned} skills checked (${mcpAudit.summary.active_findings} findings)`);
+    high += mcpAudit.summary.by_severity.HIGH || 0;
+    medium += mcpAudit.summary.by_severity.MEDIUM || 0;
+    low += mcpAudit.summary.by_severity.LOW || 0;
+    blindSpots.push(...(mcpAudit.blind_spots || []));
+  }
+
   if (verifyResult) {
     checked.push(`Fix verification: ${verifyResult.status} (remaining findings=${verifyResult.remaining_findings}, test_passed=${verifyResult.test_passed})`);
   }
+
+  blindSpots.push('Human social engineering (phishing, invoice fraud, OAuth consent phishing) is outside automated code scanning — use a callback check and pre-agreed team codeword for payment or credential changes.');
 
   const verdict = high > 0 ? 'ACTION_REQUIRED_HIGH' : (medium > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN_FOR_CHECKED_SURFACES');
   const uniqueBlindSpots = [...new Set(blindSpots)];
@@ -50,6 +60,8 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     '',
     '## Honest Blind Spots (What Was NOT Checked)',
     ...uniqueBlindSpots.map(b => `- ${b}`),
+    '',
+    '*Automated coverage summary only — not a formal penetration test or legal compliance certification.*',
   ].join('\n');
 
   return {
