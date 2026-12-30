@@ -209,6 +209,33 @@ export const TOOLS = [
   },
 ];
 
+function normalizeArgs(name, rawArgs) {
+  if (!rawArgs || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) return rawArgs;
+  const a = { ...rawArgs };
+  // Pillar #2 (MCP-EVAL-STANDARD): accept intuitive aliases so models hit >98% first-call pass
+  if (a.repoPath === undefined && typeof (a.repo_path ?? a.path ?? a.directory) === 'string') {
+    a.repoPath = a.repo_path ?? a.path ?? a.directory;
+    delete a.repo_path; delete a.path; delete a.directory;
+  }
+  if (a.url === undefined && typeof (a.target ?? a.site ?? a.liveUrl ?? a.live_url) === 'string' && name === 'securityhound_audit_live') {
+    a.url = a.target ?? a.site ?? a.liveUrl ?? a.live_url;
+    delete a.target; delete a.site; delete a.liveUrl; delete a.live_url;
+  }
+  if (a.liveUrl === undefined && typeof (a.live_url ?? a.url) === 'string' && name === 'securityhound_receipt') {
+    a.liveUrl = a.live_url ?? a.url;
+    delete a.live_url; delete a.url;
+  }
+  if (a.changedFiles === undefined && Array.isArray(a.changed_files ?? a.files) && name === 'securityhound_verify_fix') {
+    a.changedFiles = a.changed_files ?? a.files;
+    delete a.changed_files; delete a.files;
+  }
+  if (a.testCommand === undefined && typeof a.test_command === 'string' && name === 'securityhound_verify_fix') {
+    a.testCommand = a.test_command;
+    delete a.test_command;
+  }
+  return a;
+}
+
 function validateArgs(name, args) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     return 'Tool arguments must be a JSON object.';
@@ -237,21 +264,27 @@ function validateArgs(name, args) {
 }
 
 function formatMarkdown(name, data) {
-  if (name === 'securityhound_receipt') return data.markdown.slice(0, 7800);
+  // Pillar #7: Verdict in line 1, zero filler, clear next action
+  if (name === 'securityhound_receipt') {
+    return `Verdict: ${data.verdict} (High: ${data.counts.HIGH}, Medium: ${data.counts.MEDIUM}, Low: ${data.counts.LOW})\n\n${data.markdown}`.slice(0, 7800);
+  }
   if (name === 'securityhound_scan_repo') {
+    const v = data.summary.by_severity.HIGH > 0 ? 'ACTION_REQUIRED_HIGH' : (data.summary.active_findings > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `## Security Hound Scan: \`${data.repo}\``,
-      `- Files scanned: **${data.summary.files_scanned}** | Active findings: **${data.summary.active_findings}** (High: ${data.summary.by_severity.HIGH}, Medium: ${data.summary.by_severity.MEDIUM}, Low: ${data.summary.by_severity.LOW}) | Suppressed FP: ${data.summary.suppressed_false_positives}`,
+      `Verdict: ${v} — \`${data.repo}\` (${data.summary.active_findings} findings across ${data.summary.files_scanned} files, ${data.summary.suppressed_false_positives} FP suppressed)`,
     ];
     for (const f of data.findings.slice(0, 25)) {
       lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
     }
+    lines.push(data.summary.active_findings > 0
+      ? 'Next: patch the flagged lines, then run `securityhound_verify_fix`.'
+      : 'Next: run `securityhound_audit_deps` to check lockfiles and third-party scripts.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_audit_deps') {
+    const v = data.vulnerable_packages > 0 ? 'VULNERABLE_DEPS' : (data.third_party_scripts_without_sri > 0 ? 'MISSING_SRI' : 'CLEAN');
     const lines = [
-      `## Dependency Audit: \`${data.repo}\``,
-      `- Lockfiles: ${data.lockfiles_checked.join(', ') || 'none'} | Production packages: **${data.production_packages_checked}** | OSV advisories: **${data.vulnerable_packages}** | External scripts missing SRI: **${data.third_party_scripts_without_sri}**`,
+      `Verdict: ${v} — \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
     ];
     for (const a of data.advisories.slice(0, 15)) {
       lines.push(`- **${a.package}@${a.version}** (${a.ecosystem}): \`${a.advisory_id}\` (${a.reference})`);
@@ -259,22 +292,24 @@ function formatMarkdown(name, data) {
     for (const s of data.sri_findings.slice(0, 10)) {
       lines.push(`- **[SRI]** \`${s.file}:${s.line}\`: ${s.claim}`);
     }
+    lines.push('Next: update vulnerable packages or add SRI hashes, then run `securityhound_receipt`.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_audit_live') {
+    const v = data.findings.some(f => f.severity === 'HIGH') ? 'ACTION_REQUIRED_HIGH' : (data.findings.length ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `## Live Passive Audit: ${data.target}`,
-      `- HTTPS status: **${data.status}** | HTTP->HTTPS redirect: **${data.http_redirects_to_https}** | Exposed config files: **${data.exposed_paths.length}** | Findings: **${data.findings.length}**`,
+      `Verdict: ${v} — ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, findings=${data.findings.length})`,
     ];
     for (const f of data.findings) lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.detail}`);
+    lines.push('Next: apply missing edge headers and re-run `securityhound_audit_live`.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_verify_fix') {
     const lines = [
-      `## Fix Verification: \`${data.repo}\` — **${data.status}**`,
-      `- Remaining findings: **${data.remaining_findings}** | Tests ran: ${data.test_ran} | Test passed: ${data.test_passed}`,
+      `Verdict: ${data.status} — \`${data.repo}\` (remaining=${data.remaining_findings}, tests_ran=${data.test_ran}, test_passed=${data.test_passed})`,
     ];
     if (data.test_summary) lines.push('```\n' + data.test_summary.slice(0, 1200) + '\n```');
+    lines.push(data.status === 'FIXED' ? 'Next: call `securityhound_receipt` to issue a fresh coverage receipt.' : 'Next: resolve remaining findings or failing tests and re-verify.');
     return lines.join('\n').slice(0, 7800);
   }
   return JSON.stringify(data, null, 2).slice(0, 7800);
@@ -346,7 +381,7 @@ export async function handleJsonRpc(msg) {
   }
   if (method === 'tools/call') {
     const toolName = params?.name;
-    const toolArgs = params?.arguments || {};
+    const toolArgs = normalizeArgs(toolName, params?.arguments || {});
     const valErr = validateArgs(toolName, toolArgs);
     if (valErr) {
       return { jsonrpc: '2.0', id, error: { code: -32602, message: valErr } };
