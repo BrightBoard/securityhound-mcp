@@ -200,10 +200,19 @@ function parseTomlMcpServers(txt) {
   return servers;
 }
 
-function collectSkillFiles(rootDir, maxFiles = 80) {
+function collectSkillFiles(rootDir, maxFiles = 120) {
   const out = [];
+  const visited = new Set();
   function walk(dir, depth) {
     if (depth > 4 || out.length >= maxFiles) return;
+    let real;
+    try {
+      real = fs.realpathSync(dir);
+    } catch {
+      return;
+    }
+    if (visited.has(real)) return;
+    visited.add(real);
     let entries;
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -212,11 +221,23 @@ function collectSkillFiles(rootDir, maxFiles = 80) {
     }
     for (const ent of entries) {
       if (out.length >= maxFiles) break;
-      if (ent.isDirectory()) {
+      const full = path.join(dir, ent.name);
+      let isDir = ent.isDirectory();
+      let isFile = ent.isFile();
+      if (ent.isSymbolicLink()) {
+        try {
+          const st = fs.statSync(full);
+          isDir = st.isDirectory();
+          isFile = st.isFile();
+        } catch {
+          continue;
+        }
+      }
+      if (isDir) {
         if (['node_modules', '.git', 'dist', 'build', '.venv'].includes(ent.name)) continue;
-        walk(path.join(dir, ent.name), depth + 1);
-      } else if (ent.isFile() && (/^SKILL\.md$/i.test(ent.name) || ent.name === 'mcp.json' || ent.name === '.mcp.json')) {
-        out.push(path.join(dir, ent.name));
+        walk(full, depth + 1);
+      } else if (isFile && (/^SKILL\.md$/i.test(ent.name) || ent.name === 'mcp.json' || ent.name === '.mcp.json')) {
+        out.push(full);
       }
     }
   }
