@@ -1,0 +1,408 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SKIP_DIRS = new Set([
+  'node_modules', '.git', 'dist', '.next', 'build', '.venv', 'venv', '__pycache__',
+  'coverage', '.build', 'DerivedData', 'Pods', '.wrangler', '.turbo', 'vendor',
+  'worktrees', 'archive', 'testdata', 'fixtures',
+]);
+
+const CODE_EXTS = new Set([
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.swift', '.sh', '.toml', '.plist', '.html',
+]);
+
+const SYSTEM_PROMPT_VHF =
+  'You are a calibrated application security triage classifier.\n' +
+  'Given a static-analysis finding and its exact surrounding code, output EXACTLY ONE uppercase letter:\n' +
+  'V = genuine exploitable security vulnerability (High/Critical)\n' +
+  'H = genuine defense-in-depth hardening issue (Low/Medium, real missing header/limit/fallback)\n' +
+  'F = false positive (safe code, test/static constant, internal-only RPC, or already mitigated)\n' +
+  'Output ONLY V, H, or F. No explanation, no markdown, no punctuation.';
+
+function isTestPath(rel) {
+  return /(^|\/)(tests?|__tests__|spec|specs|mocks?)\/|\.(test|spec)\.[a-z]+$|_test\.(py|go|swift)$|tests\.swift$/i.test(rel);
+}
+
+function collectFiles(root, subpaths = null) {
+  const roots = subpaths?.length
+    ? subpaths.map(s => path.resolve(root, s)).filter(p => p.startsWith(root) && fs.existsSync(p))
+    : [root];
+  const out = [];
+
+  function walk(dir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (ent.isDirectory()) {
+        if (!SKIP_DIRS.has(ent.name) && !ent.name.startsWith('.')) {
+          walk(path.join(dir, ent.name));
+        }
+      } else if (ent.isFile()) {
+        const full = path.join(dir, ent.name);
+        const ext = path.extname(ent.name).toLowerCase();
+        if (!CODE_EXTS.has(ext)) continue;
+        const rel = path.relative(root, full).split(path.sep).join('/');
+        if (isTestPath(rel)) continue;
+        try {
+          if (fs.statSync(full).size <= 512_000) out.push({ full, rel, ext });
+        } catch {}
+      }
+    }
+  }
+
+  for (const r of roots) {
+    if (fs.statSync(r).isFile()) {
+      const ext = path.extname(r).toLowerCase();
+      if (CODE_EXTS.has(ext)) {
+        out.push({ full: r, rel: path.relative(root, r).split(path.sep).join('/'), ext });
+      }
+    } else {
+      walk(r);
+    }
+  }
+  return out.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+function lineOf(txt, pos) {
+  let n = 1;
+  for (let i = 0; i < pos && i < txt.length; i++) {
+    if (txt.charCodeAt(i) === 10) n++;
+  }
+  return n;
+}
+
+/**
+ * 2-step Dataflow Slicer: captures file imports/auth middleware declarations,
+ * enclosing function signature, and +/- 16 lines around the flagged line.
+ */
+function buildDataflowContext(txt, lineNo) {
+  const lines = txt.split('\n');
+  const header = [];
+  for (let i = 0; i < Math.min(25, lines.length); i++) {
+    const ln = lines[i];
+    if (i < 12 || /\b(import|export|const|let|auth|middleware|limit|secret|token|security)\b/i.test(ln)) {
+      header.push(`${String(i + 1).padStart(4, ' ')}: ${ln}`);
+    }
+  }
+  // Find nearest enclosing function/method declaration above lineNo
+  let fnLine = null;
+  for (let i = Math.max(0, lineNo - 2); i >= Math.max(0, lineNo - 80); i--) {
+    if (/^\s*(export\s+)?(async\s+)?(function\s+\w+|def\s+\w+|func\s+\w+|app\.(get|post|put|delete|use)\b|const\s+\w+\s*=\s*(async\s*)?\()/.test(lines[i])) {
+      fnLine = `${String(i + 1).padStart(4, ' ')}: ${lines[i]}`;
+      break;
+    }
+  }
+  const lo = Math.max(1, lineNo - 16);
+  const hi = Math.min(lines.length, lineNo + 16);
+  const window = [];
+  for (let i = lo; i <= hi; i++) {
+    window.push(`${String(i).padStart(4, ' ')}: ${lines[i - 1]}`);
+  }
+  if (lo <= 26) {
+    return lines.slice(0, hi).map((ln, i) => `${String(i + 1).padStart(4, ' ')}: ${ln}`).join('\n');
+  }
+  const parts = [header.join('\n')];
+  if (fnLine && !window.includes(fnLine)) parts.push(`  ... enclosing declaration ...\n${fnLine}`);
+  parts.push(`  ...\n${window.join('\n')}`);
+  return parts.join('\n');
+}
+
+function scanFile(rel, ext, txt, repoAll) {
+  const hits = [];
+  const lines = txt.split('\n');
+
+  const add = (rule, severity, cwe, pos, claim, fix) => {
+    const line = lineOf(txt, pos);
+    hits.push({
+      file: rel,
+      line,
+      rule,
+      severity,
+      cwe,
+      claim,
+      evidence: (lines[line - 1] || '').trim().slice(0, 140),
+      suggested_fix: fix,
+    });
+  };
+
+  // Universal: hardcoded live credentials / private keys
+  for (const m of txt.matchAll(/(sk_live_[0-9A-Za-z]{16,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/g)) {
+    add('sh-hardcoded-live-secret', 'HIGH', 'CWE-798', m.index, 'Hardcoded live API secret or private key in source code', 'Move secret to environment variable / Keychain and rotate the exposed credential.');
+  }
+
+  // Cloudflare wrangler.toml
+  if (ext === '.toml' && rel.endsWith('wrangler.toml')) {
+    const m = /^\s*workers_dev\s*=\s*true\b/m.exec(txt);
+    if (m && !txt.includes('workers_dev kept on purpose')) {
+      const before = txt.slice(0, m.index);
+      const inStaging = /\[env\.staging\]/.test(before) && !/\[env\.prod/.test(before.slice(before.lastIndexOf('[env.staging]')));
+      if (!inStaging) {
+        add('sh-workers-dev-enabled', 'MEDIUM', 'CWE-284', m.index, 'Alternate workers.dev hostname enabled alongside production Worker', 'Set `workers_dev = false` once a custom domain is active, or document `# security: workers_dev kept on purpose: <reason>`.');
+      }
+    }
+  }
+
+  // JS / TS rules
+  if (['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
+    for (const m of txt.matchAll(/\.limit\s*\(\s*\{\s*key\s*:[^}\n]*cf-connecting-ip/gi)) {
+      const win = txt.slice(Math.max(0, m.index - 400), m.index + 150);
+      if (!/hmac|sha-?256|keyed|hashIp|normalizeIpv6|\/64/i.test(win)) {
+        add('sh-raw-ip-ratelimit', 'MEDIUM', 'CWE-770', m.index, 'Rate limit keyed on raw CF-Connecting-IP without IPv6 /64 canonicalization', 'Normalize IPv6 to /64 prefix and HMAC-hash the limiter key before calling `.limit()`.');
+      }
+    }
+
+    for (const m of txt.matchAll(/digest\s*\(\s*env\.([A-Z0-9_]*(?:TOKEN|SECRET|KEY)[A-Z0-9_]*)\s*(?:\|\||\?\?)\s*['"]['"]\s*\)/g)) {
+      add('sh-empty-secret-fallback', 'LOW', 'CWE-287', m.index, `Auth secret env.${m[1]} falls back to empty string before hashing`, `Reject immediately when \`!env.${m[1]}\` instead of hashing an empty string.`);
+    }
+
+    for (const m of txt.matchAll(/searchParams\.(?:get|getAll)\(\s*['"](?:key|token|secret|api_?key|admin_?key|stats_?key)['"]\s*\)/gi)) {
+      const win = txt.slice(Math.max(0, m.index - 300), m.index + 300);
+      if (/STATS_KEY|ADMIN_KEY|ADMIN_TOKEN|timingSafe|bearer/i.test(win)) {
+        add('sh-secret-in-url-query', 'MEDIUM', 'CWE-598', m.index, 'Static admin or stats credential accepted via URL query string', 'Require the credential in an Authorization Bearer header and rotate any key previously used in URLs.');
+      }
+    }
+
+    if (/\bexport\s+default\s*\{\s*async\s+fetch\b/.test(txt)) {
+      const hasSec = txt.includes('applySecurityHeaders') || repoAll.includes('applySecurityHeaders');
+      const lowAll = repoAll.toLowerCase();
+      if (!hasSec && (!lowAll.includes('x-content-type-options') || !lowAll.includes('referrer-policy') || !lowAll.includes('strict-transport-security'))) {
+        const mRep = /function\s+(?:reply|json)\b|new\s+Response\(/.exec(txt);
+        add('sh-missing-security-headers', 'LOW', 'CWE-693', mRep ? mRep.index : 0, 'Worker responses missing standard security headers (HSTS, nosniff, referrer-policy)', 'Set `strict-transport-security`, `x-content-type-options: nosniff`, and `referrer-policy: no-referrer` on Worker responses.');
+      }
+    }
+
+    if (/csv|text\/csv/i.test(txt)) {
+      for (const m of txt.matchAll(/(?:field|col|column)\s*!==\s*['"][^'"]+['"][^\n]*[=+@-]/gi)) {
+        add('sh-csv-formula-exempt', 'LOW', 'CWE-1236', m.index, 'CSV formula guard explicitly exempts a column (e.g. email)', 'Apply formula prefix escaping to every exported CSV column, including email.');
+      }
+    }
+
+    for (const m of txt.matchAll(/\.(?:prepare|query|exec)\s*\(\s*`([^`]*\$\{[^}]+\}[^`]*)`/gs)) {
+      const tpl = m[1];
+      const interps = [...tpl.matchAll(/\$\{([^}]+)\}/g)].map(x => x[1]);
+      const unsafe = interps.filter(e => !/map\s*\([^)]*['"]\?['"]|contactColumns\.join/.test(e));
+      if (unsafe.length && /\b(SELECT|INSERT|UPDATE|DELETE)\b/i.test(tpl)) {
+        add('sh-ts-sqli-interpolation', 'HIGH', 'CWE-89', m.index, `Dynamic interpolation inside SQL template (\`\${${unsafe[0].slice(0, 40)}}\`)`, 'Use bound SQL parameters (`?` / `$1`) instead of interpolating variables into SQL.');
+      }
+    }
+
+    for (const m of txt.matchAll(/\b(?:eval\s*\(|new\s+Function\s*\()/g)) {
+      add('sh-dynamic-eval', 'HIGH', 'CWE-95', m.index, 'Dynamic code execution sink (eval / new Function)', 'Replace dynamic evaluation with a safe parser or explicit allowlist.');
+    }
+
+    for (const m of txt.matchAll(/dangerouslySetInnerHTML/g)) {
+      const win = txt.slice(Math.max(0, m.index - 120), m.index + 200);
+      if (!/DOMPurify|sanitize/i.test(win)) {
+        add('sh-xss-raw-html', 'HIGH', 'CWE-79', m.index, 'Unsanitized HTML rendered via dangerouslySetInnerHTML', 'Sanitize with DOMPurify or render plain escaped JSX text.');
+      }
+    }
+
+    for (const m of txt.matchAll(/(?:NEXT_PUBLIC|VITE)_[A-Z0-9_]*(?:SERVICE_ROLE|SECRET|PRIVATE_KEY|ADMIN_KEY)/g)) {
+      add('sh-privileged-client-env', 'HIGH', 'CWE-200', m.index, 'Privileged secret exposed via client-bundled NEXT_PUBLIC_/VITE_ env var', 'Remove the client prefix and use this secret strictly on the server.');
+    }
+
+    for (const m of txt.matchAll(/\bjwt\.decode\s*\(/g)) {
+      const win = txt.slice(Math.max(0, m.index - 150), m.index + 250);
+      if (!/jwt\.verify|verifyJwt|jose/i.test(win)) {
+        add('sh-jwt-unverified-decode', 'HIGH', 'CWE-347', m.index, 'JWT decoded without verifying cryptographic signature', 'Use `jwt.verify()` with explicit allowed algorithms and audience validation.');
+      }
+    }
+
+    for (const m of txt.matchAll(/findUnique\s*\(\s*\{\s*where\s*:\s*\{\s*id\s*:/g)) {
+      if (/route\.[tj]s$/.test(rel) && !/\b(orgId|tenantId|userId|accountId)\b/.test(txt.slice(m.index, m.index + 320))) {
+        add('sh-unscoped-findunique', 'HIGH', 'CWE-639', m.index, 'API route looks up record by id without tenant/org ownership filter', 'Switch to `findFirst({ where: { id, orgId: session.orgId } })` to enforce tenant isolation.');
+      }
+    }
+  }
+
+  // SQL / Supabase RLS
+  if (ext === '.sql') {
+    const m = /USING\s*\(\s*true\s*\)/i.exec(txt);
+    if (m && /\b(token|secret|email|password|billing|oauth|credential|api_key)\b/i.test(txt)) {
+      add('sh-rls-using-true', 'HIGH', 'CWE-284', m.index, 'Permissive RLS USING (true) on sensitive table', 'Restrict RLS policy to the authenticated owner or org member (`auth.uid()`).');
+    }
+  }
+
+  // Python rules
+  if (ext === '.py') {
+    for (const m of txt.matchAll(/subprocess\.(?:run|Popen|call|check_output|check_call)\s*\([^)]*shell\s*=\s*True/gs)) {
+      add('sh-py-subprocess-shell-true', 'HIGH', 'CWE-78', m.index, 'Python subprocess executed with shell=True', 'Pass an explicit argument array with `shell=False`.');
+    }
+    for (const m of txt.matchAll(/\byaml\.load\s*\([^)]*\)/g)) {
+      if (!/SafeLoader|CSafeLoader/.test(m[0])) {
+        add('sh-py-unsafe-yaml', 'HIGH', 'CWE-502', m.index, 'yaml.load() called without SafeLoader', 'Use `yaml.safe_load()` instead of `yaml.load()`.');
+      }
+    }
+    for (const m of txt.matchAll(/verify\s*=\s*False\b|ssl\._create_unverified_context/g)) {
+      add('sh-py-tls-verify-disabled', 'HIGH', 'CWE-295', m.index, 'TLS certificate verification disabled', 'Re-enable default TLS certificate verification.');
+    }
+    for (const m of txt.matchAll(/\.execute\s*\(\s*f['"][^'"]*\{[^}]+\}/g)) {
+      add('sh-py-sqli-fstring', 'HIGH', 'CWE-89', m.index, 'SQL query built via Python f-string interpolation', 'Use parameterized queries (`?` / `%s` bindings).');
+    }
+  }
+
+  // Swift / plist / shell
+  if (ext === '.plist') {
+    const m = /<key>NSAllowsArbitraryLoads<\/key>\s*<true\s*\/>/.exec(txt);
+    if (m) add('sh-plist-ats-disabled', 'MEDIUM', 'CWE-319', m.index, 'Info.plist sets NSAllowsArbitraryLoads=true', 'Enforce HTTPS via App Transport Security and scope any local exception narrowly.');
+  }
+  if (ext === '.sh') {
+    for (const m of txt.matchAll(/curl\b[^\n|]*\|\s*(?:bash|sh|zsh)\b/g)) {
+      add('sh-curl-pipe-shell', 'HIGH', 'CWE-829', m.index, 'Shell script pipes remote curl output directly into shell', 'Download, verify SHA-256 checksum, then execute.');
+    }
+  }
+
+  return hits;
+}
+
+async function triageWithOllama(repoName, finding, context, ollamaUrl, model) {
+  const prompt =
+    `Repo: ${repoName}\nFile: ${finding.file}:${finding.line}\n` +
+    `Rule: ${finding.rule} (${finding.severity})\nClaim: ${finding.claim}\n\n` +
+    `Code context around line ${finding.line}:\n\`\`\`\n${context}\n\`\`\`\n\nLabel (V, H, or F):`;
+  const resp = await fetch(ollamaUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT_VHF },
+        { role: 'user', content: prompt },
+      ],
+      stream: false,
+      think: false,
+      logprobs: true,
+      top_logprobs: 10,
+      options: { temperature: 0, num_predict: 1 },
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!resp.ok) throw new Error(`Ollama HTTP ${resp.status}`);
+  const data = await resp.json();
+  const probs = { V: 0, H: 0, F: 0 };
+  const topLp = data?.logprobs?.[0]?.top_logprobs || [];
+  for (const item of topLp) {
+    const tok = String(item.token || '').trim().toUpperCase();
+    if (tok in probs) probs[tok] += Math.exp(item.logprob);
+  }
+  const sum = probs.V + probs.H + probs.F;
+  if (sum > 0) {
+    probs.V /= sum; probs.H /= sum; probs.F /= sum;
+  }
+  const ranked = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+  const [verdict, prob] = ranked[0];
+  const margin = prob - ranked[1][1];
+  const escalate = prob < 0.80 || margin < 0.40;
+  return {
+    verdict: escalate ? 'UNCLEAR_ESCALATE' : verdict,
+    top_label: verdict,
+    prob: Number(prob.toFixed(4)),
+    margin: Number(margin.toFixed(4)),
+    escalate,
+  };
+}
+
+export async function scanRepository({
+  repoPath,
+  subpaths = null,
+  useLocalJudge = false,
+  ollamaUrl = process.env.SECURITYHOUND_OLLAMA_URL || 'http://127.0.0.1:11434/api/chat',
+  judgeModel = process.env.SECURITYHOUND_JUDGE_MODEL || 'qwen3.5:4b',
+}) {
+  const root = path.resolve(repoPath);
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    throw new Error(`Repository path does not exist or is not a directory: ${root}`);
+  }
+  const t0 = Date.now();
+  const files = collectFiles(root, subpaths);
+  const langs = {};
+  const texts = new Map();
+  const surfaces = { auth_files: 0, html_files: 0, sql_storage_files: 0, outbound_fetch_files: 0, config_files: 0 };
+
+  for (const f of files) {
+    langs[f.ext] = (langs[f.ext] || 0) + 1;
+    const txt = fs.readFileSync(f.full, 'utf8');
+    texts.set(f.rel, { ext: f.ext, txt });
+    if (/(oauth|auth|token|session|jwt|passkey|secret|admin)/i.test(f.rel)) surfaces.auth_files++;
+    if (f.ext === '.html' || /text\/html/i.test(txt)) surfaces.html_files++;
+    if (f.ext === '.sql' || /\.(prepare|exec|query)\s*\(/.test(txt)) surfaces.sql_storage_files++;
+    if (/\bfetch\s*\(|requests\.(get|post)/.test(txt)) surfaces.outbound_fetch_files++;
+    if (f.ext === '.toml' || f.ext === '.plist') surfaces.config_files++;
+  }
+
+  const repoAll = [...texts.values()].map(x => x.txt).join('\n');
+  const rawFindings = [];
+  for (const [rel, { ext, txt }] of texts.entries()) {
+    for (const h of scanFile(rel, ext, txt, repoAll)) {
+      rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
+    }
+  }
+
+  let judgeStatus = 'disabled';
+  const findings = [];
+  let suppressed = 0;
+
+  for (const f of rawFindings) {
+    if (useLocalJudge) {
+      try {
+        const t = await triageWithOllama(path.basename(root), f, f.context, ollamaUrl, judgeModel);
+        judgeStatus = `ollama:${judgeModel}`;
+        if (t.verdict === 'F' && !t.escalate) {
+          suppressed++;
+          continue;
+        }
+        findings.push({ ...f, judge: t });
+      } catch (err) {
+        judgeStatus = `unavailable (${err.message})`;
+        findings.push(f);
+      }
+    } else {
+      findings.push(f);
+    }
+  }
+
+  // Trim large context from output payload to keep MCP replies crisp
+  const cleanFindings = findings.map(({ context, ...rest }) => rest);
+
+  return {
+    repo: path.basename(root),
+    repo_path: root,
+    elapsed_ms: Date.now() - t0,
+    judge_status: judgeStatus,
+    summary: {
+      files_scanned: files.length,
+      layer0_candidates: rawFindings.length,
+      suppressed_false_positives: suppressed,
+      active_findings: cleanFindings.length,
+      by_severity: {
+        HIGH: cleanFindings.filter(x => x.severity === 'HIGH').length,
+        MEDIUM: cleanFindings.filter(x => x.severity === 'MEDIUM').length,
+        LOW: cleanFindings.filter(x => x.severity === 'LOW').length,
+      },
+    },
+    coverage_receipt: {
+      files_scanned: files.length,
+      languages: langs,
+      surfaces_mapped: surfaces,
+      checked: [
+        'Hardcoded live secrets and private keys',
+        'SQL template interpolation and Python f-string SQL',
+        'JWT unverified decode, empty-string secret fallbacks, URL query admin secrets',
+        'Unscoped multi-tenant IDOR (Prisma findUnique) and permissive Supabase RLS',
+        'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
+        'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
+        'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',
+      ],
+      blind_spots: [
+        'Does not prove business-logic flaws across multi-service RPC boundaries without runtime tests',
+        'Does not inspect private runtime environment variables or cloud IAM dashboards',
+        'Run securityhound_audit_deps for third-party packages and securityhound_audit_live for deployed TLS/headers',
+      ],
+    },
+    findings: cleanFindings,
+  };
+}

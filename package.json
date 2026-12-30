@@ -1,0 +1,26 @@
+{
+  "name": "securityhound-mcp",
+  "version": "0.1.0",
+  "description": "Local-first application security MCP server with deterministic code-graph scanning, dependency CVE auditing, passive live header checks, fix verification, and transparent coverage receipts.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "securityhound-mcp": "bin/securityhound-mcp.mjs"
+  },
+  "scripts": {
+    "start": "node bin/securityhound-mcp.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "security",
+    "sast",
+    "appsec",
+    "code-review",
+    "claude-code",
+    "codex"
+  ]
+}
