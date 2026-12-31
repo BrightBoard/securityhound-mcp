@@ -12,6 +12,10 @@ const CODE_EXTS = new Set([
   '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.sql', '.swift', '.sh', '.toml', '.plist', '.html', '.yml', '.yaml',
 ]);
 
+function isInspectableSpecialFile(name) {
+  return name === 'Dockerfile' || name.startsWith('Dockerfile.') || name === 'package.json';
+}
+
 const SYSTEM_PROMPT_VHF =
   'You are a calibrated application security triage classifier.\n' +
   'Given a static-analysis finding and its exact surrounding code, output EXACTLY ONE uppercase letter:\n' +
@@ -45,13 +49,14 @@ function collectFiles(root, subpaths = null) {
       } else if (ent.isFile()) {
         const full = path.join(dir, ent.name);
         const ext = path.extname(ent.name).toLowerCase();
-        if (!CODE_EXTS.has(ext)) continue;
+        const special = isInspectableSpecialFile(ent.name);
+        if (!CODE_EXTS.has(ext) && !special) continue;
         const rel = path.relative(root, full).split(path.sep).join('/');
         // Only scan YAML files inside .github/workflows to avoid noisy non-CI YAML docs
-        if ((ext === '.yml' || ext === '.yaml') && !rel.startsWith('.github/workflows/')) continue;
+        if ((ext === '.yml' || ext === '.yaml') && !/(?:^|\/)\.github\/workflows\//.test(rel)) continue;
         if (isTestPath(rel)) continue;
         try {
-          if (fs.statSync(full).size <= 512_000) out.push({ full, rel, ext });
+          if (fs.statSync(full).size <= 512_000) out.push({ full, rel, ext: special ? ent.name.toLowerCase() : ext });
         } catch {}
       }
     }
@@ -444,6 +449,19 @@ function scanFile(rel, ext, txt, repoAll) {
     }
   }
 
+  // End-of-Life (EOL) container base images & Node engine posture
+  if (ext === 'dockerfile' || ext.startsWith('dockerfile.')) {
+    for (const m of txt.matchAll(/^\s*FROM\s+(?:docker\.io\/library\/)?(node:(?:12|14|16|18)\b|python:(?:2\.\d+|3\.[6-9])\b|php:(?:5\.\d+|7\.\d+)\b|ubuntu:(?:16\.04|18\.04|20\.04)\b)/gim)) {
+      add('sh-eol-runtime', 'MEDIUM', 'CWE-1104', m.index, `Dockerfile uses End-of-Life base image "${m[1]}" with no active security patches`, 'Upgrade the base image to a currently supported LTS release (e.g. node:22-alpine, python:3.12-slim, ubuntu:24.04).');
+    }
+  }
+  if (ext === 'package.json') {
+    const m = /"node"\s*:\s*"(?:>=?\s*|[\^~]?)(1[0-9])(?:\.|"|\s)/i.exec(txt);
+    if (m && Number(m[1]) < 20) {
+      add('sh-eol-runtime', 'MEDIUM', 'CWE-1104', m.index, `package.json declares End-of-Life Node.js engine floor (${m[1]}.x)`, 'Upgrade engines.node to ">=20.0.0" or ">=22.0.0" LTS.');
+    }
+  }
+
   return hits;
 }
 
@@ -576,8 +594,17 @@ export async function scanRepository({
     }
   }
 
-  // Trim large context from output payload to keep MCP replies crisp
-  const cleanFindings = findings.map(({ context, ...rest }) => rest);
+  // Trim large context from output payload & attach agent-ready fix + auto-verify spec for Claude/Codex/Gemini/Copilot
+  const cleanFindings = findings.map(({ context, ...rest }) => ({
+    ...rest,
+    agent_fix_spec: {
+      target_file: rest.file,
+      target_line: rest.line,
+      fix_action: rest.suggested_fix,
+      verify_tool: 'securityhound_verify_fix',
+      verify_args: { repoPath: root, changedFiles: [rest.file] },
+    },
+  }));
 
   return {
     repo: path.basename(root),

@@ -6,11 +6,12 @@ import { verifyFix } from './verify.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 import { auditMcpConfigs } from './mcp_audit.mjs';
 import { testTenantIsolation } from './tenant_isolation.mjs';
+import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.6.0',
+  version: '0.7.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -672,7 +673,7 @@ export async function handleJsonRpc(msg) {
       id,
       result: {
         protocolVersion,
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, resources: {} },
         serverInfo: SERVER_INFO,
         instructions: SERVER_INSTRUCTIONS,
       },
@@ -680,6 +681,40 @@ export async function handleJsonRpc(msg) {
   }
   if (method === 'ping') {
     return { jsonrpc: '2.0', id, result: {} };
+  }
+  if (method === 'resources/list') {
+    return {
+      jsonrpc: '2.0',
+      id,
+      result: {
+        resources: [
+          {
+            uri: COVERAGE_CARD_APP_URI,
+            name: 'Security Hound Coverage Card',
+            description: 'Zero-CDN dark/light security coverage card with blind spots and 1-click PDF export.',
+            mimeType: 'text/html;profile=mcp-app',
+          },
+        ],
+      },
+    };
+  }
+  if (method === 'resources/read') {
+    if (params?.uri === COVERAGE_CARD_APP_URI) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          contents: [
+            {
+              uri: COVERAGE_CARD_APP_URI,
+              mimeType: 'text/html;profile=mcp-app',
+              text: COVERAGE_CARD_APP_HTML,
+            },
+          ],
+        },
+      };
+    }
+    return { jsonrpc: '2.0', id, error: { code: -32002, message: `Resource not found: ${params?.uri}` } };
   }
   if (method === 'tools/list') {
     return { jsonrpc: '2.0', id, result: { tools: TOOLS } };

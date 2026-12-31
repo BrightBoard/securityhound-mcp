@@ -323,7 +323,46 @@ async function queryOsvBatch(packages) {
   return vulns;
 }
 
-export async function auditDependencies({ repoPath, checkOsv = true }) {
+export function isPackageTooNew(publishedIso, nowMs = Date.now(), minAgeHours = 72) {
+  if (!publishedIso) return false;
+  const t = Date.parse(publishedIso);
+  if (!Number.isFinite(t)) return false;
+  const ageHours = (nowMs - t) / 3_600_000;
+  return ageHours >= 0 && ageHours < minAgeHours;
+}
+
+async function checkNpmQuarantineAge(packages, minAgeHours = 72) {
+  const npmPkgs = packages.filter(p => p.ecosystem === 'npm').slice(0, 25);
+  const findings = [];
+  const nowMs = Date.now();
+  await Promise.all(npmPkgs.map(async p => {
+    try {
+      const resp = await fetch(`https://registry.npmjs.org/${encodeURIComponent(p.name)}`, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(3_500),
+      });
+      if (!resp.ok) return;
+      const meta = await resp.json();
+      const pub = meta?.time?.[p.version];
+      if (isPackageTooNew(pub, nowMs, minAgeHours)) {
+        const hrs = Math.max(0, Math.round((nowMs - Date.parse(pub)) / 3_600_000));
+        findings.push({
+          file: 'package-lock.json',
+          line: 1,
+          rule: 'sh-npm-quarantine-under-72h',
+          severity: 'MEDIUM',
+          cwe: 'CWE-829',
+          claim: `npm package "${p.name}@${p.version}" was published only ${hrs}h ago (< ${minAgeHours}h supply-chain quarantine window)`,
+          evidence: `${p.name}@${p.version} published ${pub}`,
+          suggested_fix: `Hold updates to "${p.name}@${p.version}" for ${minAgeHours} hours or manually inspect the npm tarball diff and publisher provenance before deploying.`,
+        });
+      }
+    } catch {}
+  }));
+  return findings;
+}
+
+export async function auditDependencies({ repoPath, checkOsv = true, checkQuarantineAge = false }) {
   const root = path.resolve(repoPath);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     throw new Error(`Repository path does not exist: ${root}`);
@@ -368,6 +407,10 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
 
   const sriFindings = findExternalScriptsWithoutSri(root);
   const supplyChainFindings = checkManifestSupplyChain(root);
+  if (checkQuarantineAge && packages.length) {
+    const ageFindings = await checkNpmQuarantineAge(packages);
+    supplyChainFindings.push(...ageFindings);
+  }
 
   return {
     repo: path.basename(root),

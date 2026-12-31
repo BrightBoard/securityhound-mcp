@@ -607,3 +607,38 @@ test('v0.6.0 Nov-Dec 2026 supply-chain defenses: malicious GHA, Java/PHP lockfil
   assert.ok(liveRules.has('sh-live-weak-csp-script-src'), 'expected weak unsafe-inline CSP');
   assert.ok(live.recommendedCsp.includes('https://staticw2.yotpo.com'), 'expected recommended CSP to include vendor host');
 });
+
+test('v0.7.0 quarantine age check, EOL runtime posture, agent_fix_spec, Executive PDF HTML & MCP App resource', async () => {
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const { isPackageTooNew } = await import('../src/deps.mjs');
+
+  // 1. 72-hour package quarantine math
+  const now = Date.parse('2026-12-31T12:00:00Z');
+  assert.equal(isPackageTooNew('2026-12-31T06:00:00Z', now, 72), true, '6h old package must trigger quarantine');
+  assert.equal(isPackageTooNew('2026-12-20T00:00:00Z', now, 72), false, '11d old package must pass quarantine');
+
+  // 2. EOL Dockerfile + package.json engines.node + agent_fix_spec
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-v070-'));
+  fs.writeFileSync(path.join(tmp, 'Dockerfile'), 'FROM node:18-alpine\nCOPY . .\n');
+  fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name: 'old-app', engines: { node: '>=16.0.0' } }));
+  const scanRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 70, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { repoPath: tmp } },
+  });
+  const findings = scanRes.result.structuredContent.findings;
+  assert.equal(findings.filter(f => f.rule === 'sh-eol-runtime').length, 2, 'expected 2 EOL runtime findings (Dockerfile + package.json)');
+  assert.equal(findings[0].agent_fix_spec.verify_tool, 'securityhound_verify_fix');
+
+  // 3. Executive PDF HTML in receipt + MCP App resource ui://securityhound/coverage-card.html
+  const recRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 71, method: 'tools/call',
+    params: { name: 'securityhound_receipt', arguments: { repoPath: tmp, checkOsv: false } },
+  });
+  assert.ok(recRes.result.structuredContent.executive_report_html.includes('OWASP TOP 10'), 'expected Executive PDF HTML');
+  assert.ok(recRes.result.structuredContent.executive_report_html.includes('viewBox="0 0 160 128"'), 'expected inline engraved Security Hound crest');
+
+  const resList = await handleJsonRpc({ jsonrpc: '2.0', id: 72, method: 'resources/list' });
+  assert.equal(resList.result.resources[0].uri, 'ui://securityhound/coverage-card.html');
+  const resRead = await handleJsonRpc({ jsonrpc: '2.0', id: 73, method: 'resources/read', params: { uri: 'ui://securityhound/coverage-card.html' } });
+  assert.ok(resRead.result.contents[0].text.includes('Security Hound Coverage'), 'expected MCP App HTML card');
+});

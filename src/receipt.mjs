@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { renderExecutiveReportHtml } from './ui.mjs';
 
 export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, tenantIsolation = null, verifyResult = null }) {
   const checked = [];
@@ -97,6 +98,15 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     `*Automated local check via Security Hound (not a formal penetration test).*`,
   ].join('\n');
 
+  const executiveReportHtml = renderExecutiveReportHtml({
+    generatedAt,
+    verdict,
+    attestationSha256,
+    counts: { HIGH: high, MEDIUM: medium, LOW: low },
+    checked,
+    blindSpots: uniqueBlindSpots,
+  });
+
   return {
     generated_at: generatedAt,
     verdict,
@@ -106,5 +116,6 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     blind_spots: uniqueBlindSpots,
     markdown,
     pr_comment_markdown: prCommentMarkdown,
+    executive_report_html: executiveReportHtml,
   };
 }

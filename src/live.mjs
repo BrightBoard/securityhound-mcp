@@ -119,6 +119,14 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
       detail: 'HTML response lacks both CSP frame-ancestors and X-Frame-Options (clickjacking risk)',
     });
   }
+  const serverBanner = `${hdrs['server'] || ''} ${hdrs['x-powered-by'] || ''}`.trim();
+  if (/(?:Microsoft-IIS\/(?:[6-8]\.\d|7\.5|8\.5)|PHP\/[57]\.\d|Apache\/2\.[02]\.|Exchange|ASP\.NET\s+[24]\.0)/i.test(serverBanner)) {
+    findings.push({
+      severity: 'HIGH',
+      rule: 'sh-live-eol-server-header',
+      detail: `Live host advertises End-of-Life or high-risk server software (${serverBanner.slice(0, 100)})`,
+    });
+  }
 
   // 1b. Map all live third-party <script> vendors, missing SRI & weak CSP (webshop supply-chain shield)
   let thirdPartyScripts = [];
@@ -214,6 +222,7 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
       'referrer-policy': hdrs['referrer-policy'] || null,
     },
     exposed_paths: exposed,
+    server_banner: serverBanner || null,
     third_party_vendors: thirdPartyVendors,
     third_party_scripts: thirdPartyScripts,
     recommended_csp: recommendedCsp,
