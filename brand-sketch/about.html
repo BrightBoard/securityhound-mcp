@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040507">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>About BrightBoard AS | Security Hound</title>
+<meta name="description" content="We built Security Hound so you can check your AI setup in seconds, on your own machine, before it ships.">
+<link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<header class="mast flex">
+  <div class="wrap flex">
+    <a class="brand" href="./index.html" aria-label="Security Hound">
+      <img class="crest" src="./assets/bulldog-hero.jpg" width="34" height="34" alt="">
+      <span>Security Hound</span>
+    </a>
+    <nav class="flex" aria-label="Main">
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./trust.html">Trust</a>
+      <a href="./about.html" aria-current="page">About</a>
+    </nav>
+  </div>
+</header>
+<main class="document about">
+  <div class="wrap">
+    <header class="intro">
+      <p class="kicker">ABOUT · BRIGHTBOARD AS</p>
+      <h1>Built in Oslo for teams <em>that ship with AI.</em></h1>
+      <img class="portrait" src="./assets/bulldog-hero.jpg" alt="" width="1152" height="864">
+    </header>
+    <section class="chapter">
+      <h2>Why we built it</h2>
+      <div>
+        <p>Teams ship code with Claude, ChatGPT and Codex every day. Those apps connect to third-party tools, skills and config files that can read your keys, your <code>.env</code> and your whole repo. One poisoned package can hand all of it to an attacker.</p>
+        <p>We built Security Hound so you can check that setup in seconds, on your own machine, before it ships.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>Three layers of review</h2>
+      <div>
+        <p>Fast deterministic rule checks run locally by default in milliseconds. Optional local Judge model verification (enforced loopback-only on <code>127.0.0.1</code> unless explicitly opted in) cuts false alarms, with a deeper Inspector tier in active development. We test every model on public benchmarks and publish the <a href="./benchmarks.html">dated results</a>.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>Company &amp; contacts</h2>
+      <div>
+        <dl class="rows facts">
+          <div><dt>Company</dt><dd>BrightBoard AS</dd></div>
+          <div><dt>Registration</dt><dd>Org. no. 935 969 034</dd></div>
+          <div><dt>Location</dt><dd>Oslo, Norway</dd></div>
+          <div><dt>General inquiries</dt><dd><a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></dd></div>
+          <div><dt>Security disclosures</dt><dd><a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a></dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="wrap site-footer flex between">
+  <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
+  <nav class="flex" aria-label="Information">
+    <a href="./trust.html">Trust</a>
+    <a href="./benchmarks.html">Benchmarks</a>
+    <a href="./about.html">About</a>
+    <a href="./privacy.html">Privacy</a>
+    <a href="./terms.html">Terms</a>
+    <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>
+  </nav>
+</footer>
+<script src="./assets/site.js"></script>
+</body>
+</html>

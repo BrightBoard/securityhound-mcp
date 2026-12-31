@@ -4,558 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#040507">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-6zAlEtEjJh0LtU61pf5V8xwM1A70mz9uY0aKUBhKpLI='; script-src 'sha256-NS2Y5v1NtuFr0pb5tqjHcEsr6lvevIKloV0pq3PXhRA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Security Hound | Ship at AI speed. Block the breach.</title>
 <meta name="description" content="See how Security Hound checks AI tools and code locally, then preview a one-page security coverage report.">
-<link rel="icon" type="image/jpeg" href="assets/bulldog-mark.jpg">
-<style>
-:root {
-  color-scheme: dark;
-  --ink: #f7f7fa;
-  --soft: #c5cbd6;
-  --muted: #b0b8c8;
-  --line: #ffffff21;
-  --signal: #ff7771;
-  --accent: #fd554d;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --serif: "Times New Roman", Times, serif;
-  --display: clamp(2.5rem, 4.65vw, 4.25rem);
-  --intro: clamp(1.125rem, 1.5vw, 1.25rem);
-  --band: clamp(4rem, 6.25vw, 6.25rem);
-  --gutter: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
-}
-* { box-sizing: border-box }
-body, h1, h2, h3, p, figure, dl, dd { margin: 0 }
-body {
-  font: 1.0625rem/1.5 system-ui, sans-serif;
-  letter-spacing: -.012em;
-  background: #040507;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-}
-button {
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  cursor: pointer;
-  min-height: 44px;
-  min-width: 44px;
-  border: 0;
-  padding: 0;
-  background: none;
-  touch-action: manipulation;
-}
-button, .flex, .brand { display: flex; align-items: center; gap: .625rem }
-button { justify-content: center; transition: color .2s, background-color .2s, transform .2s }
-button:active { transform: translateY(1px) }
-button svg, .icon { flex: none; width: 20px; height: 20px }
-svg { display: block }
-:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px }
-::selection { color: white; background: #a62832 }
-.wrap { width: min(100% - 2 * var(--gutter), 1280px); margin-inline: auto }
-.between { justify-content: space-between; flex-wrap: wrap }
-.mono, code, time { font-family: var(--mono); letter-spacing: 0 }
-.mono, time { font-size: .8125rem; font-variant-numeric: tabular-nums }
-/* The top-centre pixel of bulldog-hero.jpg, continuous through the header. */
-.mast, .hero { background: #040507 }
-.mast { min-height: clamp(78px, 7.35vw, 112px); padding-top: env(safe-area-inset-top); position: relative; z-index: 1 }
-.brand { font-size: var(--intro); font-weight: 600; letter-spacing: -.045em; gap: .5rem }
-.mast .crest { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 47% 22%; border: 1px solid #ffffff28 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  margin-top: -1rem;
-}
-.lead {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: calc(clamp(541px, 47vw, 694px) - 2.5rem);
-  padding-block: 3.5rem 2.5rem;
-}
-.kicker {
-  display: flex;
-  align-items: center;
-  gap: .85rem;
-  font: 500 .8125rem/1.5 var(--mono);
-  letter-spacing: .115em;
-  color: var(--signal);
-}
-.kicker::before { content: ""; width: 30px; height: 2px; background: var(--accent); box-shadow: 0 0 16px #f4423366 }
-h1 {
-  font-size: clamp(3rem, 6.35vw, 5.875rem);
-  line-height: 1.01;
-  font-weight: 500;
-  letter-spacing: -.038em;
-  margin: .28em 0 .31em -.055em;
-}
-h1 em {
-  display: block;
-  font: italic 1.1em/1.01 var(--serif);
-  letter-spacing: -.041em;
-  color: #d7dbe3;
-}
-.subtitle {
-  font-size: var(--intro);
-  line-height: 1.48;
-  max-width: min(43vw, 25em);
-  color: var(--soft);
-  text-wrap: pretty;
-}
-.add-label {
-  margin: 1.75rem 0 .55rem;
-  font: 500 .8125rem/1.4 var(--mono);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-.apps { display: flex; flex-wrap: wrap; margin-top: 0; gap: 10px }
-.apps button, .action {
-  background: #ffffff0a;
-  border: 1px solid #ffffff38;
-  border-radius: 9px;
-  font-size: 1rem;
-  font-weight: 560;
-  min-height: 52px;
-  padding: .625rem clamp(.9rem, 1.65vw, 1.5rem);
-  box-shadow: inset 0 1px #ffffff08, 0 3px 12px #0002;
-}
-.apps svg { fill: currentColor; width: 22px; height: 22px }
-.apps button[aria-pressed="true"], .action {
-  color: #0c0e13;
-  background: #f3f4f7;
-  box-shadow: inset 0 -4px 12px #0000000a, inset 0 1px white;
-  border-color: #fff;
-}
-.trust { margin-top: 1.125rem; color: var(--soft); font-size: .9375rem; gap: .5rem }
-.trust svg { width: 16px; height: 16px }
-
-/* The photograph and the dial share a coordinate system, including on phones. */
-.guardian {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  width: clamp(650px, 61vw, 900px);
-  aspect-ratio: 4/3;
-  top: 50%;
-  left: calc(50% + min(21.75vw, 316px));
-  transform: translate(-50%, -50%);
-}
-.guardian img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  mask-image: radial-gradient(ellipse 52% 56% at 50% 48%, black 66%, transparent 98%),
-              linear-gradient(transparent, black 14% 78%, transparent 98%),
-              linear-gradient(90deg, transparent 8%, black 28% 76%, transparent 96%);
-  mask-composite: intersect;
-}
-.dial {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: #b4bdce;
-  mask-image: linear-gradient(transparent, black 7% 77%, transparent 98%),
-              radial-gradient(ellipse 31% 51% at 52% 63%, transparent 70%, black 99%);
-  mask-composite: intersect;
-}
-
-/* Transcript and on-disk benchmarks */
-.narrative {
-  background:
-    radial-gradient(ellipse 55% 30% at 74% 10%, #15192399, transparent),
-    linear-gradient(#040507, #0b0d13 40%, #07090e 72%, #040507);
-}
-.split {
-  display: grid;
-  grid-template-columns: 46% 49%;
-  justify-content: space-between;
-  align-items: center;
-  padding-block: var(--band);
-}
-#preview { position: relative; align-items: start }
-#preview::before, .closing::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ffffff35 10% 90%, transparent);
-}
-.display {
-  font-size: var(--display);
-  line-height: 1.03;
-  letter-spacing: -.048em;
-  font-weight: 500;
-  text-wrap: balance;
-}
-.display em {
-  display: block;
-  font: italic 400 var(--display)/1.06 var(--serif);
-  color: #d7dbe3;
-  letter-spacing: -.038em;
-}
-.switcher {
-  margin-top: 2rem;
-  flex-wrap: wrap;
-  width: fit-content;
-  gap: .25rem;
-}
-.switcher button {
-  gap: .45rem;
-  color: var(--muted);
-  border: 1px solid transparent;
-  border-radius: 2rem;
-  font-size: .9375rem;
-  padding: .5rem .875rem;
-}
-.switcher svg { width: 17px; height: 17px; fill: currentColor }
-.switcher [aria-pressed=true] {
-  color: var(--ink);
-  background: #ffffff0e;
-  border-color: #ffffff38;
-}
-#panel-chat { min-width: 0 }
-.question {
-  margin-left: auto;
-  padding: .65rem 1.125rem;
-  width: fit-content;
-  background: #20242d;
-  border-radius: 1.35rem 1.35rem .35rem;
-  box-shadow: inset 0 1px #ffffff12;
-}
-.exchange { justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.625rem }
-.exchange .mono { color: var(--muted); letter-spacing: .08em }
-.reply { padding-left: 2.5rem; position: relative }
-.speaker {
-  position: absolute;
-  top: .125rem;
-  left: 0;
-  fill: currentColor;
-}
-.speaker svg { width: 24px; height: 24px }
-.verdict {
-  font-size: var(--intro);
-  font-weight: 560;
-  line-height: 1.38;
-  letter-spacing: -.025em;
-  text-wrap: pretty;
-}
-.verdict code { font-size: 1.0625rem; white-space: nowrap }
-.critical { color: var(--signal) }
-.verdict .critical { font: 600 1rem var(--mono); letter-spacing: .02em }
-.story { color: var(--soft); margin: .75rem 0 1.5rem; text-wrap: pretty }
-.rows { border-bottom: 1px solid var(--line); font-size: 1rem }
-.rows > div, .record {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .25rem .75rem;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--line);
-  padding-block: .75rem;
-}
-.rows dd { font-weight: 550 }
-.reply dd { font: 500 .9375rem var(--mono) }
-.reply dd::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  border-radius: 50%;
-  margin: 0 .65rem .125rem 0;
-}
-.reply dd.critical::before { box-shadow: 0 0 10px #fd554d88 }
-.measure { padding-bottom: var(--band) }
-.measure h2 {
-  color: var(--soft);
-  font-weight: 500;
-  letter-spacing: .09em;
-  gap: 1rem;
-  margin-bottom: 2.25rem;
-}
-.measure h2::before, .measure h2::after {
-  content: "";
-  height: 1px;
-  width: 2rem;
-  background: var(--accent);
-}
-.measure h2::after {
-  flex: 1;
-  width: auto;
-  height: .625rem;
-  background: repeating-linear-gradient(to right, #ffffff38 0 1px, transparent 1px 10px);
-  mask-image: linear-gradient(90deg, #000, #0004);
-}
-.numbers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  --inset: clamp(1.25rem, 2.2vw, 2.25rem);
-  margin-inline: calc(-1 * var(--inset));
-}
-.numbers > div { padding-inline: var(--inset) }
-.numbers > div + div { border-left: 1px solid var(--line) }
-.numbers dt {
-  font-size: var(--display);
-  line-height: 1.04;
-  letter-spacing: -.06em;
-  font-weight: 480;
-  font-variant-numeric: tabular-nums;
-}
-.numbers dt span { font: italic var(--intro) var(--serif); letter-spacing: -.02em }
-.keep { white-space: nowrap }
-.numbers dd { margin-top: 1rem; color: var(--soft); font-size: 1rem; text-wrap: pretty }
-
-/* A small edition of the same sheet that opens in the print dialog. */
-.proof { border-top: 1px solid var(--line) }
-.description { font-size: var(--intro); margin-top: 1.5rem; max-width: 23em; color: var(--soft); text-wrap: pretty }
-.scope { max-width: 29em; font-size: 1rem; color: var(--muted); margin: 1rem 0 1.75rem; text-wrap: pretty }
-.scope strong { font-weight: 550; color: var(--ink) }
-.outline { border: 1px solid #ffffff50; border-radius: 9px; padding: .75rem 1.125rem; font-weight: 520; font-size: 1rem }
-.exhibit { position: relative; isolation: isolate; display: grid; place-items: center }
-.exhibit::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  width: 110%;
-  height: 138%;
-  background: radial-gradient(ellipse, #50576355, transparent 70%);
-}
-.paper {
-  --line: #17191f30;
-  --muted: #50545d;
-  color-scheme: light;
-  background-color: #f7f6f2;
-  color: #15181f;
-  border-top: 3px solid #be332b;
-  box-shadow: 0 24px 60px #0007;
-}
-.mini {
-  width: min(82%, 27rem);
-  display: block;
-  text-align: left;
-  padding: clamp(1.5rem, 2.6vw, 2.5rem);
-  transform: rotate(3deg);
-  transition: transform .35s ease;
-  background-image: linear-gradient(115deg, #ffffff80, transparent 46%, #dddcd630);
-  box-shadow: 0 1px #c9c7c1, 0 3px #eeeae3, 0 4px #a4a29c, 0 26px 60px #0009;
-}
-.mini .mono { display: block; color: var(--muted) }
-.paper .crest {
-  border-radius: 50%;
-  object-fit: cover;
-  filter: grayscale(1) invert(1) contrast(1.2);
-  mix-blend-mode: multiply;
-}
-.mini .crest { float: right; margin: 0 0 .5rem .5rem }
-.domain { display: block; margin: .5rem 0; font: italic var(--intro) var(--serif) }
-.framework { display: block; color: var(--muted); font-size: .9375rem }
-.records { display: block; clear: both; margin-block: 1.5rem; border-bottom: 1px solid; font-size: .9375rem }
-.record:first-child { border-color: currentColor }
-.record b { font-weight: 570 }
-.seal { padding-top: .25rem }
-.seal::before {
-  content: "";
-  width: 2rem;
-  height: 1rem;
-  float: right;
-  background: repeating-linear-gradient(90deg, #15181f 0 1px, transparent 1px 3px, #15181f 3px 6px, transparent 6px 8px, #15181f 8px 9px, transparent 9px 11px);
-}
-.closing {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  text-align: center;
-  padding: var(--band) 0;
-  background: radial-gradient(ellipse 45% 95% at 50% 0%, #1b1d27a6, transparent);
-}
-.closing::before {
-  background: linear-gradient(90deg,transparent, #ff574933 26%, #ff776d 50%, #ff574933 74%,transparent);
-}
-.closing::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(ellipse 24% 14% at 50% 0%, #ff4d402b, transparent);
-}
-.closing .dial {
-  width: max(58rem, 85vw);
-  height: auto;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: -1;
-  opacity: .6;
-  mask-image: linear-gradient(transparent, black 35% 65%, transparent);
-}
-.closing .apps, .closing .trust { justify-content: center }
-.site-footer {
-  padding-block: 1.75rem max(1.75rem, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: .9375rem;
-}
-.site-footer nav { gap: 1.25rem; flex-wrap: wrap; justify-content: center }
-body:has(dialog[open]) { overflow: hidden }
-dialog {
-  width: min(92%, 28rem);
-  color: var(--ink);
-  background: #10131a;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 2rem;
-  overscroll-behavior: contain;
-}
-dialog::backdrop { background: #030408d9; backdrop-filter: blur(6px) }
-dialog h2 { font-size: var(--intro); font-weight: 600; letter-spacing: -.03em }
-dialog > p { color: var(--soft); margin: 1rem 0 1.5rem }
-dialog form button { width: 100% }
-#report { width: min(94%, 44rem); padding: 0; border: 0; border-radius: 0; background: transparent }
-.print-tools {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  background: #10131a;
-  padding: .5rem 1rem;
-  gap: .25rem;
-}
-.print-tools button { padding: .5rem; font-size: 1rem }
-.print-tools button:focus-visible { outline-offset: -2px }
-.sheet { padding: clamp(1.25rem, 5vw, 3rem) }
-.sheet .brand { font-size: 1.0625rem }
-.sheet .caption { color: var(--muted); font-size: .9375rem }
-.sheet h2 { font: 400 var(--display)/1 var(--serif); margin: 2rem 0 .5rem; letter-spacing: -.05em }
-.sheet .rows { margin: 2rem 0 1.5rem; border-color: currentColor }
-.sheet .rows > div:first-child { border-color: currentColor }
-.sheet h3 { font-size: 1.0625rem; font-weight: 600; margin-bottom: .375rem }
-.sign-off { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line) }
-.signature { font: italic var(--intro) var(--serif) }
-
-@media (hover: hover) {
-  .site-footer button:hover, .switcher button:hover, .print-tools button:hover { color: white; background: #ffffff0a }
-  .apps button:hover, .action:hover, .outline:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 4px 24px #ffffff10 }
-  .mini:hover { transform: rotate(1deg) translateY(-5px) }
-}
-@media (max-width: 1050px) {
-  .switcher button { padding-inline: .625rem }
-  .mini { width: 92% }
-  .numbers dd { font-size: .9375rem }
-}
-@media (max-width: 960px) {
-  .apps button { font-size: .9375rem; padding-inline: .85rem; gap: .45rem }
-  .apps { gap: .5rem }
-  .guardian { width: 68vw; left: 74% }
-  .subtitle { max-width: 40vw; text-wrap: balance }
-  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.25rem }
-  .numbers > div:nth-child(3) { border: 0 }
-  .switcher button { padding-inline: .5rem; gap: .25rem }
-}
-@media (max-width: 800px) {
-  :root { --display: clamp(2rem, 9.5vw, 3.5rem); --intro: 1.25rem; --band: 3.5rem }
-  .mast { min-height: 74px }
-  .hero { margin-top: 0; display: flex; flex-direction: column }
-  .lead { min-height: 0; text-align: center; align-items: center; padding-block: 2rem 0 }
-  .kicker { gap: .6rem; letter-spacing: .08em }
-  .kicker::before { width: 18px }
-  h1 { font-size: min(12.35vw, 4.375rem); margin: .36em 0 .42em }
-  .subtitle { max-width: 26em; font-size: 1.0625rem; line-height: 1.45; text-wrap: balance }
-  .apps { justify-content: center }
-  .trust { margin-top: .875rem }
-  .guardian {
-    position: relative;
-    width: min(116vw, 650px);
-    top: auto;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  .split { grid-template-columns: minmax(0,1fr); gap: 2.5rem }
-  .split, .measure { max-width: 34rem }
-  .switcher { margin: 1.25rem auto 0 }
-  .switcher button { padding-inline: .75rem; gap: .375rem }
-  #preview h2, .proof > div:first-child { text-align: center }
-  .description, .scope, .outline { margin-inline: auto }
-  .mini { width: min(94%, 25rem); transform: rotate(2deg) }
-  .numbers { --inset: 4vw }
-  .site-footer { flex-direction: column; justify-content: center; text-align: center }
-}
-@media (max-width: 540px) {
-  :root { --gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
-  .brand { font-size: 1.0625rem; gap: .25rem }
-  .lead { padding-top: 1.5rem }
-  .apps { gap: 6px; width: 100% }
-  .apps button { flex: 1 1 auto; padding: .5rem; gap: 6px; min-height: 48px }
-  .apps svg { width: 19px; height: 19px }
-  .closing .dial { width: 143vw; opacity: .35 }
-  .reply { padding-left: 0 }
-  .speaker { position: static; display: block; margin-bottom: .875rem }
-  .exchange { margin-bottom: .625rem }
-  .exchange .mono { letter-spacing: .04em }
-  .measure h2 { gap: .625rem; letter-spacing: .05em; margin-bottom: 1.625rem }
-  .measure h2::before { width: 1.25rem }
-  .numbers dd { margin-top: .625rem }
-  .description { font-size: 1.0625rem }
-  .sheet header { flex-wrap: nowrap }
-  .sheet .crest { width: 42px; height: 42px }
-  .sheet .rows, .print-tools button { font-size: .9375rem }
-}
-@media (max-width: 374px) {
-  .apps button, .switcher button { gap: 4px; padding: .5rem .25rem }
-  .apps svg, .switcher svg { width: 16px; height: 16px }
-  .kicker { letter-spacing: .04em }
-  .numbers { grid-template-columns: 1fr; gap: 1.75rem; margin: 0 }
-  .numbers > div:nth-child(n) { border: 0; padding: 0 }
-  .sheet .crest { display: none }
-  .mini { padding: 1rem; width: 96% }
-  .mini .crest { width: 34px; height: 34px }
-  .seal::before { display: none }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important }
-}
-@media print {
-  @page { margin: 14mm }
-  :root { color-scheme: light; background: white }
-  body:has(dialog[open]) { overflow: visible }
-  body { background: white; font-size: 12pt }
-  body > :not(#report), .print-tools, #report::backdrop { display: none !important }
-  #report {
-    display: block;
-    position: static;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    max-height: none;
-    margin: 0;
-    overflow: visible;
-  }
-  .sheet {
-    padding: 12mm;
-    min-height: 240mm;
-    box-shadow: none;
-    break-inside: avoid;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .sheet h2 { font-size: 32pt; margin-top: 10mm }
-  .sheet .rows { margin-block: 10mm; font-size: 12pt }
-  .sheet .rows > div { padding-block: 12pt }
-  .sign-off { margin-top: 12mm }
-}
-</style>
+<link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
+<link rel="stylesheet" href="./assets/site.css">
 </head>
 <body>
 <header class="mast flex">
-  <div class="brand wrap">
-    <img class="crest" src="assets/bulldog-hero.jpg" width="34" height="34" alt="">
-    Security Hound
+  <div class="wrap flex">
+    <a class="brand" href="./index.html" aria-label="Security Hound">
+      <img class="crest" src="./assets/bulldog-hero.jpg" width="34" height="34" alt="">
+      <span>Security Hound</span>
+    </a>
+    <nav class="flex" aria-label="Main">
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./trust.html">Trust</a>
+      <a href="./about.html">About</a>
+    </nav>
   </div>
 </header>
 <main>
@@ -565,10 +31,10 @@ dialog form button { width: 100% }
       <h1 id="headline">Ship at AI speed. <em>Block the breach.</em></h1>
       <p class="subtitle">Stops poisoned AI tools and code bugs before they steal your keys.</p>
       <p class="add-label">Add to</p>
-      <div class="apps" role="group" aria-label="Open a sample chat">
-        <button aria-controls="panel-chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
-        <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
-        <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
+      <div class="apps" role="group" aria-label="Connect Security Hound">
+        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
+        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
+        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
       </div>
       <p class="trust flex">
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.75" y="8.25" width="12.5" height="9.5" rx="2"/><path d="M6.25 8V6a3.75 3.75 0 0 1 7.5 0v2M10 12v2.5"/></svg>
@@ -576,7 +42,7 @@ dialog form button { width: 100% }
       </p>
     </div>
     <figure class="guardian" data-focal="guardian">
-      <img src="assets/bulldog-hero.jpg" width="1152" height="864" fetchpriority="high" alt="A titanium Bulldog stands guard, its collar lit in crimson.">
+      <img src="./assets/bulldog-hero.jpg" width="1152" height="864" fetchpriority="high" alt="A titanium Bulldog stands guard, its collar lit in crimson.">
       <svg class="dial" aria-hidden="true" viewBox="0 0 1152 864" fill="none" stroke="currentColor">
         <g transform="translate(580 456)">
           <circle r="386" stroke-opacity=".16"/>
@@ -620,7 +86,7 @@ dialog form button { width: 100% }
         </div>
         <div>
           <dt>100%</dt>
-          <dd><p>17 of 17 AI-tool security findings classified right. 0 false positives across 68 live tools.</p></dd>
+          <dd><p>Auto-accuracy on AI-tool findings (94.1% raw across 17 cases). 0 false positives across 68 live tools.</p></dd>
         </div>
         <div>
           <dt>93.9%</dt>
@@ -645,7 +111,7 @@ dialog form button { width: 100% }
       </div>
       <div class="exhibit">
         <button class="paper mini" aria-haspopup="dialog" aria-controls="report">
-          <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="58" height="58">
+          <img class="crest" src="./assets/bulldog-mark.jpg" alt="" width="58" height="58">
           <span class="mono">SECURITY COVERAGE REPORT</span>
           <span class="domain">acme-app.dev</span>
           <span class="framework">OWASP Top 10 · SOC 2 CC7.1</span>
@@ -673,7 +139,7 @@ dialog form button { width: 100% }
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
       Print / Save PDF
     </button>
-    <form method="dialog"><button>Close</button></form>
+    <button data-close>Close</button>
   </div>
   <article class="paper sheet">
     <header class="flex between">
@@ -682,7 +148,7 @@ dialog form button { width: 100% }
         <p class="caption">Sample report · acme-app.dev</p>
         <time datetime="2026-12-31">31 Dec 2026</time>
       </div>
-      <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="72" height="72">
+      <img class="crest" src="./assets/bulldog-mark.jpg" alt="" width="72" height="72">
     </header>
     <h2 id="report-title">Security coverage report</h2>
     <p>OWASP Top 10 · SOC 2 CC7.1</p>
@@ -706,82 +172,44 @@ dialog form button { width: 100% }
     </div>
   </article>
 </dialog>
+<dialog id="connect" aria-labelledby="connect-title">
+  <div class="flex between">
+    <h2 id="connect-title">Connect Security Hound</h2>
+    <button data-close>Close</button>
+  </div>
+  <div class="platforms" role="tablist" aria-label="Platform">
+    <button role="tab" id="tab-claude" aria-controls="setup">Claude</button>
+    <button role="tab" id="tab-chatgpt" aria-controls="setup">ChatGPT</button>
+    <button role="tab" id="tab-codex" aria-controls="setup">Codex</button>
+  </div>
+  <div id="setup" role="tabpanel">
+    <p id="instructions"></p>
+    <div class="terminal">
+      <div class="mono">Release command <span>Available once published</span></div>
+      <code id="command"></code>
+    </div>
+    <p class="local mono">Local checkout: <code>node bin/securityhound-mcp.mjs</code></p>
+    <div class="connect-actions">
+      <button class="action" id="copy" aria-live="polite">Copy command</button>
+      <button class="outline" id="sample">See sample chat</button>
+    </div>
+  </div>
+  <div class="assurance">
+    Runs locally by default. Source code stays on your machine.
+    <a href="./trust.html">Read Trust &amp; Security</a>
+  </div>
+</dialog>
 <footer class="wrap site-footer flex between">
-  <p>Security Hound · Local-first verification</p>
+  <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
   <nav class="flex" aria-label="Information">
-    <button aria-haspopup="dialog" aria-controls="privacy">Privacy</button>
-    <button aria-haspopup="dialog" aria-controls="terms">Terms</button>
-    <button aria-haspopup="dialog" aria-controls="support">Support</button>
+    <a href="./trust.html">Trust</a>
+    <a href="./benchmarks.html">Benchmarks</a>
+    <a href="./about.html">About</a>
+    <a href="./privacy.html">Privacy</a>
+    <a href="./terms.html">Terms</a>
+    <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>
   </nav>
 </footer>
-<dialog id="privacy" aria-labelledby="privacy-title">
-  <h2 id="privacy-title">Privacy</h2>
-  <p>This preview uses sample data. It reads no project files and sends no code or usage data.</p>
-  <form method="dialog"><button class="action">Close</button></form>
-</dialog>
-<dialog id="terms" aria-labelledby="terms-title">
-  <h2 id="terms-title">Terms</h2>
-  <p>The sample report shows the scope of one review. It carries an illustrative sign-off and digest. It does not guarantee security or certify compliance.</p>
-  <form method="dialog"><button class="action">Close</button></form>
-</dialog>
-<dialog id="support" aria-labelledby="support-title">
-  <h2 id="support-title">Support</h2>
-  <p>Choose Claude, ChatGPT or Codex to preview a local check. Select Preview Executive PDF, then Print / Save PDF to keep a copy.</p>
-  <form method="dialog"><button class="action">Close</button></form>
-</dialog>
-<script>
-const preview = document.querySelector('#preview');
-const switcher = document.querySelector('.switcher');
-const closing = document.querySelector('.closing .wrap');
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-
-// Keep the platform names, artwork and controls identical at all three entry points.
-closing.before(document.querySelector('.hero .dial').cloneNode(true));
-for (const element of document.querySelectorAll('.hero .add-label, .hero .apps, .hero .trust')) {
-  closing.append(element.cloneNode(true));
-}
-for (const app of document.querySelectorAll('.hero .apps button')) {
-  switcher.append(app.cloneNode(true));
-}
-
-const buttons = document.querySelectorAll('.apps button, .switcher button');
-const patcher = document.querySelector('#patcher');
-const speaker = document.querySelector('.speaker');
-function selectPlatform(button) {
-  const name = button.textContent.trim();
-  for (const app of buttons) {
-    app.setAttribute('aria-pressed', app.textContent.trim() === name);
-  }
-  speaker.replaceChildren(button.querySelector('svg').cloneNode(true));
-  if (patcher.textContent !== name) {
-    patcher.textContent = name;
-    if (motion.matches) {
-      document.querySelector('.reply').animate(
-        [{ transform: 'translateY(5px)', opacity: .8 }, { transform: 'none', opacity: 1 }],
-        { duration: 240, easing: 'ease-out' }
-      );
-    }
-  }
-}
-selectPlatform(buttons[0]);
-for (const button of buttons) {
-  button.addEventListener('click', () => {
-    selectPlatform(button);
-    if (!switcher.contains(button)) {
-      switcher.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
-      preview.scrollIntoView({ behavior: motion.matches ? 'smooth' : 'instant', block: 'start' });
-    }
-  });
-}
-
-for (const button of document.querySelectorAll('[aria-haspopup=dialog]')) {
-  button.addEventListener('click', () => {
-    const dialog = document.getElementById(button.getAttribute('aria-controls'));
-    dialog.showModal();
-    dialog.scrollTop = 0;
-  });
-}
-document.querySelector('#print').addEventListener('click', () => window.print());
-</script>
+<script src="./assets/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040507">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Benchmarks &amp; Methodology | Security Hound</title>
+<meta name="description" content="Tested on public benchmarks and unseen CVEs on 31 Dec 2026, with blind spots listed.">
+<link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<header class="mast flex">
+  <div class="wrap flex">
+    <a class="brand" href="./index.html" aria-label="Security Hound">
+      <img class="crest" src="./assets/bulldog-hero.jpg" width="34" height="34" alt="">
+      <span>Security Hound</span>
+    </a>
+    <nav class="flex" aria-label="Main">
+      <a href="./benchmarks.html" aria-current="page">Benchmarks</a>
+      <a href="./trust.html">Trust</a>
+      <a href="./about.html">About</a>
+    </nav>
+  </div>
+</header>
+<main class="document benchmarks">
+  <div class="wrap">
+    <header class="intro">
+      <p class="kicker">BENCHMARKS &amp; METHODOLOGY · 31 DEC 2026</p>
+      <h1>Every number, <em>dated and repeatable.</em></h1>
+      <p class="summary">Tested on public benchmarks and unseen CVEs on 31 Dec 2026, with blind spots listed.</p>
+    </header>
+    <table>
+      <caption>Results, 31 Dec 2026</caption>
+      <thead>
+        <tr>
+          <th scope="col">Benchmark</th>
+          <th scope="col">Test set</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-bench="juice-shop">
+          <th scope="row">OWASP Juice Shop</th>
+          <td data-label="Test set">63 route files</td>
+          <td data-label="Result"><strong>21 ms.</strong> 23 alerts across 17 files, 0 errors. Semgrep OSS 1.157.0 took 25,000 ms, covered 16 files and hit 131 errors.</td>
+        </tr>
+        <tr data-bench="primevul-200">
+          <th scope="row">PrimeVul <span class="keep">Paired-200</span></th>
+          <td data-label="Test set">100 unseen C/C++ CVE pairs. Zero C/C++ training data.</td>
+          <td data-label="Result">Judge v5: <strong>19.0% Pair-Correct</strong> (19x Semgrep OSS at 1.0%, 3.2x untuned 7B at 6.0%).</td>
+        </tr>
+        <tr data-bench="ghsa-120">
+          <th scope="row">GHSA-120</th>
+          <td data-label="Test set">60 unseen JS, TS and Python CVE pairs across 27 repos</td>
+          <td data-label="Result">soup-v1v3v4: <strong>46.7% Pair-Correct</strong>, 0% reversed. Judge v4 calibrated: 93.9% auto-accuracy (31 of 33). Cross-architecture v4+v5 agreement: 91.3% (21 of 23).</td>
+        </tr>
+        <tr data-bench="deepset">
+          <th scope="row">deepset/prompt-injections</th>
+          <td data-label="Test set">116 test rows</td>
+          <td data-label="Result">Judge v5: <strong>91.2% accuracy</strong> on 57 auto-decided rows. 86.7% attack recall.</td>
+        </tr>
+        <tr data-bench="cyberseceval-pi-100">
+          <th scope="row">Meta CyberSecEval <span class="keep">PI-100</span></th>
+          <td data-label="Test set">100 official attacks</td>
+          <td data-label="Result">Judge v5 caught <strong>57.0%</strong>, 19 points above the base model. 100% precision, 0 false positives.</td>
+        </tr>
+        <tr data-bench="ai-tools-17">
+          <th scope="row">AI-tool security suite (17 cases)</th>
+          <td data-label="Test set">17 AI-tool findings</td>
+          <td data-label="Result"><strong>100% auto-accuracy</strong> on auto-decided cases (94.1%, 16 of 17 raw accuracy across all 17 cases).</td>
+        </tr>
+        <tr data-bench="live-fleet">
+          <th scope="row">Live fleet</th>
+          <td data-label="Test set">68 live AI tools and 211 skills</td>
+          <td data-label="Result"><strong>0 false positives.</strong></td>
+        </tr>
+        <tr data-bench="supply-chain">
+          <th scope="row">Local supply-chain suite</th>
+          <td data-label="Test set">8 attack patterns</td>
+          <td data-label="Result"><strong>8 of 8</strong> caught in 11 ms.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Security Hound v0.7.2 ran the local scans. The 16 Semgrep files are files with alerts. The AI-tool suite used soup-v1v3v4. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
+    <section class="chapter">
+      <h2>Metric definitions</h2>
+      <div>
+        <p><strong>Pair-Correct:</strong> marks the vulnerable version unsafe and the fixed version safe. Both must be right.</p>
+        <p><strong>Reversed:</strong> marks the fixed version unsafe and the vulnerable version safe.</p>
+        <p><strong>Auto-accuracy:</strong> accuracy on cases Judge decides alone without escalating.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>How to read these numbers &amp; blind spots</h2>
+      <div>
+        <p>Each result lists the dataset, test size, model or tool version and run date. PrimeVul and GHSA pairs were unseen in training.</p>
+        <p>Real CVE pairs are hard for every tool. Judge v5 gets 19 of 100 PrimeVul pairs fully right, so treat C/C++ results as leads for human review. On CyberSecEval, 43 of 100 attacks got past Judge v5. On deepset, Judge decides 57 of 116 rows alone and escalates the rest.</p>
+        <p>Questions about a run: <a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="wrap site-footer flex between">
+  <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
+  <nav class="flex" aria-label="Information">
+    <a href="./trust.html">Trust</a>
+    <a href="./benchmarks.html">Benchmarks</a>
+    <a href="./about.html">About</a>
+    <a href="./privacy.html">Privacy</a>
+    <a href="./terms.html">Terms</a>
+    <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>
+  </nav>
+</footer>
+<script src="./assets/site.js"></script>
+</body>
+</html>

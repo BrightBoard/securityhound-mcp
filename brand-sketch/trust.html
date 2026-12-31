@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040507">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Trust &amp; Security | Security Hound</title>
+<meta name="description" content="Security Hound scans on your computer by default. Source code stays local unless you explicitly opt into a remote Judge endpoint.">
+<link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<header class="mast flex">
+  <div class="wrap flex">
+    <a class="brand" href="./index.html" aria-label="Security Hound">
+      <img class="crest" src="./assets/bulldog-hero.jpg" width="34" height="34" alt="">
+      <span>Security Hound</span>
+    </a>
+    <nav class="flex" aria-label="Main">
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./trust.html" aria-current="page">Trust</a>
+      <a href="./about.html">About</a>
+    </nav>
+  </div>
+</header>
+<main class="document architecture">
+  <div class="wrap">
+    <header class="intro">
+      <p class="kicker">TRUST &amp; SECURITY ARCHITECTURE</p>
+      <h1>See exactly what <em>leaves your machine.</em></h1>
+      <p class="summary">Security Hound scans on your computer by default. Source code stays local unless you explicitly opt into a remote Judge endpoint.</p>
+    </header>
+    <table>
+      <caption>Data boundary</caption>
+      <thead>
+        <tr>
+          <th scope="col">Check</th>
+          <th scope="col">What leaves</th>
+          <th scope="col">Destination</th>
+          <th scope="col">Can I opt out?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Local code, AI tool and config scan</th>
+          <td data-label="What leaves"><strong>0 bytes</strong></td>
+          <td data-label="Destination">Nowhere (optional Judge model is enforced loopback-only on <code>127.0.0.1</code> unless you explicitly set <code>SECHOUND_<wbr>ALLOW_<wbr>REMOTE_<wbr>JUDGE=1</code>, which sends code context to your chosen URL)</td>
+          <td data-label="Can I opt out?">Always local by default</td>
+        </tr>
+        <tr>
+          <th scope="row">Dependency CVE lookup <small>(enabled by default in <code>securityhound_<wbr>audit_<wbr>deps</code> &amp; receipt)</small></th>
+          <td data-label="What leaves">Lockfile package names, versions and ecosystems only (can include private package names; zero source code).</td>
+          <td data-label="Destination"><code>api.osv.dev</code></td>
+          <td data-label="Can I opt out?">Yes, pass <code>checkOsv: false</code> to keep lockfile metadata local</td>
+        </tr>
+        <tr>
+          <th scope="row">Live URL check (optional)</th>
+          <td data-label="What leaves">HTTP GET and HEAD requests checking headers, third-party script hosts, and common exposed paths like <code>/.env</code> and <code>/.git/HEAD</code></td>
+          <td data-label="Destination">Only the host you enter</td>
+          <td data-label="Can I opt out?">Yes, runs only when you ask</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Your AI app (Claude, ChatGPT or Codex) follows its own data terms for the results it shows you.</p>
+    <section class="chapter">
+      <h2>Hard guarantees</h2>
+      <div>
+        <p><strong>0 npm runtime dependencies.</strong> Fewer packages means fewer ways in.</p>
+        <p><strong>Read-only scanning.</strong> Ordinary scans never change your files and never execute repository code. Only the optional fix-verification step runs a test command when you explicitly pass <code>testCommand</code>.</p>
+        <p><strong>0 subprocessors</strong> for local scans.</p>
+        <p><strong>0 data retention.</strong> We store nothing from your scans.</p>
+        <p><strong>Self-scanned.</strong> Security Hound checked its own code and found 0 issues.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>What Security Hound does not check</h2>
+      <div>
+        <p>Cloud IAM roles, Kubernetes clusters, live databases and social engineering are outside its scope. Security Hound does not replace an independent pentest, and it does not certify SOC 2.</p>
+      </div>
+    </section>
+    <section class="chapter">
+      <h2>Report a vulnerability</h2>
+      <div>
+        <p>Found a security issue in Security Hound? Email <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>. We aim to reply within 24 hours.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="wrap site-footer flex between">
+  <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
+  <nav class="flex" aria-label="Information">
+    <a href="./trust.html">Trust</a>
+    <a href="./benchmarks.html">Benchmarks</a>
+    <a href="./about.html">About</a>
+    <a href="./privacy.html">Privacy</a>
+    <a href="./terms.html">Terms</a>
+    <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>
+  </nav>
+</footer>
+<script src="./assets/site.js"></script>
+</body>
+</html>
