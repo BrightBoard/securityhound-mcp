@@ -324,6 +324,29 @@ function scanFile(rel, ext, txt, repoAll) {
     for (const m of txt.matchAll(/algorithms\s*:\s*\[[^\]]*['"]none['"]/gi)) {
       add('sh-jwt-weak-alg', 'HIGH', 'CWE-347', m.index, 'JWT verification explicitly allows the unsigned "none" algorithm', 'Remove "none" and pin an explicit cryptographic algorithm (e.g. RS256 or ES256).');
     }
+
+    // Unverified webhook handler (Stripe / GitHub / Slack / generic webhook route missing signature verification)
+    if (/(?:webhook|stripe|github-hook|slack-events)/i.test(rel) || /\b(?:app|router)\.(?:post|all)\s*\(\s*['"][^'"]*webhook[^'"]*['"]/i.test(txt)) {
+      const mHook = /\b(?:req\.body|request\.(?:json|text)\s*\()/i.exec(txt);
+      const hasSigCheck = /constructEvent|timingSafeEqual|x-hub-signature|stripe-signature|x-slack-signature|svix-signature|verifyWebhook|verifySignature|createHmac|crypto\.subtle\.verify/i.test(txt);
+      if (mHook && !hasSigCheck) {
+        add('sh-unverified-webhook', 'HIGH', 'CWE-345', mHook.index, 'Webhook handler parses incoming payload without cryptographic signature verification', 'Verify the raw request body with the provider webhook secret (e.g. `stripe.webhooks.constructEvent` or HMAC + `timingSafeEqual`) before trusting payload fields.');
+      }
+    }
+
+    // Non-constant-time secret comparison (`===` / `!==` against env secret/token/signature)
+    for (const m of txt.matchAll(/(?:\b(?:token|secret|apiKey|api_key|signature|hmac|authHeader|providedKey|bearer)\b\s*(?:===?|!==?)\s*(?:env|process\.env)\.[A-Z0-9_]*(?:TOKEN|SECRET|KEY|SIG)[A-Z0-9_]*|(?:env|process\.env)\.[A-Z0-9_]*(?:TOKEN|SECRET|KEY|SIG)[A-Z0-9_]*\s*(?:===?|!==?)\s*\b(?:token|secret|apiKey|api_key|signature|hmac|authHeader|providedKey|bearer)\b)/gi)) {
+      const win = txt.slice(Math.max(0, m.index - 120), m.index + 160);
+      if (!/timingSafeEqual|subtle\.digest|constantTime/i.test(win)) {
+        add('sh-timing-attack-secret-compare', 'MEDIUM', 'CWE-208', m.index, 'Secret or webhook signature compared with non-constant-time `===` operator (timing side-channel)', 'Hash or encode both values and compare with `crypto.timingSafeEqual` (or Web Crypto HMAC verification).');
+      }
+    }
+
+    // Wildcard CORS paired with Access-Control-Allow-Credentials: true
+    const mCorsWild = /['"]Access-Control-Allow-Origin['"]\s*[:=,]\s*['"]\*['"]/i.exec(txt);
+    if (mCorsWild && /['"]Access-Control-Allow-Credentials['"]\s*[:=,]\s*(?:['"]true['"]|true)/i.test(txt)) {
+      add('sh-cors-wildcard-credentials', 'HIGH', 'CWE-942', mCorsWild.index, 'Wildcard CORS origin (`*`) configured alongside `Access-Control-Allow-Credentials: true`', 'Replace `*` with an explicit allowlist of trusted origins when credentials are enabled.');
+    }
   }
 
   // GitHub Actions workflow supply-chain & injection rules
@@ -514,16 +537,16 @@ export async function scanRepository({
         'Hardcoded live secrets and private keys',
         'SQL template/concatenation injection, NoSQL $where injection, and Python f-string SQL',
         'SSRF unvalidated outbound fetches, path traversal, open redirects, and mass assignment',
-        'JWT unverified decode / alg:none, empty-string secret fallbacks, URL query admin secrets',
-        'Unscoped multi-tenant IDOR (Prisma findUnique) and permissive Supabase RLS',
+        'JWT unverified decode / alg:none, empty-string secret fallbacks, URL query admin secrets, non-constant-time secret comparisons',
+        'Unverified webhook handlers, wildcard CORS + credentials, unscoped multi-tenant IDOR (Prisma findUnique), and permissive Supabase RLS',
         'GitHub Actions unpinned action tags and pull_request_target command injection',
         'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
         'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
         'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',
       ],
       blind_spots: [
-        'Does not prove business-logic flaws across multi-service RPC boundaries without runtime tests',
-        'Does not inspect private runtime environment variables or cloud IAM dashboards',
+        'Single-file + 1-hop static analysis only: does not trace deep cross-file business-logic IDOR/BOLA, missing auth middleware across separate router files, or payment/coupon race conditions',
+        'Does not inspect private runtime environment variables, cloud IAM dashboards, or database state',
         'Run securityhound_audit_deps for third-party packages and securityhound_audit_live for deployed TLS/headers',
       ],
     },
