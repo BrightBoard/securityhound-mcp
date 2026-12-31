@@ -101,6 +101,8 @@ async function check(browser, base) {
       await page.locator('.hero .apps button').first().click();
       await page.keyboard.press('ArrowRight');
       assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'ChatGPT');
+      await page.getByRole('tab', { name: 'Terminal / CI' }).click();
+      assert.equal(await page.locator('#command').textContent(), 'npx -y securityhound-mcp scan . --fail-on high');
       await page.getByRole('tab', { name: 'Codex' }).click();
       await page.evaluate(() => {
         navigator.clipboard.writeText = async () => { throw Error('denied'); };

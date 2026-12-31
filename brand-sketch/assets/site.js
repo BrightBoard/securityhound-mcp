@@ -23,6 +23,10 @@ function initHome() {
       description: 'Connect Security Hound to Codex locally.',
       release: 'codex mcp add securityhound -- npx -y securityhound-mcp',
     },
+    'Terminal / CI': {
+      description: 'No AI app or connector needed. Run directly from any terminal or GitHub Action.',
+      release: 'npx -y securityhound-mcp scan . --fail-on high',
+    },
   };
 
   closing.before(document.querySelector('.hero .dial').cloneNode(true));
@@ -125,8 +129,9 @@ function initHome() {
 
   connect.querySelector('#sample').addEventListener('click', () => {
     connect.close();
-    showSample(selected);
-    samples.get(selected).focus({ preventScroll: true });
+    const sampleName = samples.has(selected) ? selected : 'Claude';
+    showSample(sampleName);
+    samples.get(sampleName).focus({ preventScroll: true });
     preview.scrollIntoView({ behavior: motion.matches ? 'smooth' : 'instant', block: 'start' });
   });
 
