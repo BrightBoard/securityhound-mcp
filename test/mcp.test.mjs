@@ -493,3 +493,36 @@ test('v0.5.0 catches static OAuth/cookie bugs and empirically proves live multi-
   assert.ok(isoRules.has('sh-live-oauth-missing-state'), 'expected sh-live-oauth-missing-state');
   assert.ok(isoRules.has('sh-live-oauth-open-redirect-uri'), 'expected sh-live-oauth-open-redirect-uri');
 });
+
+test('v0.5.1 catches agent permission creep (bypassPermissions, wildcard Bash(*), overbroad ~ mount)', async t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sechound-v051-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(tmp, '.claude'), { recursive: true });
+  fs.writeFileSync(
+    path.join(tmp, '.claude/settings.local.json'),
+    JSON.stringify({
+      permissions: {
+        defaultMode: 'bypassPermissions',
+        allow: ['Bash(*)', 'Bash(curl:*)'],
+        deny: [],
+      },
+    })
+  );
+  fs.writeFileSync(
+    path.join(tmp, '.mcp.json'),
+    JSON.stringify({
+      mcpServers: {
+        fsAll: { command: 'node', args: ['server.js', '~'] },
+      },
+    })
+  );
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const res = await handleJsonRpc({
+    jsonrpc: '2.0', id: 50, method: 'tools/call',
+    params: { name: 'securityhound_audit_mcp_config', arguments: { repo_path: tmp, include_user_harnesses: false } },
+  });
+  const rules = new Set(res.result.structuredContent.findings.map(f => f.rule));
+  assert.ok(rules.has('sh-agent-bypass-permissions'), 'expected sh-agent-bypass-permissions');
+  assert.ok(rules.has('sh-agent-wildcard-allow'), 'expected sh-agent-wildcard-allow');
+  assert.ok(rules.has('sh-mcp-overbroad-fs-root'), 'expected sh-mcp-overbroad-fs-root');
+});

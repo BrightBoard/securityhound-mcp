@@ -182,6 +182,86 @@ function auditServerEntry(relPath, serverName, cfg, findings) {
       suggested_fix: 'Move the credential to macOS Keychain / environment variable injection and rotate the exposed token.',
     });
   }
+
+  // 5. Overbroad filesystem mount (`/` or home dir `~` / `/Users/<user>`) in MCP server arguments
+  const broadArg = args.find(a => /^(\/|~|\/Users\/[^/]+\/?|\/home\/[^/]+\/?)$/.test(a.trim()));
+  if (broadArg) {
+    findings.push({
+      file: relPath,
+      line: 1,
+      server: serverName,
+      rule: 'sh-mcp-overbroad-fs-root',
+      severity: 'HIGH',
+      cwe: 'CWE-732',
+      claim: `MCP server "${serverName}" is granted broad root/home filesystem access ("${broadArg}") instead of a scoped project folder`,
+      suggested_fix: 'Restrict the MCP filesystem argument to the specific project directory it needs.',
+    });
+  }
+}
+
+const RISKY_ALLOW_RE = /^(?:Bash\(\*\)|Bash\((?:rm|curl|wget|ssh|scp|sudo|chmod|chown|python3?|node|sh|bash|zsh)\s*:?\s*\*\)|Write\(\*\)|Edit\(\*\))$/i;
+
+function auditAgentPermissionsJson(relPath, parsed, findings) {
+  const perms = parsed?.permissions;
+  if (!perms || typeof perms !== 'object') return;
+  const allow = Array.isArray(perms.allow) ? perms.allow.map(String) : [];
+  const deny = Array.isArray(perms.deny) ? perms.deny.map(String) : [];
+
+  if (perms.defaultMode === 'bypassPermissions' || parsed.dangerouslySkipPermissions === true) {
+    const hasGuardrails = deny.length >= 3;
+    findings.push({
+      file: relPath,
+      line: 1,
+      rule: 'sh-agent-bypass-permissions',
+      severity: hasGuardrails ? 'MEDIUM' : 'HIGH',
+      cwe: 'CWE-250',
+      claim: hasGuardrails
+        ? `Agent permission bypass ("bypassPermissions") enabled with ${deny.length} deny guardrail(s) — verify SSH keys, Keychain, destructive deletes, and prod deploys stay blocked`
+        : 'Agent permission bypass ("bypassPermissions") enabled with fewer than 3 explicit deny guardrails',
+      suggested_fix: 'Keep speed on safe reads/tests while explicitly denying ~/.ssh, ~/.aws, Keychain, rm -rf, curl|sh, git push --force, and prod deploys in permissions.deny.',
+    });
+  }
+
+  for (const rule of allow) {
+    if (RISKY_ALLOW_RE.test(rule.trim())) {
+      findings.push({
+        file: relPath,
+        line: 1,
+        rule: 'sh-agent-wildcard-allow',
+        severity: 'HIGH',
+        cwe: 'CWE-250',
+        claim: `Stale or overly broad permanent allow rule "${rule}" grants unrestricted execution without review`,
+        suggested_fix: `Remove "${rule}" from permissions.allow and scope approvals strictly to safe read/test commands.`,
+      });
+    }
+  }
+}
+
+function auditAgentPermissionsToml(relPath, txt, findings) {
+  const mDanger = /^\s*sandbox_mode\s*=\s*["']danger-full-access["']/m.exec(txt);
+  if (mDanger) {
+    findings.push({
+      file: relPath,
+      line: lineOf(txt, mDanger.index),
+      rule: 'sh-agent-danger-full-access',
+      severity: 'HIGH',
+      cwe: 'CWE-250',
+      claim: 'Codex sandbox_mode is set to "danger-full-access" (disables OS sandbox isolation)',
+      suggested_fix: 'Use `sandbox_mode = "workspace-write"` (or `"read-only"`) for routine work.',
+    });
+  }
+  const mNever = /^\s*approval_policy\s*=\s*["']never["']/m.exec(txt);
+  if (mNever && !/^\s*sandbox_mode\s*=\s*["']read-only["']/m.test(txt)) {
+    findings.push({
+      file: relPath,
+      line: lineOf(txt, mNever.index),
+      rule: 'sh-agent-approval-never',
+      severity: 'MEDIUM',
+      cwe: 'CWE-250',
+      claim: 'Codex approval_policy is set to "never" outside read-only sandbox mode',
+      suggested_fix: 'Switch to `approval_policy = "on-request"` or restrict `sandbox_mode = "read-only"` when unattended.',
+    });
+  }
 }
 
 function parseTomlMcpServers(txt) {
@@ -271,7 +351,7 @@ export function auditMcpConfigs({
     if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
       throw new Error(`Repository path does not exist or is not a directory: ${root}`);
     }
-    for (const rel of ['.mcp.json', 'mcp.json', '.cursor/mcp.json', '.vscode/mcp.json', 'plugin.json']) {
+    for (const rel of ['.mcp.json', 'mcp.json', '.cursor/mcp.json', '.vscode/mcp.json', 'plugin.json', '.claude/settings.json', '.claude/settings.local.json']) {
       const p = path.join(root, rel);
       if (fs.existsSync(p) && fs.statSync(p).isFile()) candidateConfigs.push({ path: p, label: rel });
     }
@@ -288,6 +368,7 @@ export function auditMcpConfigs({
     const harnessFiles = [
       [path.join(home, '.claude.json'), '~/.claude.json'],
       [path.join(home, '.claude', 'settings.json'), '~/.claude/settings.json'],
+      [path.join(home, '.claude', 'settings.local.json'), '~/.claude/settings.local.json'],
       [path.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'), '~/Library/Application Support/Claude/claude_desktop_config.json'],
       [path.join(home, '.cursor', 'mcp.json'), '~/.cursor/mcp.json'],
       [path.join(home, '.codex', 'config.toml'), '~/.codex/config.toml'],
@@ -333,12 +414,14 @@ export function auditMcpConfigs({
         serversAudited++;
         auditServerEntry(item.label, name, cfg, findings);
       }
+      auditAgentPermissionsToml(item.label, txt, findings);
       scanTextForPoisoning(item.label, txt, findings);
       continue;
     }
 
     try {
       const parsed = JSON.parse(txt);
+      auditAgentPermissionsJson(item.label, parsed, findings);
       const serverMaps = [parsed.mcpServers, parsed.servers, parsed.mcp?.servers].filter(x => x && typeof x === 'object');
       for (const smap of serverMaps) {
         for (const [name, cfg] of Object.entries(smap)) {
