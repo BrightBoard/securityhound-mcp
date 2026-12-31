@@ -469,6 +469,9 @@ function scanFile(rel, ext, txt, repoAll) {
 async function triageWithOllama(repoName, finding, context, ollamaUrl, model, calibration = null) {
   const parsedJudge = new URL(ollamaUrl);
   const isLoopback = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(parsedJudge.hostname.toLowerCase());
+  if (!['http:', 'https:'].includes(parsedJudge.protocol)) {
+    throw new Error(`Refusing unsupported judge protocol (${parsedJudge.protocol}).`);
+  }
   if (!isLoopback && process.env.SECHOUND_ALLOW_REMOTE_JUDGE !== '1') {
     throw new Error(`Refusing non-loopback judge endpoint (${parsedJudge.hostname}); set SECHOUND_ALLOW_REMOTE_JUDGE=1 to opt in.`);
   }
@@ -478,6 +481,7 @@ async function triageWithOllama(repoName, finding, context, ollamaUrl, model, ca
     `Code context around line ${finding.line}:\n\`\`\`\n${context}\n\`\`\`\n\nLabel (V, H, or F):`;
   const resp = await fetch(ollamaUrl, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       model,
