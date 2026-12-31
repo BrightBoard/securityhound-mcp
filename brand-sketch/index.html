@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#040507">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-qQTnPJV9oZHq7WufENI/tpg2nHROeQa+jf6abbmet2I='; script-src 'sha256-G/RidirRVxIqAEclkqncxUEop6cwpKmes/u3QaDfdo4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-6zAlEtEjJh0LtU61pf5V8xwM1A70mz9uY0aKUBhKpLI='; script-src 'sha256-NS2Y5v1NtuFr0pb5tqjHcEsr6lvevIKloV0pq3PXhRA='; base-uri 'none'; form-action 'none'">
 <title>Security Hound | Ship at AI speed. Block the breach.</title>
-<meta name="description" content="Guards ~/.ssh from poisoned AI tools, catches tenant leaks in 21 ms, exports buyer PDFs.">
+<meta name="description" content="See how Security Hound checks AI tools and code locally, then preview a one-page security coverage report.">
 <link rel="icon" type="image/jpeg" href="assets/bulldog-mark.jpg">
 <style>
 :root {
   color-scheme: dark;
-  --night: #07090e;
   --ink: #f7f7fa;
   --soft: #c5cbd6;
   --muted: #b0b8c8;
@@ -20,20 +19,23 @@
   --accent: #fd554d;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --serif: "Times New Roman", Times, serif;
+  --display: clamp(2.5rem, 4.65vw, 4.25rem);
+  --intro: clamp(1.125rem, 1.5vw, 1.25rem);
+  --band: clamp(4rem, 6.25vw, 6.25rem);
   --gutter: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 * { box-sizing: border-box }
-body, h1, h2, h3, p, figure, dl, dd, pre { margin: 0 }
+body, h1, h2, h3, p, figure, dl, dd { margin: 0 }
 body {
   font: 1.0625rem/1.5 system-ui, sans-serif;
   letter-spacing: -.012em;
-  background: var(--night);
+  background: #040507;
   color: var(--ink);
   overflow-wrap: anywhere;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
-button, summary {
+button {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
@@ -50,18 +52,16 @@ button { justify-content: center; transition: color .2s, background-color .2s, t
 button:active { transform: translateY(1px) }
 button svg, .icon { flex: none; width: 20px; height: 20px }
 svg { display: block }
-a { color: inherit }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px }
 ::selection { color: white; background: #a62832 }
-[hidden] { display: none }
 .wrap { width: min(100% - 2 * var(--gutter), 1280px); margin-inline: auto }
 .between { justify-content: space-between; flex-wrap: wrap }
-.mono, code, pre, time { font-family: var(--mono); letter-spacing: 0 }
+.mono, code, time { font-family: var(--mono); letter-spacing: 0 }
 .mono, time { font-size: .8125rem; font-variant-numeric: tabular-nums }
 /* The top-centre pixel of bulldog-hero.jpg, continuous through the header. */
 .mast, .hero { background: #040507 }
 .mast { min-height: clamp(78px, 7.35vw, 112px); padding-top: env(safe-area-inset-top); position: relative; z-index: 1 }
-.brand { font-size: 1.25rem; font-weight: 600; letter-spacing: -.045em; gap: .5rem }
+.brand { font-size: var(--intro); font-weight: 600; letter-spacing: -.045em; gap: .5rem }
 .mast .crest { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 47% 22%; border: 1px solid #ffffff28 }
 .hero {
   position: relative;
@@ -75,8 +75,8 @@ a { color: inherit }
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: clamp(541px, 47vw, 694px);
-  padding-block: 3.5rem 5rem;
+  min-height: calc(clamp(541px, 47vw, 694px) - 2.5rem);
+  padding-block: 3.5rem 2.5rem;
 }
 .kicker {
   display: flex;
@@ -101,7 +101,7 @@ h1 em {
   color: #d7dbe3;
 }
 .subtitle {
-  font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+  font-size: var(--intro);
   line-height: 1.48;
   max-width: min(43vw, 25em);
   color: var(--soft);
@@ -132,7 +132,7 @@ h1 em {
   box-shadow: inset 0 -4px 12px #0000000a, inset 0 1px white;
   border-color: #fff;
 }
-.trust { margin-top: 1.125rem; color: var(--muted); font-size: .9375rem; gap: .5rem }
+.trust { margin-top: 1.125rem; color: var(--soft); font-size: .9375rem; gap: .5rem }
 .trust svg { width: 16px; height: 16px }
 
 /* The photograph and the dial share a coordinate system, including on phones. */
@@ -142,7 +142,7 @@ h1 em {
   pointer-events: none;
   width: clamp(650px, 61vw, 900px);
   aspect-ratio: 4/3;
-  top: calc(50% + .5rem);
+  top: 50%;
   left: calc(50% + min(21.75vw, 316px));
   transform: translate(-50%, -50%);
 }
@@ -165,179 +165,301 @@ h1 em {
               radial-gradient(ellipse 31% 51% at 52% 63%, transparent 70%, black 99%);
   mask-composite: intersect;
 }
-.beacon { animation: pulse 4s ease-in-out infinite }
-@keyframes pulse { 50% { opacity: .45 } }
 
-/* Showcase */
-.stage {
-  border-block: 1px solid var(--line);
-  background: #0b0d13;
-  box-shadow: inset 0 125px 115px -105px #242834;
-  padding-bottom: clamp(2.5rem, 5vw, 5rem);
-  scroll-margin-top: .5rem;
+/* Transcript and on-disk benchmarks */
+.narrative {
+  background:
+    radial-gradient(ellipse 55% 30% at 74% 10%, #15192399, transparent),
+    linear-gradient(#040507, #0b0d13 40%, #07090e 72%, #040507);
 }
-.tabs {
-  display: flex;
-  margin: auto;
-  width: min(100%, 840px);
-  justify-content: space-evenly;
-  border-bottom: 1px solid var(--line);
+.split {
+  display: grid;
+  grid-template-columns: 46% 49%;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: var(--band);
 }
-.tabs button {
-  color: var(--muted);
-  padding: 1.6rem .875rem;
-  font-weight: 500;
-  font-size: 1.0625rem;
-  position: relative;
-}
-.tabs [aria-selected=true] { color: white }
-.tabs [aria-selected=true] svg { color: var(--signal) }
-.tabs [aria-selected=true]::after {
+#preview { position: relative; align-items: start }
+#preview::before, .closing::before {
   content: "";
   position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--accent);
-  box-shadow: 0 -4px 20px #fb423c70;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffffff35 10% 90%, transparent);
 }
-[role=tabpanel] {
-  width: min(100%, 840px);
-  margin: clamp(2rem, 3.6vw, 3.5rem) auto 0;
-  animation: reveal .24s ease-out;
+.display {
+  font-size: var(--display);
+  line-height: 1.03;
+  letter-spacing: -.048em;
+  font-weight: 500;
+  text-wrap: balance;
 }
-@keyframes reveal { from { opacity: .45; transform: translateY(4px) } }
-#panel-chat, .mail, dialog {
-  background: #14171f;
-  border: 1px solid #ffffff25;
-  border-radius: 18px;
-  box-shadow: 0 24px 64px #0004, inset 0 1px #ffffff08;
+.display em {
+  display: block;
+  font: italic 400 var(--display)/1.06 var(--serif);
+  color: #d7dbe3;
+  letter-spacing: -.038em;
 }
-.toolbar, .chat-body, .mail { padding-inline: clamp(1.25rem, 3.2vw, 3rem) }
-.toolbar { border-bottom: 1px solid var(--line); padding-block: 1.25rem }
-.byline { font-size: 1rem; font-weight: 610 }
-.byline svg { fill: currentColor; width: 24px; height: 24px; flex: none }
-.chat-body { padding-block: 1.75rem 2rem }
-.question {
-  padding: .65rem 1rem;
-  border-radius: 1.25rem 1.25rem .25rem;
-  margin: 0 0 1.5rem auto;
-  background: var(--line);
+.switcher {
+  margin-top: 2rem;
+  flex-wrap: wrap;
   width: fit-content;
-  font-size: 1rem;
+  gap: .25rem;
 }
+.switcher button {
+  gap: .45rem;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  font-size: .9375rem;
+  padding: .5rem .875rem;
+}
+.switcher svg { width: 17px; height: 17px; fill: currentColor }
+.switcher [aria-pressed=true] {
+  color: var(--ink);
+  background: #ffffff0e;
+  border-color: #ffffff38;
+}
+#panel-chat { min-width: 0 }
+.question {
+  margin-left: auto;
+  padding: .65rem 1.125rem;
+  width: fit-content;
+  background: #20242d;
+  border-radius: 1.35rem 1.35rem .35rem;
+  box-shadow: inset 0 1px #ffffff12;
+}
+.exchange { justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.625rem }
+.exchange .mono { color: var(--muted); letter-spacing: .08em }
+.reply { padding-left: 2.5rem; position: relative }
+.speaker {
+  position: absolute;
+  top: .125rem;
+  left: 0;
+  fill: currentColor;
+}
+.speaker svg { width: 24px; height: 24px }
 .verdict {
-  font-size: clamp(1.375rem, 2vw, 1.75rem);
-  letter-spacing: -.035em;
-  line-height: 1.28;
-  font-weight: 540;
+  font-size: var(--intro);
+  font-weight: 560;
+  line-height: 1.38;
+  letter-spacing: -.025em;
   text-wrap: pretty;
 }
-.verdict code { font: inherit; letter-spacing: inherit }
-.critical, .blocked { color: var(--signal) }
-.critical { font-weight: 640 }
-.story, details p, .mail > p, dialog p { color: var(--soft) }
-.story { margin: .875rem 0 1.375rem }
-details { border-top: 1px solid var(--line) }
-summary {
-  list-style: none;
+.verdict code { font-size: 1.0625rem; white-space: nowrap }
+.critical { color: var(--signal) }
+.verdict .critical { font: 600 1rem var(--mono); letter-spacing: .02em }
+.story { color: var(--soft); margin: .75rem 0 1.5rem; text-wrap: pretty }
+.rows { border-bottom: 1px solid var(--line); font-size: 1rem }
+.rows > div, .record {
   display: flex;
-  align-items: center;
-  gap: .75rem;
-  padding-block: .75rem;
-  font-weight: 470;
-}
-summary::-webkit-details-marker { display: none }
-summary::after {
-  content: "";
-  height: 7px;
-  width: 7px;
-  flex: none;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translate(-2px,-2px) rotate(45deg);
-}
-[open] summary::after { transform: translate(-2px,2px) rotate(225deg) }
-summary strong { margin-left: auto; font-weight: 560; text-align: end }
-details p { padding-bottom: 1rem; font-size: 1rem }
-.chat-end, .report-end { border-top: 1px solid var(--line); padding-top: 1.25rem; gap: 1rem }
-.chat-end details { flex: 1 1 13rem; border-top: none }
-.chat-end summary { width: fit-content; color: var(--soft); font-size: .9375rem }
-.paper .action { background: #161920; color: white; border-color: transparent }
-.panel-head { margin-bottom: 1.5rem }
-.panel-head h2, dialog h2 { font-weight: 500; font-size: 2rem; letter-spacing: -.05em }
-time, .scope, .mail dt, .fix-title { color: var(--muted) }
-.results > div {
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
-  padding: 1.25rem 0;
+  padding-block: .75rem;
+}
+.rows dd { font-weight: 550 }
+.reply dd { font: 500 .9375rem var(--mono) }
+.reply dd::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  margin: 0 .65rem .125rem 0;
+}
+.reply dd.critical::before { box-shadow: 0 0 10px #fd554d88 }
+.measure { padding-bottom: var(--band) }
+.measure h2 {
+  color: var(--soft);
+  font-weight: 500;
+  letter-spacing: .09em;
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+.measure h2::before, .measure h2::after {
+  content: "";
+  height: 1px;
+  width: 2rem;
+  background: var(--accent);
+}
+.measure h2::after {
+  flex: 1;
+  width: auto;
+  height: .625rem;
+  background: repeating-linear-gradient(to right, #ffffff38 0 1px, transparent 1px 10px);
+  mask-image: linear-gradient(90deg, #000, #0004);
+}
+.numbers {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: .375rem 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --inset: clamp(1.25rem, 2.2vw, 2.25rem);
+  margin-inline: calc(-1 * var(--inset));
 }
-.results dt { font-weight: 570; font-size: 1.125rem }
+.numbers > div { padding-inline: var(--inset) }
+.numbers > div + div { border-left: 1px solid var(--line) }
+.numbers dt {
+  font-size: var(--display);
+  line-height: 1.04;
+  letter-spacing: -.06em;
+  font-weight: 480;
+  font-variant-numeric: tabular-nums;
+}
+.numbers dt span { font: italic var(--intro) var(--serif); letter-spacing: -.02em }
 .keep { white-space: nowrap }
-.value { font-size: 1.75rem; letter-spacing: -.045em; font-weight: 520; font-variant-numeric: tabular-nums; grid-area: 1 / 2 / 3 / 3 }
-.explanation, .scope { font-size: .9375rem }
-.explanation { color: var(--soft) }
-.scope { padding-top: 1.5rem; border-top: 1px solid var(--line) }
+.numbers dd { margin-top: 1rem; color: var(--soft); font-size: 1rem; text-wrap: pretty }
+
+/* A small edition of the same sheet that opens in the print dialog. */
+.proof { border-top: 1px solid var(--line) }
+.description { font-size: var(--intro); margin-top: 1.5rem; max-width: 23em; color: var(--soft); text-wrap: pretty }
+.scope { max-width: 29em; font-size: 1rem; color: var(--muted); margin: 1rem 0 1.75rem; text-wrap: pretty }
+.scope strong { font-weight: 550; color: var(--ink) }
+.outline { border: 1px solid #ffffff50; border-radius: 9px; padding: .75rem 1.125rem; font-weight: 520; font-size: 1rem }
+.exhibit { position: relative; isolation: isolate; display: grid; place-items: center }
+.exhibit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 110%;
+  height: 138%;
+  background: radial-gradient(ellipse, #50576355, transparent 70%);
+}
 .paper {
+  --line: #17191f30;
+  --muted: #50545d;
   color-scheme: light;
-  background: #f7f6f2;
-  color: #16181d;
-  --muted: #51545b;
-  --line: #11152238;
-  --signal: #a32821;
-  padding: clamp(1.5rem, 4.5vw, 4rem);
-  box-shadow: 0 20px 80px #0008;
-  border-top: 5px solid #b92f29;
+  background-color: #f7f6f2;
+  color: #15181f;
+  border-top: 3px solid #be332b;
+  box-shadow: 0 24px 60px #0007;
 }
-.paper .crest { height: auto; clip-path: inset(3%); filter: grayscale(1) invert(1) contrast(1.2); mix-blend-mode: multiply; width: 84px; margin: 0 }
-.caption { color: var(--muted); font-size: .9375rem; margin-top: .375rem }
-.paper h2 { font: 400 clamp(2.125rem, 4vw, 3.5rem)/1.02 var(--serif); letter-spacing: -.05em; margin: 2rem 0 .5rem }
-.matrix { margin-block: 2rem 1.5rem; border-block: 1px solid }
-.matrix div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .875rem; padding: .875rem 0 }
-.matrix div + div { border-top: 1px solid var(--line) }
-.matrix dd { font-weight: 610 }
-.paper h3 { font-size: 1rem; font-weight: 640 }
-.paper aside p { font-size: 1rem; color: var(--muted); margin-top: .375rem }
-.report-end { margin-top: 1.75rem }
-.signature { font: italic 1.5rem var(--serif); letter-spacing: -.04em }
-.mail { padding-block: 2.5rem }
-.mail dt, .mail dd { display: inline }
-.mail dl > div + div { margin-top: .625rem }
-.mail h2 { font-weight: 550; font-size: 1.5rem; line-height: 1.28; letter-spacing: -.03em; display: inline }
-.mail > p { margin-block: 1.5rem }
-.fix-title { border-top: 1px solid var(--line); padding-block: .75rem; font-size: 1rem }
-#copy { padding-inline: 1rem; border: 1px solid var(--line); color: var(--ink); border-radius: 8px }
-pre {
-  white-space: pre-wrap;
-  font-size: .875rem;
-  line-height: 1.7;
-  background: var(--night);
-  border-radius: 8px;
-  padding: 1.125rem;
-  overflow-wrap: anywhere;
+.mini {
+  width: min(82%, 27rem);
+  display: block;
+  text-align: left;
+  padding: clamp(1.5rem, 2.6vw, 2.5rem);
+  transform: rotate(3deg);
+  transition: transform .35s ease;
+  background-image: linear-gradient(115deg, #ffffff80, transparent 46%, #dddcd630);
+  box-shadow: 0 1px #c9c7c1, 0 3px #eeeae3, 0 4px #a4a29c, 0 26px 60px #0009;
 }
-textarea { width: 100%; font: inherit }
-.site-footer { padding-block: 2.125rem max(2.125rem, env(safe-area-inset-bottom)); color: var(--muted); font-size: .9375rem }
-.site-footer nav { gap: 1.25rem; flex-wrap: wrap }
-dialog { width: min(90%, 28rem); color: var(--ink); padding: 2rem }
-dialog::backdrop { background: #030408cf; backdrop-filter: blur(6px) }
-dialog p { margin: 1rem 0 1.5rem }
-dialog button { width: 100% }
+.mini .mono { display: block; color: var(--muted) }
+.paper .crest {
+  border-radius: 50%;
+  object-fit: cover;
+  filter: grayscale(1) invert(1) contrast(1.2);
+  mix-blend-mode: multiply;
+}
+.mini .crest { float: right; margin: 0 0 .5rem .5rem }
+.domain { display: block; margin: .5rem 0; font: italic var(--intro) var(--serif) }
+.framework { display: block; color: var(--muted); font-size: .9375rem }
+.records { display: block; clear: both; margin-block: 1.5rem; border-bottom: 1px solid; font-size: .9375rem }
+.record:first-child { border-color: currentColor }
+.record b { font-weight: 570 }
+.seal { padding-top: .25rem }
+.seal::before {
+  content: "";
+  width: 2rem;
+  height: 1rem;
+  float: right;
+  background: repeating-linear-gradient(90deg, #15181f 0 1px, transparent 1px 3px, #15181f 3px 6px, transparent 6px 8px, #15181f 8px 9px, transparent 9px 11px);
+}
+.closing {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  text-align: center;
+  padding: var(--band) 0;
+  background: radial-gradient(ellipse 45% 95% at 50% 0%, #1b1d27a6, transparent);
+}
+.closing::before {
+  background: linear-gradient(90deg,transparent, #ff574933 26%, #ff776d 50%, #ff574933 74%,transparent);
+}
+.closing::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse 24% 14% at 50% 0%, #ff4d402b, transparent);
+}
+.closing .dial {
+  width: max(58rem, 85vw);
+  height: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  opacity: .6;
+  mask-image: linear-gradient(transparent, black 35% 65%, transparent);
+}
+.closing .apps, .closing .trust { justify-content: center }
+.site-footer {
+  padding-block: 1.75rem max(1.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .9375rem;
+}
+.site-footer nav { gap: 1.25rem; flex-wrap: wrap; justify-content: center }
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  width: min(92%, 28rem);
+  color: var(--ink);
+  background: #10131a;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 2rem;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: #030408d9; backdrop-filter: blur(6px) }
+dialog h2 { font-size: var(--intro); font-weight: 600; letter-spacing: -.03em }
+dialog > p { color: var(--soft); margin: 1rem 0 1.5rem }
+dialog form button { width: 100% }
+#report { width: min(94%, 44rem); padding: 0; border: 0; border-radius: 0; background: transparent }
+.print-tools {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: #10131a;
+  padding: .5rem 1rem;
+  gap: .25rem;
+}
+.print-tools button { padding: .5rem; font-size: 1rem }
+.print-tools button:focus-visible { outline-offset: -2px }
+.sheet { padding: clamp(1.25rem, 5vw, 3rem) }
+.sheet .brand { font-size: 1.0625rem }
+.sheet .caption { color: var(--muted); font-size: .9375rem }
+.sheet h2 { font: 400 var(--display)/1 var(--serif); margin: 2rem 0 .5rem; letter-spacing: -.05em }
+.sheet .rows { margin: 2rem 0 1.5rem; border-color: currentColor }
+.sheet .rows > div:first-child { border-color: currentColor }
+.sheet h3 { font-size: 1.0625rem; font-weight: 600; margin-bottom: .375rem }
+.sign-off { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line) }
+.signature { font: italic var(--intro) var(--serif) }
+
 @media (hover: hover) {
-  .tabs button:hover, .site-footer button:hover { color: white }
-  .apps button:hover, .action:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 4px 24px #ffffff10 }
-  summary:hover, #copy:hover { color: var(--signal) }
+  .site-footer button:hover, .switcher button:hover, .print-tools button:hover { color: white; background: #ffffff0a }
+  .apps button:hover, .action:hover, .outline:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 4px 24px #ffffff10 }
+  .mini:hover { transform: rotate(1deg) translateY(-5px) }
+}
+@media (max-width: 1050px) {
+  .switcher button { padding-inline: .625rem }
+  .mini { width: 92% }
+  .numbers dd { font-size: .9375rem }
 }
 @media (max-width: 960px) {
   .apps button { font-size: .9375rem; padding-inline: .85rem; gap: .45rem }
   .apps { gap: .5rem }
-  .tabs button { font-size: 1rem; padding-inline: .5rem }
   .guardian { width: 68vw; left: 74% }
   .subtitle { max-width: 40vw; text-wrap: balance }
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.25rem }
+  .numbers > div:nth-child(3) { border: 0 }
+  .switcher button { padding-inline: .5rem; gap: .25rem }
 }
 @media (max-width: 800px) {
+  :root { --display: clamp(2rem, 9.5vw, 3.5rem); --intro: 1.25rem; --band: 3.5rem }
   .mast { min-height: 74px }
   .hero { margin-top: 0; display: flex; flex-direction: column }
   .lead { min-height: 0; text-align: center; align-items: center; padding-block: 2rem 0 }
@@ -345,71 +467,87 @@ dialog button { width: 100% }
   .kicker::before { width: 18px }
   h1 { font-size: min(12.35vw, 4.375rem); margin: .36em 0 .42em }
   .subtitle { max-width: 26em; font-size: 1.0625rem; line-height: 1.45; text-wrap: balance }
-  .apps { justify-content: center; margin-top: 1.5rem }
+  .apps { justify-content: center }
   .trust { margin-top: .875rem }
   .guardian {
     position: relative;
-    width: min(125vw, 650px);
+    width: min(116vw, 650px);
     top: auto;
     left: 50%;
     transform: translateX(-50%);
   }
-  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .tabs button { flex-direction: column; font-size: .875rem; padding: 1.125rem 0; line-height: 1.25 }
-  .stage .wrap { width: min(94%, 700px) }
+  .split { grid-template-columns: minmax(0,1fr); gap: 2.5rem }
+  .split, .measure { max-width: 34rem }
+  .switcher { margin: 1.25rem auto 0 }
+  .switcher button { padding-inline: .75rem; gap: .375rem }
+  #preview h2, .proof > div:first-child { text-align: center }
+  .description, .scope, .outline { margin-inline: auto }
+  .mini { width: min(94%, 25rem); transform: rotate(2deg) }
+  .numbers { --inset: 4vw }
   .site-footer { flex-direction: column; justify-content: center; text-align: center }
 }
 @media (max-width: 540px) {
   :root { --gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
   .brand { font-size: 1.0625rem; gap: .25rem }
-  .mast .crest { width: 34px }
   .lead { padding-top: 1.5rem }
   .apps { gap: 6px; width: 100% }
   .apps button { flex: 1 1 auto; padding: .5rem; gap: 6px; min-height: 48px }
   .apps svg { width: 19px; height: 19px }
-  .tabs button { font-size: .8125rem }
-  .stage { padding-bottom: 1.75rem }
-  [role=tabpanel] { margin-top: 1.5rem }
-  .toolbar, .chat-body, .mail, .paper { padding-inline: 1rem }
-  .chat-body, .mail { padding-block: 1.25rem }
-  .chat-body, .matrix, .mail { font-size: 1rem }
-  .question, .byline { font-size: .9375rem }
-  .chat-end, .report-end { flex-direction: column; align-items: stretch }
-  .chat-end { padding-top: 0; gap: .5rem }
-  .chat-end details { flex: auto }
-  .chat-end summary { width: 100%; justify-content: space-between }
-  .results, .panel-head, .scope { margin-inline: .5rem }
-  .results > div { gap: .625rem; grid-template-columns: 1fr auto }
-  .results dt { font-size: 1rem }
-  .value { grid-area: 1 / 2; font-size: 1.25rem; max-width: 5.25em; text-align: end }
-  .explanation { grid-column: 1 / -1 }
-  .paper .crest { width: 52px; margin-right: -8px }
-  .matrix div { font-size: .9375rem }
-  .report-end { gap: 1.5rem }
-  pre { padding: .875rem; font-size: .8125rem }
+  .closing .dial { width: 143vw; opacity: .35 }
+  .reply { padding-left: 0 }
+  .speaker { position: static; display: block; margin-bottom: .875rem }
+  .exchange { margin-bottom: .625rem }
+  .exchange .mono { letter-spacing: .04em }
+  .measure h2 { gap: .625rem; letter-spacing: .05em; margin-bottom: 1.625rem }
+  .measure h2::before { width: 1.25rem }
+  .numbers dd { margin-top: .625rem }
+  .description { font-size: 1.0625rem }
+  .sheet header { flex-wrap: nowrap }
+  .sheet .crest { width: 42px; height: 42px }
+  .sheet .rows, .print-tools button { font-size: .9375rem }
 }
 @media (max-width: 374px) {
-  .apps button { font-size: .875rem; gap: 4px; padding: .5rem .25rem }
-  .apps svg { width: 16px; height: 16px }
-  .kicker { letter-spacing: .04em; font-size: .75rem }
-  .tabs button { font-size: .75rem }
-  .trust, .site-footer, .question, .chat-end summary { font-size: .875rem }
-  summary { font-size: .9375rem; gap: .5rem }
+  .apps button, .switcher button { gap: 4px; padding: .5rem .25rem }
+  .apps svg, .switcher svg { width: 16px; height: 16px }
+  .kicker { letter-spacing: .04em }
+  .numbers { grid-template-columns: 1fr; gap: 1.75rem; margin: 0 }
+  .numbers > div:nth-child(n) { border: 0; padding: 0 }
+  .sheet .crest { display: none }
+  .mini { padding: 1rem; width: 96% }
+  .mini .crest { width: 34px; height: 34px }
+  .seal::before { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
 @media print {
-  @page { margin: 16mm }
+  @page { margin: 14mm }
   :root { color-scheme: light; background: white }
-  body, .stage { box-shadow: none; background: white; color: black; border: none; padding: 0; font-size: 12pt }
-  body > :not(main), main > :not(.stage), .tabs, [role=tabpanel]:not(#panel-report), #print { display: none !important }
-  .stage .wrap, #panel-report { display: block !important; width: 100%; margin: 0; max-width: none }
-  #panel-report { box-shadow: none; min-height: 230mm; padding: 11mm; break-inside: avoid; animation: none; print-color-adjust: exact; -webkit-print-color-adjust: exact }
-  .paper h2 { font-size: 30pt; margin-top: 10mm }
-  .matrix { margin-block: 10mm }
-  .matrix div { padding-block: 14pt }
-  .report-end { margin-top: 12mm }
+  body:has(dialog[open]) { overflow: visible }
+  body { background: white; font-size: 12pt }
+  body > :not(#report), .print-tools, #report::backdrop { display: none !important }
+  #report {
+    display: block;
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+  }
+  .sheet {
+    padding: 12mm;
+    min-height: 240mm;
+    box-shadow: none;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet h2 { font-size: 32pt; margin-top: 10mm }
+  .sheet .rows { margin-block: 10mm; font-size: 12pt }
+  .sheet .rows > div { padding-block: 12pt }
+  .sign-off { margin-top: 12mm }
 }
 </style>
 </head>
@@ -449,152 +587,125 @@ dialog button { width: 100% }
       </svg>
     </figure>
   </section>
-  <section id="preview" class="stage" aria-label="Explore Security Hound">
-    <div class="wrap">
-      <div class="tabs" role="tablist" aria-label="Product views">
-        <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>
-          In chat
-        </button>
-        <button role="tab" id="tab-benchmarks" aria-selected="false" aria-controls="panel-benchmarks" tabindex="-1">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20v-6m5 6V7m6 13V10m5 10V3"/></svg>
-          Benchmarks
-        </button>
-        <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
-          Report
-        </button>
-        <button role="tab" id="tab-alert" aria-selected="false" aria-controls="panel-alert" tabindex="-1">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 16 3 15 3 18h18c0-3-2.5-2-2.5-8ZM10 21q2 2 4 0M12 3.5V2"/></svg>
-          Alerts
+  <div class="narrative">
+    <section class="wrap split" id="preview" aria-labelledby="loop-title">
+      <div>
+        <h2 class="display" id="loop-title">Catch it. Patch it. <em>Prove it.</em></h2>
+        <div class="switcher flex" role="group" aria-label="Choose a sample conversation"></div>
+      </div>
+      <article id="panel-chat" aria-label="Sample conversation">
+        <div class="exchange flex">
+          <span class="mono">SAMPLE CHAT</span>
+          <p class="question">Is it safe to ship?</p>
+        </div>
+        <div class="reply">
+          <span class="speaker" aria-hidden="true"></span>
+          <p class="verdict"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></p>
+          <p class="story" aria-live="polite">Caught locally in 21 ms. <span id="patcher">Claude</span> removed the tool and reran tests with zero regressions.</p>
+          <dl class="rows">
+            <div><dt>AI tools</dt><dd class="critical">1 blocked</dd></div>
+            <div><dt>Cross-tenant access</dt><dd>Clean</dd></div>
+            <div><dt>11 lockfiles &amp; CI</dt><dd>0 CVEs</dd></div>
+          </dl>
+        </div>
+      </article>
+    </section>
+
+    <section class="wrap measure" aria-labelledby="bench-title">
+      <h2 class="flex mono" id="bench-title">TESTED ON DISK · 31 DEC 2026</h2>
+      <dl class="numbers">
+        <div>
+          <dt>21 <span>ms</span></dt>
+          <dd><p>OWASP Juice Shop scanned. 23 alerts across 17 files, 0 errors. Semgrep OSS took 25 s.</p></dd>
+        </div>
+        <div>
+          <dt>100%</dt>
+          <dd><p>17 of 17 AI-tool security findings classified right. 0 false positives across 68 live tools.</p></dd>
+        </div>
+        <div>
+          <dt>93.9%</dt>
+          <dd><p>Calibrated CVE auto-accuracy on <span class="keep">GHSA-120</span>. 31 of 33 right at 27.5% coverage, 0% reversed.</p></dd>
+        </div>
+        <div>
+          <dt>$0 <span>locally</span></dt>
+          <dd><p>Aikido Basic and Pro cost $350 to $700 a month. A pentest costs $4,000.</p></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="wrap split proof" aria-labelledby="proof-title">
+      <div>
+        <h2 class="display" id="proof-title">Close deals without a <em>$4,000 pentest.</em></h2>
+        <p class="description">Export a one-page OWASP Top 10 and <span class="keep">SOC 2</span> report, with every blind spot listed plainly.</p>
+        <p class="scope"><strong>Out of scope:</strong> cloud IAM, Kubernetes, live databases and social engineering.</p>
+        <button class="outline" aria-haspopup="dialog" aria-controls="report">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
+          Preview Executive PDF
         </button>
       </div>
+      <div class="exhibit">
+        <button class="paper mini" aria-haspopup="dialog" aria-controls="report">
+          <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="58" height="58">
+          <span class="mono">SECURITY COVERAGE REPORT</span>
+          <span class="domain">acme-app.dev</span>
+          <span class="framework">OWASP Top 10 · SOC 2 CC7.1</span>
+          <span class="records">
+            <span class="record">Cross-tenant isolation <b>Verified</b></span>
+            <span class="record">Poisoned AI tools <b>Blocked</b></span>
+            <span class="record">11 lockfiles &amp; CI <b>0 CVEs</b></span>
+            <span class="record">Blind spots <b>Listed</b></span>
+          </span>
+          <span class="mono seal">SHA-256 · 9f4a81c2e7b03d14</span>
+        </button>
+      </div>
+    </section>
 
-      <article role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" tabindex="0">
-        <header class="toolbar">
-          <div class="byline flex" aria-live="polite">Claude</div>
-        </header>
-        <div class="chat-body">
-          <p class="question">Is it safe to ship?</p>
-          <h2 class="verdict"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></h2>
-          <p class="story">Security Hound caught it locally in 21 ms. <span id="patcher">Claude</span> removed the tool from the configuration. Security Hound reran the tests and found no regressions.</p>
-          <details>
-            <summary>AI tools <strong class="blocked">1 blocked</strong></summary>
-            <p>The tool requested private keys and environment secrets. Its access was revoked before the next run.</p>
-          </details>
-          <details>
-            <summary>Cross-tenant access <strong>Clean</strong></summary>
-            <p>Two staging accounts could each see only their own records.</p>
-          </details>
-          <details>
-            <summary>Supply chain &amp; CI <strong>0 CVEs</strong></summary>
-            <p>No known vulnerabilities appeared in 11 lockfiles. The build workflows passed their checks.</p>
-          </details>
-          <details>
-            <summary>Live HTTPS <strong>Clean</strong></summary>
-            <p>The public checkout page passed the HTTPS and response header checks.</p>
-          </details>
-          <div class="chat-end flex between">
-            <details>
-              <summary>Blind spots</summary>
-              <p>Cloud IAM and live database state are out of scope.</p>
-            </details>
-            <button class="action" data-show="report">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-              Export Executive PDF
-            </button>
-          </div>
-        </div>
-      </article>
-
-      <article role="tabpanel" id="panel-benchmarks" aria-labelledby="tab-benchmarks" tabindex="0" hidden>
-        <header class="panel-head flex between">
-          <h2>Benchmarks</h2>
-          <time datetime="2026-12-31">31 Dec 2026</time>
-        </header>
-        <dl class="results">
-          <div>
-            <dt>OWASP Juice Shop (63 files)</dt>
-            <dd class="value">21 ms</dd>
-            <dd class="explanation">23 alerts across 17 files, 0 errors. Semgrep OSS took 25 s with 131 errors. Security Hound was 1,190× faster.</dd>
-          </div>
-          <div>
-            <dt>Unseen CVE triage (GHSA-120)</dt>
-            <dd class="value">93.9 %</dd>
-            <dd class="explanation">31/33 selective auto-accuracy at 27.5 % coverage, <span class="keep">0 %</span> reversed pairs.</dd>
-          </div>
-          <div>
-            <dt>Poisoned AI-tool suite</dt>
-            <dd class="value">100 %</dd>
-            <dd class="explanation">17/17 auto-accuracy on soup-v1v3. A separate check found 0 false positives across 68 live AI tools.</dd>
-          </div>
-          <div>
-            <dt>48-repo fleet sweep (4,290 files)</dt>
-            <dd class="value">13.12 s</dd>
-            <dd class="explanation">0 OSV CVEs, 10/14 live hosts clean, 3 local config warnings, 0 uploads.</dd>
-          </div>
-          <div>
-            <dt>Local cost</dt>
-            <dd class="value">$0 forever</dd>
-            <dd class="explanation">Aikido paid plans at $350–$700/mo and $4,000 pentests.</dd>
-          </div>
-        </dl>
-        <p class="scope">Out of scope: Kubernetes and cloud posture.</p>
-      </article>
-
-      <article role="tabpanel" id="panel-report" class="paper" aria-labelledby="tab-report" tabindex="0" hidden>
-        <header class="flex between">
-          <div>
-            <div class="brand">Security Hound</div>
-            <p class="caption">Sample report · acme-app.dev</p>
-          </div>
-          <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="84" height="84">
-        </header>
-        <h2>Security coverage report</h2>
-        <p>OWASP Top 10 &amp; SOC 2 CC7.1</p>
-        <dl class="matrix">
-          <div><dt>Cross-tenant isolation</dt><dd>Verified</dd></div>
-          <div><dt>Poisoned AI tools</dt><dd>Blocked</dd></div>
-          <div><dt>Supply chain</dt><dd>0 CVEs / 11 lockfiles</dd></div>
-          <div><dt>CI pipelines</dt><dd>Clean</dd></div>
-        </dl>
-        <aside>
-          <h3>Blind spots</h3>
-          <p>Cloud IAM and live database state are out of scope. This report does not certify compliance.</p>
-        </aside>
-        <div class="report-end flex between">
-          <div>
-            <p class="caption">Signed off by</p>
-            <p class="signature">Acme Engineering</p>
-            <p class="mono">SHA-256 · 9f4a81c2e7b03d14</p>
-          </div>
-          <button class="action" id="print">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
-            Print / Save PDF
-          </button>
-        </div>
-      </article>
-
-      <article role="tabpanel" id="panel-alert" class="mail" aria-labelledby="tab-alert" tabindex="0" hidden>
-        <dl>
-          <div><dt>From:</dt> <dd>alerts@securityhound.dev</dd></div>
-          <div><dt>Subject:</dt> <dd><h2><span class="critical">ALERT:</span> Unverified third-party script added on checkout</h2></dd></div>
-        </dl>
-        <p>Remove the unverified script. Save a reviewed copy as <code>checkout.js</code> on your own site. Run this locally to generate the policy header and matching script tag.</p>
-        <div class="fix-title flex between">CSP + SRI fix <button id="copy" aria-live="polite">Copy</button></div>
-        <pre><code id="fix">node &lt;&lt;'JS'
-const file = require('node:fs').readFileSync('checkout.js')
-const hash = require('node:crypto').createHash('sha384')
-  .update(file).digest('base64')
-const sri = 'sha384-' + hash
-
-console.log("Content-Security-Policy: default-src 'self'; script-src '" + sri + "'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
-console.log('&lt;script src="/checkout.js" integrity="' + sri + '"&gt;&lt;/script&gt;')
-JS</code></pre>
-      </article>
-    </div>
-  </section>
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap">
+        <h2 class="display" id="closing-title">Keep AI speed. <em>Leave zero blind spots.</em></h2>
+      </div>
+    </section>
+  </div>
 </main>
+<dialog id="report" aria-labelledby="report-title">
+  <div class="print-tools flex between">
+    <button id="print">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
+      Print / Save PDF
+    </button>
+    <form method="dialog"><button>Close</button></form>
+  </div>
+  <article class="paper sheet">
+    <header class="flex between">
+      <div>
+        <p class="brand">Security Hound</p>
+        <p class="caption">Sample report · acme-app.dev</p>
+        <time datetime="2026-12-31">31 Dec 2026</time>
+      </div>
+      <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="72" height="72">
+    </header>
+    <h2 id="report-title">Security coverage report</h2>
+    <p>OWASP Top 10 · SOC 2 CC7.1</p>
+    <dl class="rows">
+      <div><dt>Cross-tenant isolation</dt><dd>Verified</dd></div>
+      <div><dt>Poisoned AI tools</dt><dd>1 blocked</dd></div>
+      <div><dt>11 lockfiles &amp; CI</dt><dd>0 CVEs</dd></div>
+      <div><dt>Regression tests</dt><dd>Passed</dd></div>
+    </dl>
+    <aside>
+      <h3>Blind spots</h3>
+      <p>Out of scope: cloud IAM, Kubernetes, live databases and social engineering.</p>
+      <p class="caption">This sample shows the checks performed. It does not certify compliance or replace an independent pentest.</p>
+    </aside>
+    <div class="sign-off flex between">
+      <div>
+        <p class="caption">Signed off by</p>
+        <p class="signature">Acme Engineering</p>
+      </div>
+      <p class="mono">SHA-256 · 9f4a81c2e7b03d14</p>
+    </div>
+  </article>
+</dialog>
 <footer class="wrap site-footer flex between">
   <p>Security Hound · Local-first verification</p>
   <nav class="flex" aria-label="Information">
@@ -615,85 +726,62 @@ JS</code></pre>
 </dialog>
 <dialog id="support" aria-labelledby="support-title">
   <h2 id="support-title">Support</h2>
-  <p>Choose Claude, ChatGPT or Codex to preview a local check. Open a result for details. Select Export Executive PDF, then Print / Save PDF to keep a copy.</p>
+  <p>Choose Claude, ChatGPT or Codex to preview a local check. Select Preview Executive PDF, then Print / Save PDF to keep a copy.</p>
   <form method="dialog"><button class="action">Close</button></form>
 </dialog>
 <script>
 const preview = document.querySelector('#preview');
-const tabs = [...preview.querySelectorAll('[role=tab]')];
+const switcher = document.querySelector('.switcher');
+const closing = document.querySelector('.closing .wrap');
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
-function selectTab(tab) {
-  for (const item of tabs) {
-    const selected = item === tab;
-    item.setAttribute('aria-selected', selected);
-    item.tabIndex = selected ? 0 : -1;
-    document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
-  }
-  tab.focus({preventScroll: true});
+// Keep the platform names, artwork and controls identical at all three entry points.
+closing.before(document.querySelector('.hero .dial').cloneNode(true));
+for (const element of document.querySelectorAll('.hero .add-label, .hero .apps, .hero .trust')) {
+  closing.append(element.cloneNode(true));
+}
+for (const app of document.querySelectorAll('.hero .apps button')) {
+  switcher.append(app.cloneNode(true));
 }
 
-tabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => selectTab(tab));
-  tab.addEventListener('keydown', event => {
-    const next = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1}[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    selectTab(tabs[(next + tabs.length) % tabs.length]);
-  });
-});
-
-function showPreview(name) {
-  selectTab(document.getElementById('tab-' + name));
-  preview.scrollIntoView({block: 'start'});
-}
-document.querySelectorAll('[data-show]').forEach(button => {
-  button.addEventListener('click', () => showPreview(button.dataset.show));
-});
-
-const apps = document.querySelectorAll('.apps button');
-function selectApp(button) {
-  apps.forEach(app => app.setAttribute('aria-pressed', button === app));
+const buttons = document.querySelectorAll('.apps button, .switcher button');
+const patcher = document.querySelector('#patcher');
+const speaker = document.querySelector('.speaker');
+function selectPlatform(button) {
   const name = button.textContent.trim();
-  document.querySelector('.byline').replaceChildren(button.querySelector('svg').cloneNode(true), name);
-  document.querySelector('#patcher').textContent = name === 'ChatGPT' ? 'Codex' : name;
-}
-selectApp(apps[0]);
-apps.forEach(button => button.addEventListener('click', () => {
-  selectApp(button);
-  showPreview('chat');
-}));
-
-document.querySelectorAll('[aria-haspopup=dialog]').forEach(button => {
-  button.addEventListener('click', () => document.getElementById(button.getAttribute('aria-controls')).showModal());
-});
-document.querySelector('#print').addEventListener('click', () => window.print());
-
-const copy = document.querySelector('#copy');
-const fix = document.querySelector('#fix');
-let reset;
-copy.addEventListener('click', async () => {
-  clearTimeout(reset);
-  try {
-    await navigator.clipboard.writeText(fix.textContent);
-  } catch {
-    const field = document.createElement('textarea');
-    field.value = fix.textContent;
-    field.readOnly = true;
-    copy.after(field);
-    field.select();
-    let copied = false;
-    try { copied = document.execCommand('copy'); } catch { /* Keep the snippet selectable. */ }
-    field.remove();
-    copy.focus({preventScroll: true});
-    if (!copied) {
-      window.getSelection().selectAllChildren(fix);
-      copy.textContent = 'Copy selected text';
-      return;
+  for (const app of buttons) {
+    app.setAttribute('aria-pressed', app.textContent.trim() === name);
+  }
+  speaker.replaceChildren(button.querySelector('svg').cloneNode(true));
+  if (patcher.textContent !== name) {
+    patcher.textContent = name;
+    if (motion.matches) {
+      document.querySelector('.reply').animate(
+        [{ transform: 'translateY(5px)', opacity: .8 }, { transform: 'none', opacity: 1 }],
+        { duration: 240, easing: 'ease-out' }
+      );
     }
   }
-  copy.textContent = 'Copied';
-  reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2200);
-});
+}
+selectPlatform(buttons[0]);
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    selectPlatform(button);
+    if (!switcher.contains(button)) {
+      switcher.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      preview.scrollIntoView({ behavior: motion.matches ? 'smooth' : 'instant', block: 'start' });
+    }
+  });
+}
+
+for (const button of document.querySelectorAll('[aria-haspopup=dialog]')) {
+  button.addEventListener('click', () => {
+    const dialog = document.getElementById(button.getAttribute('aria-controls'));
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+}
+document.querySelector('#print').addEventListener('click', () => window.print());
 </script>
 </body>
 </html>
