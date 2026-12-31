@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07090e">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-AIp78AUxNxbHjzCXqszoGPZqppEM6TB+i68kKm/fgFE='; script-src 'sha256-YnoAhygSv+g1ou8xU8hgpDtL6jCQMhQScLE2neDkQtY='; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#040507">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-WWW85TbC9D9jsD1pahXvgfC+mN4cdptKmQn9rPP2iwA='; script-src 'sha256-G/RidirRVxIqAEclkqncxUEop6cwpKmes/u3QaDfdo4='; base-uri 'none'; form-action 'none'">
 <title>Security Hound | Stop the breach before you ship</title>
 <meta name="description" content="Catch poisoned AI tools, leaked keys, hijacked packages and tenant leaks locally in milliseconds.">
 <link rel="icon" type="image/jpeg" href="assets/bulldog-mark.jpg">
@@ -58,12 +58,17 @@ a { color: inherit }
 .between { justify-content: space-between; flex-wrap: wrap }
 .mono, code, pre, time { font-family: var(--mono); letter-spacing: 0 }
 .mono, time { font-size: .8125rem; font-variant-numeric: tabular-nums }
+/* The top-centre pixel of bulldog-hero.jpg, continuous through the header. */
+.mast, .hero { background: #040507 }
 .mast { min-height: clamp(78px, 7.35vw, 112px); padding-top: env(safe-area-inset-top); position: relative; z-index: 1 }
 .brand { font-size: 1.25rem; font-weight: 600; letter-spacing: -.045em; gap: .5rem }
-.crest { width: 62px; height: auto; margin-left: -10px; mix-blend-mode: lighten }
-.quick { font-size: .9375rem; color: var(--soft); gap: .65rem; font-weight: 480 }
-.quick svg { width: 16px; height: 16px }
-.hero { position: relative; isolation: isolate; overflow: clip; margin-top: -1rem }
+.mast .crest { width: 40px; height: auto }
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  margin-top: -1rem;
+}
 .lead {
   position: relative;
   display: flex;
@@ -128,9 +133,9 @@ h1 em {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  width: min(66.5vw, 983px);
+  width: clamp(650px, 61vw, 900px);
   aspect-ratio: 4/3;
-  top: 48%;
+  top: calc(50% + .5rem);
   left: calc(50% + min(21.75vw, 316px));
   transform: translate(-50%, -50%);
 }
@@ -138,8 +143,9 @@ h1 em {
   width: 100%;
   height: 100%;
   display: block;
-  mask-image: linear-gradient(transparent 4%, black 10% 94%, transparent 100%),
-              linear-gradient(90deg, transparent 8%, black 31% 84%, transparent);
+  mask-image: radial-gradient(ellipse 55% 61% at 50% 52%, black 80%, transparent),
+              linear-gradient(transparent, black 10% 92%, transparent 100%),
+              linear-gradient(90deg, transparent 5%, black 28% 79%, transparent 97%);
   mask-composite: intersect;
 }
 .dial {
@@ -148,7 +154,7 @@ h1 em {
   width: 100%;
   height: 100%;
   color: #b4bdce;
-  mask-image: linear-gradient(transparent 4%, black 12% 77%, transparent 98%),
+  mask-image: linear-gradient(transparent, black 7% 77%, transparent 98%),
               radial-gradient(ellipse 31% 51% at 52% 63%, transparent 70%, black 99%);
   mask-composite: intersect;
 }
@@ -199,23 +205,10 @@ h1 em {
   border-radius: 18px;
   box-shadow: 0 24px 64px #0004, inset 0 1px #ffffff08;
 }
-#panel-chat.light {
-  color-scheme: light;
-  background: #fafafa;
-  color: #151820;
-  --signal: #ad251f;
-  --soft: #3d4450;
-  --muted: #525967;
-  --line: #13171f26;
-}
 .toolbar, .chat-body, .mail { padding-inline: clamp(1.25rem, 3.2vw, 3rem) }
-.toolbar { border-bottom: 1px solid var(--line); padding-block: .625rem; gap: .375rem }
+.toolbar { border-bottom: 1px solid var(--line); padding-block: 1.25rem }
 .byline { font-size: 1rem; font-weight: 610 }
 .byline svg { fill: currentColor; width: 24px; height: 24px; flex: none }
-.themes { gap: .125rem; color: var(--muted) }
-.themes button { border-radius: 50% }
-.themes [aria-pressed=true] { background: var(--line); color: var(--ink) }
-.light .themes { --ink: #151820 }
 .chat-body { padding-block: 1.75rem 2rem }
 .question {
   padding: .65rem 1rem;
@@ -262,7 +255,7 @@ details p { padding-bottom: 1rem; font-size: 1rem }
 .chat-end, .report-end { border-top: 1px solid var(--line); padding-top: 1.25rem; gap: 1rem }
 .chat-end details { flex: 1 1 13rem; border-top: none }
 .chat-end summary { width: fit-content; color: var(--soft); font-size: .9375rem }
-.light .action, .paper .action { background: #161920; color: white; border-color: transparent }
+.paper .action { background: #161920; color: white; border-color: transparent }
 .panel-head { margin-bottom: 1.5rem }
 .panel-head h2, dialog h2 { font-weight: 500; font-size: 2rem; letter-spacing: -.05em }
 time, .scope, .mail dt, .fix-title { color: var(--muted) }
@@ -291,7 +284,7 @@ time, .scope, .mail dt, .fix-title { color: var(--muted) }
   box-shadow: 0 20px 80px #0008;
   border-top: 5px solid #b92f29;
 }
-.paper .crest { clip-path: inset(3%); filter: grayscale(1) invert(1) contrast(1.2); mix-blend-mode: multiply; width: 84px; margin: 0 }
+.paper .crest { height: auto; clip-path: inset(3%); filter: grayscale(1) invert(1) contrast(1.2); mix-blend-mode: multiply; width: 84px; margin: 0 }
 .caption { color: var(--muted); font-size: .9375rem; margin-top: .375rem }
 .paper h2 { font: 400 clamp(2.125rem, 4vw, 3.5rem)/1.02 var(--serif); letter-spacing: -.05em; margin: 2rem 0 .5rem }
 .matrix { margin-block: 2rem 1.5rem; border-block: 1px solid }
@@ -326,15 +319,15 @@ dialog::backdrop { background: #030408cf; backdrop-filter: blur(6px) }
 dialog p { margin: 1rem 0 1.5rem }
 dialog button { width: 100% }
 @media (hover: hover) {
-  .quick:hover, .tabs button:hover, .site-footer button:hover { color: white }
+  .tabs button:hover, .site-footer button:hover { color: white }
   .apps button:hover, .action:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 4px 24px #ffffff10 }
-  summary:hover, #copy:hover, .themes button:hover { color: var(--signal) }
+  summary:hover, #copy:hover { color: var(--signal) }
 }
 @media (max-width: 960px) {
   .apps button { font-size: .9375rem; padding-inline: .85rem; gap: .45rem }
   .apps { gap: .5rem }
   .tabs button { font-size: 1rem; padding-inline: .5rem }
-  .guardian { width: 72vw; left: 74% }
+  .guardian { width: 68vw; left: 74% }
   .subtitle { max-width: 40vw; text-wrap: balance }
 }
 @media (max-width: 800px) {
@@ -354,21 +347,20 @@ dialog button { width: 100% }
     left: 50%;
     transform: translateX(-50%);
   }
-  .tabs button { flex-direction: column; font-size: .875rem; padding: 1.125rem .375rem; line-height: 1.25; flex: 1 }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .tabs button { flex-direction: column; font-size: .875rem; padding: 1.125rem 0; line-height: 1.25 }
   .stage .wrap { width: min(94%, 700px) }
   .site-footer { flex-direction: column; justify-content: center; text-align: center }
 }
 @media (max-width: 540px) {
   :root { --gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
   .brand { font-size: 1.0625rem; gap: .25rem }
-  .mast .crest { width: 48px; margin-left: -8px }
-  .quick { gap: .375rem }
+  .mast .crest { width: 34px }
   .lead { padding-top: 1.5rem }
   .apps { gap: 6px; width: 100% }
   .apps button { flex: 1 1 auto; padding: .5rem; gap: 6px; min-height: 48px }
   .apps svg { width: 19px; height: 19px }
-  .tabs { display: grid; grid-template-columns: .8fr 1.22fr 1.14fr .84fr }
-  .tabs button { padding-inline: .25rem; font-size: .8125rem; justify-content: flex-start; text-wrap: balance }
+  .tabs button { font-size: .8125rem }
   .stage { padding-bottom: 1.75rem }
   [role=tabpanel] { margin-top: 1.5rem }
   .toolbar, .chat-body, .mail, .paper { padding-inline: 1rem }
@@ -390,11 +382,10 @@ dialog button { width: 100% }
   pre { padding: .875rem; font-size: .8125rem }
 }
 @media (max-width: 374px) {
-  .quick { font-size: .875rem; gap: .25rem }
   .apps button { font-size: .875rem; gap: 4px; padding: .5rem .25rem }
   .apps svg { width: 16px; height: 16px }
   .kicker { letter-spacing: .04em; font-size: .75rem }
-  .tabs button { font-size: .75rem; padding-inline: .125rem }
+  .tabs button { font-size: .75rem }
   .trust, .site-footer, .question, .chat-end summary { font-size: .875rem }
   summary { font-size: .9375rem; gap: .5rem }
 }
@@ -416,11 +407,16 @@ dialog button { width: 100% }
 </style>
 </head>
 <body>
-<header class="mast wrap flex between">
-  <div class="brand"><img class="crest" src="assets/bulldog-mark.jpg" width="62" height="62" alt="">Security Hound</div>
-  <button type="button" class="quick" data-show="benchmarks">Benchmarks
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l12 12M5 16h11V5"/></svg>
-  </button>
+<header class="mast flex">
+  <div class="brand wrap">
+    <svg class="crest" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">
+      <path d="M2 9 10 3l7 2 7-1 7 1 7-2 8 6-3 11-5-6 2 11-3 9-6 2-7-4-7 4-6-2-3-9 2-11-5 6Z"/>
+      <path fill="#040507" d="m6 10 5-4 3 1-4 2-3 6Zm36 0-5-4-3 1 4 2 3 6ZM12 14l10 4-4 2-4-1Zm24 0-10 4 4 2 4-1ZM19 22q5-3 10 0l-1 3-3 2 8 4-2-6 4 3 1 5-5 1-7-4-7 4-5-1 1-5 4-3-2 6 8-4-3-2Z"/>
+      <path fill="#ef413e" d="M24 32q4 3 9 3 0 9-9 13-9-4-9-13 5 0 9-3Z"/>
+      <path d="M23 40a2.25 2.25 0 1 1 2 0l1 4h-4Z"/>
+    </svg>
+    Security Hound
+  </div>
 </header>
 <main>
   <section class="hero" aria-labelledby="headline">
@@ -467,25 +463,17 @@ dialog button { width: 100% }
         </button>
         <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
-          Executive report
+          Report
         </button>
         <button role="tab" id="tab-alert" aria-selected="false" aria-controls="panel-alert" tabindex="-1">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 16 3 15 3 18h18c0-3-2.5-2-2.5-8ZM10 21q2 2 4 0M12 3.5V2"/></svg>
-          Watch alert
+          Alerts
         </button>
       </div>
 
       <article role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" tabindex="0">
-        <header class="toolbar flex between">
+        <header class="toolbar">
           <div class="byline flex" aria-live="polite">Claude</div>
-          <div class="themes flex" role="group" aria-label="Chat theme">
-            <button aria-label="Dark" aria-pressed="true" data-theme="dark">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3a9.2 9.2 0 1 0 11 11A8.5 8.5 0 0 1 10 3Z"/></svg>
-            </button>
-            <button aria-label="Light" aria-pressed="false" data-theme="light">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-            </button>
-          </div>
         </header>
         <div class="chat-body">
           <p class="question">Is it safe to ship?</p>
@@ -675,14 +663,6 @@ apps.forEach(button => button.addEventListener('click', () => {
   selectApp(button);
   showPreview('chat');
 }));
-
-const themes = document.querySelectorAll('[data-theme]');
-function setTheme(light) {
-  document.querySelector('#panel-chat').classList.toggle('light', light);
-  themes.forEach(button => button.setAttribute('aria-pressed', (button.dataset.theme === 'light') === light));
-}
-setTheme(matchMedia('(prefers-color-scheme: light)').matches);
-themes.forEach(button => button.addEventListener('click', () => setTheme(button.dataset.theme === 'light')));
 
 document.querySelectorAll('[aria-haspopup=dialog]').forEach(button => {
   button.addEventListener('click', () => document.getElementById(button.getAttribute('aria-controls')).showModal());
