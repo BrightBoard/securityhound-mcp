@@ -231,11 +231,18 @@ function checkManifestSupplyChain(root) {
         if (!skipPth.has(e.name)) walkPth(path.join(dir, e.name), depth + 1);
       } else if (e.name.endsWith('.pth')) {
         const full = path.join(dir, e.name);
+        const rel = path.relative(root, full).split(path.sep).join('/');
         try {
           const txt = fs.readFileSync(full, 'utf8');
+          const isStdVenvHook =
+            /(?:^|\/)\.?venv\/.*\/site-packages\/(?:distutils-precedence|_virtualenv|__editable__\.[^/]+)\.pth$/i.test(rel);
+          const strippedDistutils = txt.replace(/__import__\s*\(\s*['"]_distutils_hack['"]\s*\)/g, '');
+          const hasHighRiskPayload =
+            /(?:exec\s*\(|eval\s*\(|__import__|subprocess|urllib|requests|socket|os\.system|base64|curl|https?:\/\/|~\/\.ssh|(?:['"\s\/])\.env(?:\b|\.))|os\.environ\s*\[\s*['"](?:AWS_|OPENAI_|ANTHROPIC_|STRIPE_|GH_|GITHUB_|NPM_)/i.test(strippedDistutils);
+          if (isStdVenvHook && !hasHighRiskPayload) continue;
           if (/^\s*import\s+[^\n]*(?:;|exec\s*\(|eval\s*\(|__import__|subprocess|urllib|requests|os\.system|base64)/m.test(txt)) {
             findings.push({
-              file: path.relative(root, full).split(path.sep).join('/'),
+              file: rel,
               line: 1,
               rule: 'sh-python-executable-pth',
               severity: 'HIGH',
