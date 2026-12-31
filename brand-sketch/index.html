@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en" data-skin="security-hound">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Security Hound local verification, coverage reports and watch alerts.">
+  <meta name="theme-color" content="#0b0d11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-QIo5RkA7qhSWRbeH/AlBsbo4J7yolWsR3wmVDpq7UQ4='; script-src 'sha256-wa3rp/PPdrUk70OQDE6UT7gu480MlZ9w1o0G4+EWIps='; base-uri 'none'; form-action 'none'">
+  <title>Security Hound | Local-first verification</title>
+  <link rel="icon" href="assets/securityhound-light.svg">
+  <style>
+    :root {
+      --paper: #f7f6f2;
+      --white: #ffffff;
+      --steel: #3a4659;
+      --clean: #2f9e6f;
+      --warn: #d4a843;
+      --action: #c8372d;
+      --serif: "Iowan Old Style", Georgia, serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --gutter: clamp(1rem, 5vw, 4rem);
+      background: #0b0d11;
+    }
+    body, .light {
+      color-scheme: light;
+      --canvas: var(--paper);
+      --surface: var(--white);
+      --ink: #111419;
+      --muted: #525c6c;
+      --line: rgba(17,20,25,0.11);
+      --accent: #c8372d;
+    }
+    .dark {
+      color-scheme: dark;
+      --canvas: #0b0d11;
+      --surface: #12161d;
+      --ink: #f2f5fa;
+      --muted: #9aa6b8;
+      --line: rgba(255,255,255,0.10);
+      --accent: #e5534b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 400 1.0625rem/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      -webkit-text-size-adjust: 100%;
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+    h1, h2, h3, p, dl, dd, figure { margin: 0; }
+    h1, h2, h3, .brand {
+      font: 400 1em/1.05 var(--serif);
+      letter-spacing: -.035em;
+      text-wrap: balance;
+    }
+    h2 { font-size: clamp(2rem, 3.5vw, 3rem); }
+    h3 { font-size: 1.5rem; }
+    img, svg { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-decoration: none; }
+    button, summary, .button, nav a { cursor: pointer; min-height: 44px; }
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .6rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: .625rem 1rem;
+      background: transparent;
+      color: inherit;
+      font: 600 .9375rem/1.25 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    :where(main, section, article)[tabindex="-1"]:focus { outline: none; }
+    .skip-link { position: absolute; top: -10rem; background: var(--ink); color: var(--paper); padding: .75rem; }
+    .skip-link:focus { top: 1rem; z-index: 2; }
+    .mono, code, time, .badge, .index, .metric {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .eyebrow, .index, .caption, th {
+      font-size: .8125rem;
+      line-height: 1.4;
+      font-weight: 600;
+      letter-spacing: .085em;
+      text-transform: uppercase;
+    }
+    .wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+    .mast, .hero { background: var(--canvas); color: var(--ink); }
+    .mast-inner, nav, .brand, .line, summary, .document-head, .byline {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+    .mast-inner, .line, summary, .document-head { justify-content: space-between; }
+    .mast-inner {
+      padding-top: env(safe-area-inset-top);
+      min-height: 88px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-size: 1.5rem; letter-spacing: -.04em; }
+    nav { gap: clamp(1rem, 3vw, 2.5rem); }
+    nav a { display: inline-flex; align-items: center; font-size: .9375rem; color: var(--muted); }
+    .kit-hero {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+      gap: clamp(2rem, 5vw, 5rem);
+      padding-block: clamp(3rem, 6vw, 5.5rem);
+    }
+    .kit-hero > *, .spread > *, .line > *, .document-head > * { min-width: 0; }
+    .eyebrow { color: var(--muted); display: flex; align-items: center; gap: .875rem; }
+    .eyebrow::before { content: ""; width: 2rem; height: 2px; background: var(--accent); flex: none; }
+    h1 {
+      font-size: clamp(3rem, 5.25vw, 4.65rem);
+      line-height: 1.02;
+      letter-spacing: -.052em;
+      margin-block: 1.5rem;
+    }
+    h1 em { display: block; color: var(--accent); }
+    .subline {
+      max-width: 44ch;
+      font-size: clamp(1.0625rem, 1.43vw, 1.25rem);
+      color: var(--muted);
+      line-height: 1.55;
+      text-wrap: pretty;
+    }
+    .apps { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 2.25rem; }
+    .apps button { min-height: 52px; border-color: var(--steel); }
+    .apps svg, .byline svg { flex: 0 0 21px; width: 21px; height: 21px; fill: currentColor; }
+    .apps [aria-pressed="true"], .solid { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+    .proof {
+      position: relative;
+      isolation: isolate;
+      background: var(--surface);
+      border: 1px solid var(--steel);
+      border-radius: 4px;
+      padding: 0 clamp(1.25rem, 2.55vw, 2.25rem) .5rem;
+      box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--line), 0 20px 54px rgba(0,0,0,.28);
+    }
+    .plate {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 1.25rem;
+      border-bottom: 1px solid var(--steel);
+    }
+    .plate h2 { font-size: 1.875rem; text-wrap: initial; max-width: 14ch; }
+    .plate time { display: block; margin-top: .75rem; color: var(--muted); font-size: .8125rem; letter-spacing: .055em; }
+    .seal { position: relative; flex: none; width: clamp(160px, 13vw, 188px); }
+    .seal img { width: 100%; }
+    .engraving { position: absolute; width: 72%; max-width: none; top: 50%; left: 74%; transform: translate(-50%,-50%); z-index: -1; }
+    .impression { position: absolute; inset: 7px 7px 0; height: calc(clamp(160px, 13vw, 188px) * .8 + 2.5rem - 7px); mask-image: linear-gradient(#000 72%,transparent); z-index: -1; overflow: hidden; pointer-events: none; }
+
+    .run .line { flex-wrap: wrap; }
+    .run { padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
+    .run h3 { font: 600 1.0625rem/1.3 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; letter-spacing: -.015em; }
+    .run p, .run .line + .line { font-size: .9375rem; }
+    .scope { margin-top: .25rem; color: var(--muted); font-size: .875rem; }
+    .metric { font-size: 1.875rem; line-height: 1.15; letter-spacing: -.055em; flex: none; }
+    .result { margin-top: .75rem; }
+    .result + .result { margin-top: .375rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .8125rem;
+      line-height: 1.3;
+      letter-spacing: .01em;
+      white-space: nowrap;
+    }
+    .badge::before { content: ""; width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--verdict, var(--clean)); }
+    .warning { --verdict: var(--warn); }
+    .action { --verdict: var(--action); }
+    summary {
+      list-style: none;
+      font-weight: 550;
+      font-size: .9375rem;
+      padding-block: .625rem;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "";
+      width: .55rem;
+      height: .55rem;
+      margin: 0 .25rem .25rem auto;
+      flex: none;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+    details[open] > summary::after { transform: rotate(225deg); margin-block: .25rem 0; }
+    details p { font-size: .9375rem; color: var(--muted); padding-bottom: 1rem; }
+    .proof summary { min-height: 56px; color: var(--muted); }
+    .spread {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 752px);
+      gap: clamp(2rem, 6vw, 5.5rem);
+      padding-block: clamp(3rem, 6vw, 5.5rem);
+      align-items: start;
+    }
+    .spread + .spread { border-top: 1px solid var(--line); }
+    .index { display: flex; align-items: center; gap: .75rem; color: var(--accent); }
+    .index::after { content: ""; width: 3rem; height: 1px; background: currentColor; }
+    .margin h2 { margin: 1rem 0 .75rem; }
+    .margin p { color: var(--muted); font-size: .9375rem; }
+    .margin .button { margin-top: 1.5rem; border-color: currentColor; }
+    .byline { margin-top: 1.5rem; font-weight: 550; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 2rem; align-items: start; }
+    .widget {
+      background: var(--surface);
+      color: var(--ink);
+      padding: 1.25rem;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: 0 4px 12px rgba(17,20,25,.045);
+    }
+    .widget h3 { font-size: 1.5rem; }
+    .verdict { margin: .875rem 0 .5rem; font-weight: 600; line-height: 1.35; }
+    .note { color: var(--muted); font-size: .9375rem; line-height: 1.4; margin-bottom: 1rem; }
+    .widget details { border-top: 1px solid var(--line); }
+    .widget dl { margin-bottom: .75rem; font-size: .9375rem; }
+    .widget .line { padding-block: .375rem; flex-wrap: wrap; }
+    .widget .button { width: 100%; margin-top: .75rem; }
+    .sheet {
+      padding: clamp(1.5rem, 4vw, 3.5rem);
+      border-top: 3px solid var(--accent);
+      background: var(--paper);
+      box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgba(17,20,25,.07);
+    }
+    .document-head { border-bottom: 1px solid var(--line); padding-bottom: 1rem; flex-wrap: wrap; }
+    .digest { font-size: .8125rem; color: var(--muted); margin-top: .375rem; }
+    .sheet h2 { margin: 1.75rem 0 .75rem; }
+    .sheet p { text-wrap: pretty; }
+    .sheet h3 { margin-top: 2rem; margin-bottom: .75rem; }
+    .sheet .caption, th { color: var(--muted); }
+    .document-head .caption { color: var(--accent); }
+    .scope-table {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-block: 1rem;
+      border-block: 1px solid var(--line);
+      gap: .875rem;
+    }
+    .scope-table dt { font-size: .9375rem; color: var(--muted); }
+    .scope-table dd { font: 1.5rem/1.3 var(--mono); letter-spacing: -.04em; }
+    table { width: 100%; border-collapse: collapse; font-size: .9375rem; text-align: left; }
+    tr { border-bottom: 1px solid var(--line); }
+    th, td { padding: .75rem .5rem .75rem 0; vertical-align: baseline; }
+    th:last-child, td:last-child { padding-right: 0; text-align: right; }
+    td:nth-child(2) { color: var(--muted); }
+    .limits { border-left: 2px solid var(--accent); padding-left: 1rem; margin-top: 2rem; }
+    .limits h3 { margin: 0 0 .5rem; }
+    .limits p { color: var(--muted); font-size: .9375rem; }
+    .envelope { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 1.75rem; }
+    .envelope span { color: var(--muted); font: 400 .9375rem/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; letter-spacing: 0; }
+    .envelope h3 { margin: .75rem 0 0; line-height: 1.25; text-wrap: pretty; }
+    .envelope h3 span { display: block; margin-bottom: .25rem; }
+    .letter > p { font: 1.5rem/1.45 var(--serif); }
+    .snippet { margin-block: 1.75rem 2.5rem; background: var(--white); border: 1px solid var(--line); padding: 1rem; flex-wrap: wrap; }
+    .snippet code { font-size: .9375rem; line-height: 1.75; }
+    .snippet code span { display: block; font-weight: 600; }
+    .letter footer { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .postmark { width: 64px; color: var(--accent); }
+    @media (hover:hover) {
+      nav a:hover, summary:hover { color: var(--accent); }
+      button:hover, .button:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      button, a, summary { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; }
+    }
+    @media (max-width: 1190px) {
+      .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); max-width: 26rem; }
+      .kit-hero { grid-template-columns: 1.1fr 1fr; gap: 2rem; }
+      .spread { grid-template-columns: 1fr; gap: 1.75rem; max-width: 752px; }
+      .margin { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+      .margin h2, .margin .button, .byline { margin: 0; }
+      .margin p { flex-basis: 100%; order: 2; }
+      .margin .button, .byline { margin-left: auto; }
+    }
+    @media (max-width: 980px) {
+      .kit-hero { grid-template-columns: 1fr; max-width: 610px; }
+      h1 { font-size: clamp(2.125rem, 10.6vw, 4.5rem); }
+      .apps { max-width: none; }
+      .plate h2 { font-size: 2rem; }
+    }
+    @media (max-width: 830px) {
+      .pair { grid-template-columns: minmax(0, 360px); justify-content: center; gap: 1.5rem; }
+      .scope-table { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr)); }
+    }
+    @media (max-width: 830px) and (prefers-color-scheme: light) {
+      .widget.light { order: -1; }
+    }
+    @media (max-width: 660px) {
+      .mast-inner { min-height: 72px; }
+      .brand { gap: .5rem; }
+      .brand img { width: 42px; }
+      nav { gap: .875rem; }
+      nav a { font-size: .8125rem; }
+      .kit-hero, .spread { padding-block: 2.5rem; }
+      h1 { margin-block: 1rem; }
+      .apps { margin-top: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8em, 45%)), 1fr)); }
+      .apps button { padding: .5rem; }
+      .eyebrow { letter-spacing: .015em; text-wrap: balance; gap: .5rem; }
+      .eyebrow::before { width: 1.25rem; }
+      .plate h2 { font-size: 1.5rem; max-width: 9ch; }
+      .metric { font-size: 1.5rem; }
+      .run .line { flex-wrap: wrap; gap: .5rem; }
+      .sheet { padding: 1.25rem; }
+      .margin { gap: .5rem .75rem; }
+      .index::after { width: 1.5rem; }
+      .margin .button { margin: .5rem 0 0; order: 3; }
+      .letter > p { font-size: 1.25rem; }
+      .snippet { padding: .75rem; }
+      .snippet code { font-size: .8125rem; }
+      table, tbody, tr, td { display: block; }
+      thead tr { overflow: hidden; }
+      thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+      tr { padding-block: .75rem; }
+      td { padding: 0; }
+      td:first-child { font-weight: 600; }
+      td:last-child { text-align: left; margin-top: .25rem; }
+    }
+    @media (max-width: 500px) {
+      .mast-inner { flex-direction: column; align-items: start; padding-top: max(1rem, env(safe-area-inset-top)); gap: .25rem; }
+      nav { width: 100%; justify-content: space-between; }
+      nav a { font-size: .9375rem; }
+      .widget { padding: 1rem; }
+      .plate { padding-block: 1rem; }
+      .plate time { letter-spacing: 0; }
+      .byline { margin-left: 0; }
+    }
+    @media (max-width: 370px) {
+      .plate { flex-wrap: wrap; justify-content: center; }
+      .plate h2 { max-width: none; text-align: center; }
+      .plate time { text-align: center; }
+      .impression { height: 235px; }
+      .impression .engraving { width: 105%; left: 50%; top: 63%; }
+      .eyebrow::before { display: none; }
+      .digest { letter-spacing: -.045em; }
+      .apps button { gap: .375rem; }
+      .sheet { padding: 1rem; }
+    }
+    @page { size: auto; margin: 14mm; }
+    @media print {
+      :root, body { background: white; }
+      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .skip-link, .mast, main > :not(#report), #report .margin { display: none; }
+      #report { display: block; width: 100%; max-width: none; padding: 0; border: 0; }
+      #report .sheet { box-shadow: none; padding: 8mm; font-size: 12pt; }
+      .sheet h2 { font-size: 27pt; margin: 18pt 0 8pt; }
+      .sheet h3 { font-size: 16pt; margin: 18pt 0 9pt; }
+      .document-head { padding-bottom: 6pt; }
+      .document-head img { width: 50pt; }
+      .scope-table { grid-template-columns: repeat(4, 1fr); padding-block: 6pt; }
+      .scope-table dd { font-size: 14pt; }
+      table { display: table; }
+      thead { display: table-header-group; position: static; clip-path: none; width: auto; height: auto; overflow: visible; }
+      tbody { display: table-row-group; }
+      tr { display: table-row; }
+      th, td { display: table-cell; font-size: 10pt; padding: 9pt 8pt 9pt 0; }
+      td:last-child { text-align: right; }
+      .limits { margin-top: 18pt; }
+      .limits h3 { margin-top: 0; }
+      .limits p, .scope-table dt { font-size: 10pt; }
+      tr, .limits, .document-head, .scope-table { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body class="kit-layout">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast dark">
+    <div class="wrap mast-inner">
+      <div class="brand"><img src="assets/securityhound-light.svg" width="58" height="46" alt="">Security Hound</div>
+      <nav aria-label="Previews">
+        <a href="#chat">In chat</a>
+        <a href="#report">Report</a>
+        <a href="#alert">Watch alert</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero dark" data-section="hero" aria-labelledby="hero-title">
+      <div class="wrap kit-hero">
+        <div class="stack">
+          <p class="eyebrow">SECURITY HOUND · LOCAL-FIRST VERIFICATION</p>
+          <h1 id="hero-title">Find security holes without uploading <em>your code</em></h1>
+          <p class="subline">Checks code, live HTTPS, dependencies and agent tools in milliseconds, then lists what it can't see.</p>
+          <!-- Claude and OpenAI from the Hound kit. Codex and Cursor from Lobe Icons. -->
+          <div class="apps" role="group" aria-label="Preview in your AI app">
+            <button aria-controls="chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
+            <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
+            <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
+            <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/></svg>Cursor</button>
+          </div>
+        </div>
+        <article class="proof" data-focal="security-hound-proof" aria-labelledby="proof-title">
+          <div class="impression" aria-hidden="true">
+            <svg class="engraving" viewBox="-160 -160 320 320" fill="none" stroke="#9aa6b8" stroke-width=".55" opacity=".33">
+              <defs>
+                <g id="fan">
+                  <ellipse id="loop" rx="156" ry="77"/>
+                  <use href="#loop" transform="rotate(3)"/>
+                  <use href="#loop" transform="rotate(6)"/>
+                  <use href="#loop" transform="rotate(9)"/>
+                  <use href="#loop" transform="rotate(12)"/>
+                </g>
+                <g id="rosette">
+                  <use href="#fan"/><use href="#fan" transform="rotate(15)"/>
+                  <use href="#fan" transform="rotate(30)"/><use href="#fan" transform="rotate(45)"/>
+                  <use href="#fan" transform="rotate(60)"/><use href="#fan" transform="rotate(75)"/>
+                </g>
+              </defs>
+              <use href="#rosette"/><use href="#rosette" transform="rotate(90)"/>
+            </svg>
+          </div>
+          <header class="plate">
+            <div>
+              <h2 id="proof-title">Live Coverage Proof</h2>
+              <time datetime="2026-12-31">31 DEC 2026</time>
+            </div>
+            <div class="seal"><img src="assets/securityhound-light.svg" width="180" height="144" fetchpriority="high" alt="Engraved hound carrying a shield with a keyhole"></div>
+          </header>
+          <div class="run">
+            <div class="line"><h3>OWASP Juice Shop</h3><span class="metric">21 ms</span></div>
+            <p class="scope"><span class="mono">routes/</span> · 63 files</p>
+            <p class="result"><span class="mono">17</span> vulnerable files caught · <span class="mono">0</span> parse errors</p>
+          </div>
+          <div class="run">
+            <div class="line"><h3>Full fleet sweep</h3><span class="metric">9.12 s</span></div>
+            <p class="scope">48 repos · 4,287 files · 586 packages · 14 live hosts</p>
+            <p class="result"><span class="mono">0</span> OSV CVEs</p>
+            <p class="line result"><span>68 MCP servers &amp; 211 skills</span> <span class="badge">CLEAN</span></p>
+            <p class="result"><span class="mono">0</span> source lines uploaded</p>
+          </div>
+          <details>
+            <summary>Honest Blind Spots</summary>
+            <p>11 of 14 live hosts passed all checks. The sweep did not inspect cloud permissions, database state or workflows behind sign-in.</p>
+          </details>
+        </article>
+      </div>
+    </section>
+    <section class="wrap spread" id="chat" tabindex="-1" aria-labelledby="chat-title">
+      <header class="margin">
+        <span class="index" aria-hidden="true">02</span>
+        <h2 id="chat-title">In chat</h2>
+        <p>Illustrative preview</p>
+        <div class="byline" aria-live="polite">Claude</div>
+      </header>
+      <div class="pair">
+        <article class="widget dark" aria-label="Dark preview">
+          <div class="line">
+            <h3>Security Coverage</h3>
+            <img src="assets/securityhound-light.svg" alt="" width="44" height="35">
+          </div>
+          <p class="verdict">One fix needed: production is missing a CSP header.</p>
+          <p class="note">A clean result covers only what we checked. Blind spots are listed below.</p>
+          <details>
+            <summary>Checked Surfaces</summary>
+            <dl>
+              <div class="line"><dt>Code</dt> <dd class="mono">21 ms</dd></div>
+              <div class="line"><dt>Dependencies</dt> <dd class="badge">0 CVEs</dd></div>
+              <div class="line"><dt>Live HTTPS</dt> <dd class="badge warning">1 warn</dd></div>
+              <div class="line"><dt>MCP &amp; Skills</dt> <dd class="badge">CLEAN</dd></div>
+            </dl>
+          </details>
+          <details>
+            <summary>Honest Blind Spots</summary>
+            <p>The live check only saw public pages. It could not inspect signed-in sessions or database permissions.</p>
+          </details>
+          <a class="button solid" href="#report">Export Executive PDF</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap spread" id="report" tabindex="-1" aria-label="Executive report">
+      <header class="margin">
+        <span class="index" aria-hidden="true">03</span>
+        <h2>Executive report</h2>
+        <button class="button" id="print">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/>
+          </svg>
+          Print / Save PDF
+        </button>
+      </header>
+      <article class="sheet" aria-labelledby="report-title">
+        <header class="document-head">
+          <div>
+            <p class="caption">Sample report</p>
+            <p class="digest mono">ATTESTATION DIGEST · sha256:<wbr>9f4a81c2e7b03d14</p>
+          </div>
+          <img src="assets/securityhound.svg" width="80" height="64" alt="Security Hound">
+        </header>
+        <h2 id="report-title">Security Coverage Report</h2>
+        <p>This report maps findings to OWASP Top 10 and SOC 2 CC7.1 without a formal CPA audit.</p>
+        <h3>Verified fleet scope · 31 Dec 2026</h3>
+        <dl class="scope-table">
+          <div><dt>Files</dt><dd>4,287</dd></div>
+          <div><dt>Packages</dt><dd>586</dd></div>
+          <div><dt>Live hosts</dt><dd>14</dd></div>
+          <div><dt>Local sweep</dt><dd>9.12 s</dd></div>
+        </dl>
+        <h3 id="matrix">Control Matrix</h3>
+        <p class="caption">Sample findings · acme-app.dev</p>
+        <table aria-labelledby="matrix">
+          <thead><tr><th scope="col">Control</th><th scope="col">Evidence</th><th scope="col">Verdict</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>A01 Access Control</td>
+              <td>Sample staging check<br>2-account isolation: verified</td>
+              <td><span class="badge">Verified</span></td>
+            </tr>
+            <tr>
+              <td>A03 Injection</td>
+              <td>No matches in checked routes</td>
+              <td><span class="badge">Clean</span></td>
+            </tr>
+            <tr>
+              <td>A05 Security Misconfiguration</td>
+              <td>Production lacks a CSP header</td>
+              <td><span class="badge action">Action</span></td>
+            </tr>
+            <tr>
+              <td>A06 Vulnerable Components</td>
+              <td><span class="mono">0 OSV CVEs</span> in checked packages</td>
+              <td><span class="badge">Clean</span></td>
+            </tr>
+            <tr>
+              <td>CC7.1 Continuous Monitoring</td>
+              <td>Header change flagged</td>
+              <td><span class="badge warning">Review</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <aside class="limits">
+          <h3>Honest Blind Spots</h3>
+          <p>The staging check covered two accounts only. Production data, cloud permissions and workflows spanning multiple services were outside this review.</p>
+        </aside>
+      </article>
+    </section>
+
+    <section class="wrap spread" id="alert" tabindex="-1" aria-labelledby="alert-title">
+      <header class="margin">
+        <span class="index" aria-hidden="true">04</span>
+        <h2 id="alert-title">Watch alert</h2>
+        <p>Illustrative preview</p>
+      </header>
+      <article class="sheet letter">
+        <header class="envelope">
+          <p><span>From:</span> alerts@<wbr>security<wbr>hound.dev</p>
+          <h3><span>Subject:</span> Your live site is missing a CSP header</h3>
+        </header>
+        <p>Our latest check found no CSP header on your production site. Add one to limit which scripts can run, then check again.</p>
+        <div class="line snippet">
+          <code id="header"><span>Content-Security-Policy:</span> default-src 'self'; frame-ancestors 'none'</code>
+          <button id="copy" aria-live="polite">Copy</button>
+        </div>
+        <footer class="line">
+          <span class="brand">Security Hound</span>
+          <svg class="postmark" aria-hidden="true" viewBox="0 0 160 128">
+
+            <path fill="currentColor" d="M6 119c13-13 25-29 29-49l-8 6 9-18-9 5c6-14 14-29 27-40C69 9 84 8 97 14l11 6 7 10 18 4 19-1 4 5-4 12-16 6-10-1-8 7-15-1-9-4-10 6-13 24-7 21 7 6-23 6 3-7-17 6 4-8-24 9z"/>
+            <path fill="#f7f6f2" d="M96 27l12 5-6 3-6-2 5-1zM127 38l19-1-5 2-13 1zM100 49q12 6 27-2l14-2-12 5q-17 9-29-1z"/>
+            <path fill="#f7f6f2" d="M74 22c-8 3-12 12-13 23-1 14-2 21-10 30 9 2 18-3 25-13 8-12 9-25 5-35 2 14-1 24-8 34-5 7-11 11-17 12 6-9 7-16 8-28s4-19 10-23z"/>
+            <g stroke="#f7f6f2" stroke-linecap="round" fill="none">
+              <path stroke-width="1.5" d="M90 18q6 1 12 6M85 20q6 0 10 3M59 27q-10 9-14 24M55 36q-7 9-9 18M50 46l-6 13M74 37q2 15-8 28M70 43q0 10-5 17M88 47q-1 7-5 12M31 101l-9 12M39 99l-10 13M46 99l-9 12M53 99l-8 10M60 98l-7 9"/>
+              <path stroke-width="4" d="M31 80q16 11 41 12"/>
+              <path stroke-width="1.5" d="M33 76q16 11 41 12"/>
+            </g>
+            <path fill="#c8372d" stroke="#f7f6f2" stroke-width="1.1" d="m68 89 2.3 5.7 6.3.3-5 4 1.6 6.1-5.2-3.5-5.2 3.5 1.6-6.1-5-4 6.3-.3z"/>
+            <g transform="rotate(-9 130 54)" stroke-linejoin="round">
+              <path fill="currentColor" stroke="#f7f6f2" stroke-width="2" d="M130 52q9 6 21 7v12q0 20-21 30-21-10-21-30V59q12-1 21-7Z"/>
+              <path fill="#c8372d" stroke="#f7f6f2" stroke-width="1.5" d="M130 57q7 4 16.5 6v8q0 16.5-16.5 25-16.5-8.5-16.5-25v-8q9.5-2 16.5-6Z"/>
+              <path fill="#f7f6f2" d="M127.5 76.5a5.5 5.5 0 1 1 5 0L135 85h-10Z"/>
+            </g>
+          </svg>
+        </footer>
+      </article>
+    </section>
+  </main>
+  <script>
+    const dark = document.querySelector('.widget');
+    const light = dark.cloneNode(true);
+    light.classList.replace('dark', 'light');
+    light.setAttribute('aria-label', 'Light preview');
+    light.querySelector('img').src = 'assets/securityhound.svg';
+    dark.after(light);
+
+    const apps = document.querySelectorAll('.apps button');
+    const byline = document.querySelector('.byline');
+    const chat = document.querySelector('#chat');
+    function selectApp(selected) {
+      apps.forEach(app => app.setAttribute('aria-pressed', app === selected));
+      byline.replaceChildren(selected.querySelector('svg').cloneNode(true), selected.textContent);
+    }
+    selectApp(apps[0]);
+    apps.forEach(app => app.addEventListener('click', () => {
+      selectApp(app);
+      chat.focus({preventScroll: true});
+      chat.scrollIntoView();
+    }));
+
+    document.querySelector('#print').addEventListener('click', () => window.print());
+
+    const copy = document.querySelector('#copy');
+    const header = document.querySelector('#header');
+    let reset;
+    copy.addEventListener('click', async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(header.textContent);
+      } catch {
+        const field = document.createElement('textarea');
+        field.value = header.textContent;
+        field.readOnly = true;
+        copy.after(field);
+        field.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch { /* Manual selection below. */ }
+        field.remove();
+        copy.focus({preventScroll: true});
+        if (!copied) {
+          window.getSelection().selectAllChildren(header);
+          copy.textContent = 'Copy selected text';
+          return;
+        }
+      }
+      copy.textContent = 'Copied';
+      reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2200);
+    });
+  </script>
+</body>
+</html>
