@@ -467,6 +467,11 @@ function scanFile(rel, ext, txt, repoAll) {
 }
 
 async function triageWithOllama(repoName, finding, context, ollamaUrl, model, calibration = null) {
+  const parsedJudge = new URL(ollamaUrl);
+  const isLoopback = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(parsedJudge.hostname.toLowerCase());
+  if (!isLoopback && process.env.SECHOUND_ALLOW_REMOTE_JUDGE !== '1') {
+    throw new Error(`Refusing non-loopback judge endpoint (${parsedJudge.hostname}); set SECHOUND_ALLOW_REMOTE_JUDGE=1 to opt in.`);
+  }
   const prompt =
     `Repo: ${repoName}\nFile: ${finding.file}:${finding.line}\n` +
     `Rule: ${finding.rule} (${finding.severity})\nClaim: ${finding.claim}\n\n` +

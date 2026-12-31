@@ -1,6 +1,6 @@
 {
   "name": "securityhound-mcp",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "description": "Local-first application security MCP server with deterministic code-graph scanning, dependency CVE auditing, passive live header checks, fix verification, and transparent coverage receipts.",
   "type": "module",
   "license": "MIT",
