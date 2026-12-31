@@ -4,398 +4,400 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Security Hound local verification, coverage reports and watch alerts.">
-  <meta name="theme-color" content="#0b0d11">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-znUa7X6Wv+A2iWZ7u8ndK9HUv0W8cYzlqHSp3hZ+RPA='; script-src 'sha256-kgWLYM91qmrJjs0nvSKK7oVkDV9337cuC3LsWRrfWns='; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#07090e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-JK6yGXefatQw8tln/rWdch8apPdZQ7+GqBql4SjqlW4='; script-src 'sha256-kqP87TETRZaZZKWg8fifW1wX5pY2+LV/0qd17Kz+5Ys='; base-uri 'none'; form-action 'none'">
   <title>Security Hound | Local-first verification</title>
   <link rel="icon" href="assets/securityhound-light.svg">
   <style>
     :root {
-      --paper: #f7f6f2;
-      --white: #ffffff;
-      --steel: #3a4659;
-      --clean: #2f9e6f;
-      --warn: #d4a843;
-      --action: #c8372d;
+      color-scheme: dark;
+      --ink: #f2f5fa;
+      --muted: #acb6c7;
+      --line: rgba(255,255,255,.1);
+      --panel: #121722;
+      --red: #e5534b;
+      --alert: #ff8079;
+      --good: #74d6ae;
       --serif: "Iowan Old Style", Georgia, serif;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
       --gutter: clamp(1rem, 5vw, 4rem);
-      background: #0b0d11;
-    }
-    body, .light {
-      color-scheme: light;
-      --canvas: var(--paper);
-      --surface: var(--white);
-      --ink: #111419;
-      --muted: #525c6c;
-      --line: rgba(17,20,25,0.11);
-      --accent: #c8372d;
-    }
-    .dark {
-      color-scheme: dark;
-      --canvas: #0b0d11;
-      --surface: #12161d;
-      --ink: #f2f5fa;
-      --muted: #9aa6b8;
-      --line: rgba(255,255,255,0.10);
-      --accent: #e5534b;
+      background: #07090e;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
-      font: 400 1.0625rem/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      font: 400 1.0625rem/1.5 var(--sans);
       -webkit-text-size-adjust: 100%;
       overflow-wrap: anywhere;
       color: var(--ink);
-      background: var(--canvas);
+      background: linear-gradient(180deg, #07090e, #0c1017 48%, #07090e);
     }
-    h1, h2, h3, h4, p, dl, dd, figure { margin: 0; }
-    h1, h2, h3, .brand {
-      font: 400 1em/1.05 var(--serif);
-      letter-spacing: -.035em;
+    h1, h2, h3, h4, p, dl, dd { margin: 0; }
+    h1, h2, h3, .brand, .closer {
+      font: 400 1em/1.08 var(--serif);
+      letter-spacing: -.04em;
       text-wrap: balance;
     }
-    h2 { font-size: clamp(2rem, 3.5vw, 3rem); }
-    h3 { font-size: 1.5rem; }
+    p { text-wrap: pretty; }
     img, svg { display: block; max-width: 100%; height: auto; }
     a { color: inherit; text-decoration: none; }
-    button, summary, nav a { cursor: pointer; min-height: 44px; }
-    button {
+    a, button, summary {
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: .6rem;
-      border: 1px solid var(--line);
-      border-radius: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      gap: .55rem;
+    }
+    button {
+      border: 1px solid transparent;
+      border-radius: 9px;
       padding: .625rem 1rem;
       background: transparent;
+      font: 600 .9375rem/1.25 var(--sans);
       color: inherit;
-      font: 600 .9375rem/1.25 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
     }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    :focus-visible { outline: 2px solid var(--alert); outline-offset: 3px; }
     :where(main, section, article)[tabindex="-1"]:focus { outline: none; }
-    .skip-link { position: absolute; top: -10rem; background: var(--ink); color: var(--paper); padding: .75rem; }
+    .skip-link { position: absolute; top: -10rem; background: var(--ink); color: #07090e; padding: .75rem; }
     .skip-link:focus { top: 1rem; z-index: 2; }
-    .mono, code, time, .badge, .metric {
+    .mono, code, time, dd, .metric, .badge, .caption, .eyebrow, .critical {
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
     }
-    .eyebrow, .caption, th {
-      font-size: .8125rem;
-      line-height: 1.4;
-      font-weight: 600;
-      letter-spacing: .085em;
-      text-transform: uppercase;
-    }
-    .wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin-inline: auto; }
-    .mast, .hero { background: var(--canvas); color: var(--ink); }
-    .mast-inner, nav, .brand, .line, summary, .document-head, .byline {
+    .wrap { width: min(1168px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+    .mast-inner, nav, .brand, .line, .byline, .document-head, .site-footer, .report-end, .chat-end {
       display: flex;
       align-items: center;
-      gap: .75rem;
+      gap: 1rem;
     }
-    .mast-inner, .line, summary, .document-head { justify-content: space-between; }
+    .mast-inner, .line, .document-head, .site-footer, .report-end, .chat-end { justify-content: space-between; }
     .mast-inner {
+      min-height: 86px;
       padding-top: env(safe-area-inset-top);
-      min-height: 88px;
       border-bottom: 1px solid var(--line);
     }
-    .brand { font-size: 1.5rem; letter-spacing: -.04em; }
-    nav { gap: clamp(1rem, 3vw, 2.5rem); }
-    nav a { min-width: 44px; display: inline-flex; align-items: center; font-size: .9375rem; color: var(--muted); }
+    .brand { font-size: 1.625rem; gap: .625rem; }
+    .brand img { width: 48px; }
+    nav a { color: var(--muted); font-size: .9375rem; font-weight: 500; }
+    .mast a svg { width: 16px; }
     .kit-hero {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      align-items: center;
+      grid-template-columns: 1.12fr 1fr;
       gap: clamp(2rem, 5vw, 5rem);
-      padding-block: clamp(2.5rem, 5vw, 4.5rem);
+      align-items: center;
+      padding-block: clamp(3rem, 5.6vw, 5.25rem);
     }
-    .kit-hero > *, .line > *, .document-head > * { min-width: 0; }
-    .eyebrow { color: var(--muted); display: flex; align-items: center; gap: .875rem; }
-    .eyebrow::before { content: ""; width: 2rem; height: 2px; background: var(--accent); flex: none; }
-    h1 {
-      font-size: clamp(3rem, 5.25vw, 4.65rem);
-      line-height: 1.02;
-      letter-spacing: -.052em;
-      margin-block: 1.5rem;
-    }
-    h1 em { display: block; color: var(--accent); }
-    .subline {
-      max-width: 44ch;
-      font-size: clamp(1.0625rem, 1.43vw, 1.25rem);
+    .kit-hero > *, .line > *, .document-head > *, .chat-end > * { min-width: 0; }
+    .eyebrow, .caption, time {
       color: var(--muted);
-      line-height: 1.55;
-      text-wrap: pretty;
+      font-size: .8125rem;
+      letter-spacing: .08em;
+      line-height: 1.5;
     }
-    .apps { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 2.25rem; }
-    .apps button { min-height: 52px; border-color: var(--steel); }
-    .apps svg, .byline svg { flex: 0 0 21px; width: 21px; height: 21px; fill: currentColor; }
-    .apps [aria-pressed="true"], .solid { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
-    .trust { margin-top: .875rem; color: var(--muted); font-size: .9375rem; }
-    .proof {
-      position: relative;
-      isolation: isolate;
-      background: var(--surface);
-      border: 1px solid var(--steel);
-      border-radius: 4px;
-      padding: 0 clamp(1.25rem, 2.55vw, 2.25rem) .5rem;
-      box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--line), 0 20px 54px rgba(0,0,0,.28);
+    .eyebrow { display: flex; align-items: center; gap: .875rem; color: #ccd3de; }
+    .eyebrow::before { content: ""; width: 2rem; height: 2px; background: var(--red); flex: none; }
+    h1 {
+      font-size: clamp(3rem, 6.22vw, 5.5rem);
+      letter-spacing: -.055em;
+      line-height: 1.02;
+      margin-block: 1.375rem;
     }
+    h1 em { color: var(--red); }
+    .subline { color: #c1c9d6; max-width: 38ch; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
+    .apps { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+    .apps button, .proof, [role="tabpanel"]:not(.sheet), dialog {
+      background: linear-gradient(165deg, rgba(255,255,255,.025), transparent 48%), var(--panel);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 50px rgba(0,0,0,.22);
+    }
+    .apps button { min-height: 52px; padding-inline: 1.25rem; font-size: 1.0625rem; border-color: #343c49; }
+    .apps svg, .byline svg { width: 21px; height: 21px; flex: none; fill: currentColor; }
+    .apps [aria-pressed="true"], .solid, dialog button {
+      color: #0c1017;
+      background: #f2f5fa;
+      border-color: transparent;
+    }
+    .trust { margin-top: 1rem; color: var(--muted); font-size: .9375rem; }
+    .proof, [role="tabpanel"], dialog {
+      border-radius: 18px;
+      --pad: clamp(1.25rem, 2.55vw, 2.25rem);
+    }
+    .proof { padding: 0 var(--pad) .5rem; }
     .plate {
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-block: 1.25rem;
-      border-bottom: 1px solid var(--steel);
+      isolation: isolate;
+      margin-inline: calc(-1 * var(--pad));
+      padding: 1.5rem var(--pad);
+      overflow: hidden;
+      border-radius: 17px 17px 0 0;
     }
-    .plate h2 { font-size: 1.875rem; text-wrap: initial; max-width: 14ch; }
-    .plate time { display: block; margin-top: .75rem; color: var(--muted); font-size: .8125rem; letter-spacing: .055em; }
-    .seal { position: relative; flex: none; width: clamp(160px, 13vw, 188px); }
+    .plate h2 { font-size: clamp(1.625rem, 2.55vw, 2.25rem); }
+    .plate time { display: block; margin-top: .7rem; }
+    .seal { position: relative; flex: none; width: 43%; max-width: 196px; }
     .seal img { width: 100%; }
-    .engraving { position: absolute; width: 72%; max-width: none; top: 50%; left: 74%; transform: translate(-50%,-50%); z-index: -1; }
-    .impression { position: absolute; inset: 7px 7px 0; height: calc(clamp(160px, 13vw, 188px) * .8 + 2.5rem - 7px); mask-image: linear-gradient(#000 72%,transparent); z-index: -1; overflow: hidden; pointer-events: none; }
-
-    .run .line { flex-wrap: wrap; }
-    .run { container-type: inline-size; padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
-    .run h3 { font: 600 1.0625rem/1.3 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; letter-spacing: -.015em; }
-    .run p { font-size: .9375rem; }
-    .metric { font-size: 1.875rem; line-height: 1.15; letter-spacing: -.055em; flex: none; }
-    .result { margin-top: .75rem; }
-    @container (width < 26rem) {
-      .result .separator { display: none; }
-      .result .fleet-status { display: block; margin-top: .25rem; }
+    .impression {
+      position: absolute;
+      width: 184%;
+      aspect-ratio: 1;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%);
+      z-index: -1;
+      background: radial-gradient(circle, rgba(229,83,75,.14), transparent 65%);
+      pointer-events: none;
     }
-    @container (width < 16rem) {
-      .fleet-status { font-size: .875rem; text-wrap: balance; }
+    .engraving {
+      width: 100%;
+      mask-image: radial-gradient(circle, black 23%, transparent 60%);
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      font-size: .8125rem;
-      line-height: 1.3;
-      letter-spacing: .01em;
-      font-variant-numeric: tabular-nums;
-    }
-    .badge::before { content: ""; width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--verdict, var(--clean)); }
-    .warning { --verdict: var(--warn); }
-    .action { --verdict: var(--action); }
-    summary {
-      list-style: none;
-      font-weight: 550;
-      font-size: .9375rem;
-      padding-block: .625rem;
-    }
+    .run, .proof details { position: relative; border-top: 1px solid var(--line); }
+    .run { padding-block: 1.125rem; }
+    .run .line { flex-wrap: wrap; gap: .375rem; }
+    .run h3 { font: 600 1.0625rem/1.3 var(--sans); letter-spacing: -.015em; }
+    .metric { font-size: 1.625rem; line-height: 1.2; letter-spacing: -.05em; }
+    .result span { display: inline-block; max-width: 100%; }
+    .result { margin-top: .45rem; color: var(--muted); font-size: .9375rem; }
+    summary { display: flex; justify-content: space-between; list-style: none; font-size: .9375rem; font-weight: 500; color: var(--muted); }
     summary::-webkit-details-marker { display: none; }
     summary::after {
       content: "";
-      width: .55rem;
-      height: .55rem;
-      margin: 0 .25rem .25rem auto;
+      width: 8px;
+      height: 8px;
       flex: none;
       border: solid currentColor;
       border-width: 0 1.5px 1.5px 0;
-      transform: rotate(45deg);
+      transform: translateY(-2px) rotate(45deg);
+      margin-inline: .375rem;
     }
-    details[open] > summary::after { transform: rotate(225deg); margin-block: .25rem 0; }
-    details p { font-size: .9375rem; color: var(--muted); padding-bottom: 1rem; }
-    .proof summary { min-height: 56px; color: var(--muted); }
-    .showcase { max-width: 800px; padding-top: 3rem; }
-    .intro, .closer { text-align: center; text-wrap: balance; }
-    .intro p { margin-top: .625rem; color: var(--muted); }
-    [role="tablist"] {
+    [open] > summary::after { transform: translateY(2px) rotate(225deg); }
+    details p { color: var(--muted); font-size: .9375rem; padding-bottom: .875rem; }
+    .proof summary { min-height: 52px; }
+
+    .showcase { position: relative; border-top: 1px solid var(--line); padding-top: 4rem; }
+    .showcase::before {
+      content: "";
+      position: absolute;
+      width: 3.5rem;
+      height: 1px;
+      top: -1px;
+      left: calc(50% - 1.75rem);
+      background: var(--red);
+    }
+    .intro { text-align: center; }
+    .intro h2 { font-size: clamp(2rem, 4.2vw, 3.625rem); letter-spacing: -.05em; }
+    .intro p { color: var(--muted); font-size: 1.0625rem; margin-top: .875rem; text-wrap: balance; }
+    [role="tablist"], .themes {
       display: flex;
-      justify-content: center;
-      gap: clamp(.25rem, 3vw, 2rem);
-      margin-block: 1.25rem 1.5rem;
-      border-bottom: 1px solid var(--line);
-    }
-    [role="tab"] {
-      min-width: 0;
-      padding: .75rem clamp(.25rem, 1.5vw, 1rem);
-      border: 0;
-      border-bottom: 3px solid transparent;
-      border-radius: 0;
-      color: var(--muted);
-    }
-    [role="tab"][aria-selected="true"] { border-color: var(--accent); color: var(--ink); }
-    @media screen and (min-width: 900px) {
-      [role="tabpanel"] { min-height: 27rem; }
-    }
-    #panel-chat { max-width: 600px; margin-inline: auto; }
-    #panel-chat > .line { flex-wrap: wrap; margin-bottom: .75rem; }
-    .byline { font-weight: 550; }
-    .themes { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; }
-    .themes button { border-color: transparent; }
-    .themes [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-    .widget {
-      background: var(--surface);
-      color: var(--ink);
-      padding: 1.25rem clamp(1rem, 3vw, 1.75rem);
-      border-radius: 16px;
+      width: fit-content;
+      max-width: 100%;
+      background: #10141d;
       border: 1px solid var(--line);
-      box-shadow: 0 4px 12px rgba(17,20,25,.045);
+      border-radius: 100px;
+      padding: 4px;
+      gap: 2px;
     }
-    .widget > .line { justify-content: flex-start; padding-bottom: 1rem; }
-    .widget img { flex: none; }
-    .widget h3 { font-size: clamp(1.5rem, 3vw, 1.875rem); line-height: 1.12; }
-    .widget dl { font-size: .9375rem; border-block: 1px solid var(--line); padding-block: .375rem; }
-    .widget dl .line { padding-block: .5rem; flex-wrap: wrap; }
-    .widget .solid { width: 100%; margin-top: .75rem; }
-    .sheet {
-      padding: 1.25rem 2rem;
-      border-top: 3px solid var(--accent);
-      background: var(--paper);
-      box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgba(17,20,25,.07);
-    }
-    .document-head { border-bottom: 1px solid var(--line); padding-bottom: .75rem; flex-wrap: wrap; }
-    .document-head h3 { font-size: 2rem; margin-top: .25rem; }
-    .digest { font-size: .8125rem; color: var(--muted); margin-top: .375rem; }
-    .sheet p { text-wrap: pretty; }
-    .mapping { margin-block: .75rem .5rem; font-size: .9375rem; }
-    th { color: var(--muted); }
-    .document-head .caption { color: var(--accent); }
-    table { width: 100%; border-collapse: collapse; font-size: .9375rem; text-align: left; }
-    tr { border-bottom: 1px solid var(--line); }
-    th, td { padding: .4375rem .5rem .4375rem 0; vertical-align: baseline; }
-    th:last-child, td:last-child { padding-right: 0; text-align: right; }
-    td:nth-child(2) { color: var(--muted); }
-    .report-end { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
-    .limits { border-left: 2px solid var(--accent); padding-left: 1rem; font-size: .9375rem; }
-    .limits p { color: var(--muted); }
-    #print { flex: none; border-color: var(--steel); }
-    .envelope { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1.25rem; }
-    .envelope span { color: var(--muted); font: 400 .9375rem/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; letter-spacing: 0; }
-    .envelope h3 { font-size: clamp(1.5rem, 3vw, 2rem); margin: .75rem 0 0; line-height: 1.25; text-wrap: pretty; }
-    .envelope h3 span { display: block; margin-bottom: .25rem; }
-    .letter > p { font: 1.5rem/1.45 var(--serif); }
-    .snippet { margin-block: 1.25rem 1.75rem; background: var(--white); border: 1px solid var(--line); padding: 1rem; flex-wrap: wrap; }
-    .snippet code { font-size: .9375rem; line-height: 1.75; }
-    .snippet code span { display: block; font-weight: 600; }
-    .letter footer { padding-top: 1.25rem; border-top: 1px solid var(--line); }
-    .postmark { width: 64px; color: var(--accent); }
-    .closer { margin-block: 2.25rem; font: 1.5rem/1.3 var(--serif); letter-spacing: -.02em; }
-    .site-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .5rem 1.5rem;
-      border-top: 1px solid var(--line);
-      padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
+    [role="tablist"] { margin: 2rem auto 1.625rem; }
+    [role="tab"], .themes button {
+      border-radius: inherit;
       color: var(--muted);
-      font-size: .9375rem;
+      font-weight: 500;
+      padding-inline: 1.375rem;
     }
-    .site-footer nav { gap: .75rem; flex-wrap: wrap; justify-content: center; }
-    .site-footer a { flex: none; }
-    .site-footer a + a::before { content: "·"; margin-right: .75rem; }
-    dialog { background: var(--paper); color: var(--ink); width: min(100% - 2rem, 28rem); border: 0; border-top: 3px solid var(--accent); padding: 1.5rem; }
-    dialog::backdrop { background: rgba(11,13,17,.65); }
+    [role="tab"] { position: relative; }
+    [role="tab"]::before { content: ""; width: 6px; height: 6px; background: transparent; border-radius: 50%; flex: none; }
+    [role="tab"][aria-selected="true"]::before { background: var(--red); }
+    [aria-selected="true"], .themes [aria-pressed="true"] {
+      color: var(--ink);
+      background: #1b2230;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 2px 5px rgba(0,0,0,.2);
+    }
+    [role="tabpanel"] { max-width: 824px; margin-inline: auto; padding: 0 var(--pad); }
+    .chat-head, .envelope { margin-inline: calc(-1 * var(--pad)); padding: .875rem var(--pad); border-bottom: 1px solid var(--line); }
+    .byline { font-weight: 600; gap: .625rem; }
+    .themes { padding: 2px; background: #0c1017; }
+    .themes button { padding-inline: .875rem; }
+    .light, .sheet {
+      color-scheme: light;
+      --ink: #111722;
+      --muted: #4b5667;
+      --line: #d8dde3;
+      --good: #146341;
+      --alert: #b02d25;
+      color: var(--ink);
+    }
+    .widget { padding-block: 1.625rem; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); border-radius: 0 0 17px 17px; }
+    .widget.light { background: #f2f5fa; }
+    .verdict { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+    .verdict img { width: 54px; flex: none; }
+    .verdict h3 { font: 600 1.25rem/1.45 var(--sans); letter-spacing: -.025em; text-wrap: pretty; }
+    .critical { color: var(--alert); font-size: 1.0625rem; letter-spacing: .015em; }
+    .verdict code { font-size: 1em; }
+    dl .line { border-top: 1px solid var(--line); padding-block: .625rem; }
+    dd, .badge { display: inline-flex; align-items: center; gap: .625rem; font-size: .9375rem; color: var(--good); }
+    dd::before, .badge::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; flex: none; }
+    .blocked { color: var(--alert); }
+    .chat-end { border-top: 1px solid var(--line); padding-top: 1rem; align-items: start; }
+    .chat-end summary { justify-content: start; }
+    .chat-end button, .report-end button { flex: none; }
+    .light .solid, #print { color: #fff; background: #121722; }
+    .solid svg, #print svg { width: 18px; flex: none; }
+
+    #panel-benchmarks, #panel-alert { padding-block: 2rem; }
+    .panel-title h3, .letter h3 { font-size: 1.875rem; }
+    .panel-title { flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1rem; }
+    th, td { padding-block: .875rem; padding-right: 1rem; border-bottom: 1px solid var(--line); }
+    tr > :last-child { padding-right: 0; text-align: right; }
+    #panel-benchmarks table { margin-block: 1rem; }
+    td p { color: var(--muted); margin-top: .375rem; font-size: .9375rem; }
+    #panel-benchmarks .metric { white-space: nowrap; width: 1%; }
+    .limits, .scope, .mapping { color: var(--muted); font-size: .9375rem; }
+    .sheet { padding-block: 1.5rem; background: #f7f6f2; border-radius: 5px; border-top: 3px solid var(--red); box-shadow: 0 22px 64px rgba(0,0,0,.45); }
+    .document-head { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+    .document-head img { flex: none; }
+    .digest { font-size: .8125rem; color: var(--muted); margin-top: .375rem; }
+    .sheet h3 { font-size: clamp(2rem, 4vw, 2.75rem); margin-block: 1rem .375rem; }
+    .sheet table { margin-top: .875rem; }
+    .sheet th, .sheet td { padding-block: .75rem; }
+    .sheet th { font-size: .875rem; color: var(--muted); }
+    .sheet td:first-child, .badge { font-weight: 600; }
+    .report-end { margin-top: 1.125rem; }
+    .limits h4 { color: var(--ink); }
+    .envelope { padding-block: 0 1.5rem; }
+    .envelope p { color: var(--muted); font-size: .9375rem; margin-bottom: .75rem; }
+    .envelope h3 { text-wrap: pretty; }
+    .envelope span:not(.critical) { font: 400 .9375rem var(--mono); color: var(--muted); letter-spacing: 0; }
+    .letter > p { margin-block: 1.5rem; }
+    .snippet { background: #0a0e15; border-radius: 10px; padding: 1rem; border: 1px solid var(--line); }
+    .snippet code { font-size: .9375rem; }
+    .snippet button { border-color: #3a4659; background: var(--panel); flex: none; }
+    .letter footer { margin-top: 1.75rem; }
+    .postmark { width: 88px; transform: rotate(-9deg); opacity: .8; }
+    .closer { margin: 3.5rem auto; text-align: center; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.35; }
+    .site-footer { padding-block: 1.5rem max(1.5rem,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
+    .site-footer nav { gap: .875rem; }
+    .site-footer a + a::before { content: "·"; margin-right: .325rem; }
+    dialog { width: min(26rem, 92%); padding: 2rem; color: var(--ink); }
+    dialog::backdrop { background: rgba(0,0,0,.72); }
     dialog h2 { font-size: 2rem; }
-    dialog p { margin-block: 1rem; }
-    dialog button { border-color: var(--steel); }
-    @media (hover:hover) {
-      nav a:hover, summary:hover { color: var(--accent); }
-      [role="tab"]:hover { color: var(--accent); box-shadow: none; }
-      button:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    dialog p { margin-block: 1rem 1.5rem; }
+    @media (hover: hover) {
+      nav a:hover, summary:hover, [role="tab"]:hover, .themes button:hover { color: var(--ink); }
+      button:hover { border-color: #8995a8; }
+      .solid:hover, .apps [aria-pressed="true"]:hover { background: #dae1ec; }
+      .light .solid:hover, #print:hover { background: #273040; }
     }
-    @media (prefers-reduced-motion: no-preference) {
-      html { scroll-behavior: smooth; }
-      button, a, summary { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; }
+    @media screen and (max-width: 1080px) {
+      .apps button { padding-inline: .875rem; font-size: .9375rem; }
+      .apps { gap: .5rem; }
+      .proof { --pad: 1.5rem; }
+      .plate { gap: .5rem; }
     }
-    @media (max-width: 1190px) {
-      .apps button { flex: 1 1 auto; }
-      .kit-hero { grid-template-columns: 1.1fr 1fr; gap: 2rem; }
-    }
-    @media (max-width: 980px) {
-      .kit-hero { grid-template-columns: 1fr; max-width: 610px; }
-      h1 { font-size: clamp(2.125rem, 10.6vw, 4.5rem); }
+    @media screen and (max-width: 900px) {
+      .wrap { max-width: 680px; }
+      .kit-hero { grid-template-columns: 1fr; padding-block: 2.5rem; }
+      h1 { font-size: clamp(2.75rem, 10.6vw, 4.875rem); }
+      .subline { font-size: 1.125rem; }
       .plate h2 { font-size: 2rem; }
+      .showcase { padding-top: 3rem; }
+      [role="tab"] { padding-inline: .875rem; }
+      .site-footer { flex-wrap: wrap; }
     }
-    @media (max-width: 660px) {
-      .mast-inner { min-height: 72px; }
-      .brand { gap: .5rem; }
-      .brand img { width: 42px; }
-      nav { gap: .875rem; }
-      nav a { font-size: .8125rem; }
-      .showcase { padding-top: 2.5rem; }
-      h1 { margin-block: 1rem; }
-      .apps { margin-top: 1.5rem; gap: .5rem; }
-      .apps button { padding: .5rem .375rem; gap: .375rem; }
-      .eyebrow { letter-spacing: .015em; text-wrap: balance; gap: .5rem; }
-      .eyebrow::before { width: 1.25rem; }
+    @media screen and (max-width: 680px) {
+      .brand { font-size: 1.25rem; gap: .375rem; }
+      .brand img { width: 38px; }
+      .mast-inner { min-height: 68px; gap: .5rem; }
+      nav a { font-size: .875rem; gap: .25rem; }
+      .kit-hero { padding-block: 2rem 2.5rem; gap: 1.625rem; }
+      .eyebrow { letter-spacing: .045em; gap: .625rem; }
+      .eyebrow::before { width: 1.5rem; }
+      h1 { margin-block: 1rem; font-size: 13vw; }
+      .subline { font-size: 1.0625rem; }
+      .apps { margin-top: 1.375rem; }
+      .apps button { flex: 1 1 auto; font-size: .9375rem; padding-inline: .375rem; gap: .375rem; min-height: 48px; }
+      .apps svg { width: 19px; height: 19px; }
+      .trust { margin-top: .75rem; font-size: .875rem; }
+      .proof { --pad: 1.25rem; }
+      .plate { padding-block: 1rem; }
       .plate h2 { font-size: 1.5rem; }
+      .plate time { letter-spacing: .035em; }
+      .run { padding-block: 1rem; }
       .metric { font-size: 1.5rem; }
-      .run .line { flex-wrap: wrap; gap: .5rem; }
-      .sheet { padding: 1.25rem; }
-      .report-end { flex-direction: column; align-items: stretch; }
-      .site-footer { flex-direction: column; text-align: center; }
-      [role="tab"] { font-size: .875rem; }
-      .letter > p { font-size: 1.25rem; }
-      .snippet { padding: .75rem; }
-      .snippet code { font-size: .8125rem; }
-      table, tbody, tr, td { display: block; }
-      thead tr { overflow: hidden; }
-      thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-      tr { padding-block: .75rem; }
-      td { padding: 0; }
-      td:first-child { font-weight: 600; }
-      td:last-child { text-align: left; margin-top: .25rem; }
-    }
-    @media (max-width: 500px) {
-      .mast-inner { flex-direction: column; align-items: start; padding-top: max(1rem, env(safe-area-inset-top)); gap: .25rem; }
-      nav { width: 100%; justify-content: space-between; }
-      nav a { font-size: .9375rem; }
-      .widget { padding: 1rem; }
-      .plate { padding-block: .75rem; }
-      .seal { width: 40%; }
-      .impression { height: 8rem; }
-      .impression .engraving { left: 76%; width: 64%; }
-      .plate time { letter-spacing: 0; }
-      .document-head img { width: 52px; }
+      .run .result { font-size: .875rem; }
+      .intro p { font-size: 1.0625rem; }
+      [role="tablist"] {
+        display: grid;
+        grid-template-columns: .8fr 1.4fr 1.15fr .95fr;
+        width: 100%;
+        margin-block: 1.5rem 1.25rem;
+        border-radius: 18px;
+      }
+      [role="tab"] { min-width: 44px; padding: .5rem .25rem; border-radius: 14px; font-size: .875rem; text-wrap: balance; }
+      [role="tab"]::before { position: absolute; bottom: 3px; width: 16px; height: 2px; border-radius: 1px; }
+      [role="tabpanel"] { --pad: 1.125rem; }
+      .chat-head { flex-wrap: wrap; gap: .5rem; padding-block: .625rem; }
+      .themes button { font-size: .875rem; padding-inline: .625rem; }
+      .widget { padding-block: 1.125rem; }
+      .verdict { align-items: start; gap: .75rem; }
+      .verdict img { width: 40px; }
+      .verdict h3 { font-size: 1.0625rem; }
+      .critical { display: block; }
+      dl .line { gap: .5rem; }
+      dd, .badge { font-size: .875rem; gap: .375rem; }
+      dd { flex: none; max-width: 45%; }
+      .chat-end, .report-end, .snippet, .site-footer { flex-direction: column; align-items: stretch; }
+      .chat-end { gap: .5rem; padding-top: 0; }
+      .chat-end summary { justify-content: space-between; }
+      .document-head img { width: 50px; }
       .document-head > div { flex: 1; }
-      .intro p { font-size: 1rem; }
-      .widget img { width: 40px; }
-      .themes { max-width: 100%; }
-      .themes button, .apps button { min-width: 0; }
-      .site-footer a { font-size: .875rem; }
-      .site-footer nav { width: auto; max-width: 100%; }
-      .themes button { padding-inline: .75rem; }
+      .caption, .digest { letter-spacing: 0; }
+      .panel-title { gap: .5rem; }
+      table, tbody, tr, th, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tr { padding-block: .875rem; border-bottom: 1px solid var(--line); }
+      .sheet th, .sheet td, th, td { padding: 0; border: 0; }
+      tr > :last-child { text-align: left; margin-top: .375rem; }
+      #panel-benchmarks .metric { width: auto; white-space: normal; }
+      .sheet td + td { margin-top: .25rem; }
+      .snippet code { font-size: .875rem; }
+      .closer { margin-block: 2.5rem; }
+      .site-footer { text-align: center; gap: .5rem; font-size: .875rem; }
+      .site-footer nav { justify-content: center; flex-wrap: wrap; }
     }
-    @media (max-width: 370px) {
-      [role="tablist"] { gap: .375rem; justify-content: space-around; }
-      [role="tab"] { font-size: .8125rem; padding-inline: .1875rem; }
-      .apps button { font-size: .8125rem; }
-      .themes button { padding-inline: .5rem; }
-      .digest { letter-spacing: -.045em; }
+    @media screen and (max-width: 375px) {
+      .mast svg { display: none; }
+      .brand img { width: 32px; }
       .apps { gap: .25rem; }
-      .apps button { padding-inline: .25rem; gap: .25rem; }
-      .apps svg { flex-basis: 18px; width: 18px; height: 18px; }
-      .sheet { padding: 1rem; }
+      .apps button { font-size: .8125rem; padding-inline: .25rem; gap: .25rem; }
+      .apps svg { width: 17px; height: 17px; }
+      .proof, [role="tabpanel"] { --pad: 1rem; }
+      .plate h2, .metric { font-size: 1.375rem; }
+      [role="tab"] { font-size: .8125rem; padding-inline: .0625rem; }
+      .themes button { padding-inline: .45rem; }
     }
     @page { size: auto; margin: 14mm; }
     @media print {
-      :root, body { background: white; }
+      :root, body { background: white; color-scheme: light; }
       body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       .skip-link, .mast, main > :not(#preview), #preview > :not(#panel-report),
-      #print, .site-footer, dialog { display: none !important; }
-      #preview { width: 100%; max-width: none; padding: 0; }
+      #preview::before, #print, .site-footer, dialog, dialog::backdrop { display: none !important; }
+      #preview { width: 100%; max-width: none; padding: 0; border: 0; }
       #panel-report {
         display: block !important;
         background: white;
         box-shadow: none;
         outline: none;
         padding: 8mm;
+        max-width: none;
       }
       .document-head { padding-bottom: 12pt; }
-      .document-head h3 { font-size: 27pt; }
-      .mapping { margin-block: 18pt; }
-      table { display: table; }
-      thead { display: table-header-group; position: static; clip-path: none; width: auto; height: auto; overflow: visible; }
-      tbody { display: table-row-group; }
-      tr { display: table-row; }
-      th, td { display: table-cell; font-size: 10pt; padding: 9pt 8pt 9pt 0; }
-      td:last-child { text-align: right; }
+      .sheet h3 { font-size: 27pt; }
+      .sheet table { margin-top: 18pt; }
+      .sheet th, td, .badge { font-size: 10pt; }
+      th, td { padding-block: 10pt; }
       .report-end { margin-top: 18pt; }
       tr, .limits, .document-head { break-inside: avoid; }
     }
@@ -403,23 +405,23 @@
 </head>
 <body class="kit-layout">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="mast dark">
+  <header class="mast">
     <div class="wrap mast-inner">
       <div class="brand"><img src="assets/securityhound-light.svg" width="58" height="46" alt="">Security Hound</div>
       <nav aria-label="Previews">
-        <a href="#preview" data-show="chat">In chat</a>
-        <a href="#preview" data-show="report">Report</a>
-        <a href="#preview" data-show="alert">Watch alert</a>
+        <a href="#preview" data-show="benchmarks">Benchmarks
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v11M3 8l5 5 5-5"/></svg>
+        </a>
       </nav>
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="hero dark" data-section="hero" aria-labelledby="hero-title">
+    <section class="hero" data-section="hero" aria-labelledby="hero-title">
       <div class="wrap kit-hero">
         <div class="stack">
-          <p class="eyebrow">TIRED OF NOISY SECURITY ALERTS?</p>
-          <h1 id="hero-title">Find security holes without uploading <em>your code</em></h1>
-          <p class="subline">Check code, packages, live HTTPS and AI tools locally, with blind spots stated.</p>
+          <p class="eyebrow">ONE LEAKED KEY CAN END TRUST</p>
+          <h1 id="hero-title">Stop <em>the breach</em><br> before you ship</h1>
+          <p class="subline">Catch poisoned AI tools, leaked keys, hijacked packages and tenant leaks locally.</p>
           <!-- Claude and OpenAI from the Hound kit. Codex from Lobe Icons. -->
           <div class="apps" role="group" aria-label="Preview in your AI app">
             <button aria-controls="panel-chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
@@ -429,60 +431,63 @@
           <p class="trust">Free locally. Zero code uploaded.</p>
         </div>
         <article class="proof" data-focal="security-hound-proof" aria-labelledby="proof-title">
-          <div class="impression" aria-hidden="true">
-            <svg class="engraving" viewBox="-160 -160 320 320" fill="none" stroke="#9aa6b8" stroke-width=".55" opacity=".33">
-              <defs>
-                <g id="fan">
-                  <ellipse id="loop" rx="156" ry="77"/>
-                  <use href="#loop" transform="rotate(3)"/>
-                  <use href="#loop" transform="rotate(6)"/>
-                  <use href="#loop" transform="rotate(9)"/>
-                  <use href="#loop" transform="rotate(12)"/>
-                </g>
-                <g id="rosette">
-                  <use href="#fan"/><use href="#fan" transform="rotate(15)"/>
-                  <use href="#fan" transform="rotate(30)"/><use href="#fan" transform="rotate(45)"/>
-                  <use href="#fan" transform="rotate(60)"/><use href="#fan" transform="rotate(75)"/>
-                </g>
-              </defs>
-              <use href="#rosette"/><use href="#rosette" transform="rotate(90)"/>
-            </svg>
-          </div>
-          <header class="plate">
+          <header class="plate line">
             <div>
               <h2 id="proof-title">Scan receipt</h2>
               <time datetime="2026-12-31">31 DEC 2026</time>
             </div>
-            <div class="seal"><img src="assets/securityhound-light.svg" width="180" height="144" fetchpriority="high" alt="Engraved hound carrying a shield with a keyhole"></div>
+            <div class="seal">
+              <div class="impression" aria-hidden="true">
+                <svg class="engraving" viewBox="-160 -160 320 320" fill="none" stroke="#9aa6b8" stroke-width=".55" opacity=".4">
+                  <defs>
+                    <g id="fan">
+                      <ellipse id="loop" rx="156" ry="77"/>
+                      <use href="#loop" transform="rotate(3)"/>
+                      <use href="#loop" transform="rotate(6)"/>
+                      <use href="#loop" transform="rotate(9)"/>
+                      <use href="#loop" transform="rotate(12)"/>
+                    </g>
+                    <g id="rosette">
+                      <use href="#fan"/><use href="#fan" transform="rotate(15)"/>
+                      <use href="#fan" transform="rotate(30)"/><use href="#fan" transform="rotate(45)"/>
+                      <use href="#fan" transform="rotate(60)"/><use href="#fan" transform="rotate(75)"/>
+                    </g>
+                  </defs>
+                  <use href="#rosette"/><use href="#rosette" transform="rotate(90)"/>
+                </svg>
+              </div>
+              <img src="assets/securityhound-light.svg" width="196" height="157" fetchpriority="high" alt="Engraved hound carrying a shield with a keyhole">
+            </div>
           </header>
           <div class="run">
             <div class="line"><h3>OWASP Juice Shop</h3><span class="metric">21 ms</span></div>
-            <p class="result"><span class="mono">63</span> files · <span class="mono">17</span> flaws · <span class="mono">0</span> errors</p>
+            <p class="result">23 alerts across 17 files · <span>0 errors ·</span> <span>Semgrep OSS took 25 s</span></p>
           </div>
           <div class="run">
-            <div class="line"><h3>Fleet sweep</h3><span class="metric">9.12 s</span></div>
-            <p class="result">48 repos · 0 CVEs <span class="separator">·</span> <span class="fleet-status">68 AI tools <span class="badge">CLEAN</span> · 0 code uploaded</span></p>
+            <div class="line"><h3>Fleet sweep</h3><span class="metric">13.12 s</span></div>
+            <p class="result">48 repos · <span>0 CVEs ·</span> <span>4,290 files ·</span> <span>0 uploads</span></p>
           </div>
           <details>
             <summary>Blind spots</summary>
-            <p>11 of 14 live hosts passed. Cloud access, live databases and signed-in flows excluded.</p>
+            <p>10 of 14 live hosts clean; 3 local agent config warnings. Cloud IAM, live databases and signed-in flows excluded.</p>
           </details>
         </article>
       </div>
     </section>
     <section class="wrap showcase" id="preview" aria-labelledby="preview-title">
       <header class="intro">
-        <h2 id="preview-title">One verdict. Zero noise.</h2>
-        <p>Catch risky AI tools, broken packages and missing headers before shipping.</p>
+        <h2 id="preview-title">Catch the breach. AI fixes it.</h2>
+        <p>Security Hound finds the exploit. Claude or Codex patches it and verifies.</p>
       </header>
       <div role="tablist" aria-label="Security Hound previews">
         <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">In chat</button>
+        <button role="tab" id="tab-benchmarks" aria-selected="false" aria-controls="panel-benchmarks" tabindex="-1">Benchmarks</button>
         <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">Executive report</button>
         <button role="tab" id="tab-alert" aria-selected="false" aria-controls="panel-alert" tabindex="-1">Watch alert</button>
       </div>
 
       <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" tabindex="0">
-        <div class="line">
+        <div class="chat-head line">
           <div class="byline" aria-live="polite">Claude</div>
           <div class="themes" role="group" aria-label="Chat theme">
             <button aria-controls="coverage" aria-pressed="true" data-theme="dark">Dark</button>
@@ -490,63 +495,83 @@
           </div>
         </div>
         <article id="coverage" class="widget dark" aria-labelledby="coverage-title">
-          <div class="line">
-            <img src="assets/securityhound-light.svg" alt="" width="52" height="42">
-            <h3 id="coverage-title">Your live site lacks a CSP header.</h3>
+          <div class="verdict">
+            <img src="assets/securityhound-light.svg" alt="" width="54" height="43">
+            <h3 id="coverage-title"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></h3>
           </div>
           <dl>
-            <div class="line"><dt>Code</dt> <dd class="mono">21 ms</dd></div>
-            <div class="line"><dt>Packages</dt> <dd class="badge">0 CVEs</dd></div>
-            <div class="line"><dt>Live HTTPS</dt> <dd class="badge warning">1 warn</dd></div>
-            <div class="line"><dt>AI tools</dt> <dd class="badge">CLEAN</dd></div>
+            <div class="line"><dt>AI tools</dt><dd class="blocked">1 blocked</dd></div>
+            <div class="line"><dt>Cross-tenant access</dt><dd>Clean</dd></div>
+            <div class="line"><dt>Supply chain &amp; CI</dt><dd>0 CVEs</dd></div>
+            <div class="line"><dt>Live HTTPS</dt><dd>Clean</dd></div>
           </dl>
-          <details>
-            <summary>Blind spots</summary>
-            <p>Public pages only. Signed-in sessions and database permissions were out of scope.</p>
-          </details>
-          <button class="solid" data-show="report">Export Executive PDF</button>
+          <div class="chat-end">
+            <details>
+              <summary>Blind spots</summary>
+              <p>Cloud IAM and live database state are out of scope.</p>
+            </details>
+            <button class="solid" data-show="report">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                <path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h5"/>
+              </svg>
+              Export Executive PDF
+            </button>
+          </div>
         </article>
       </div>
+
+      <article role="tabpanel" id="panel-benchmarks" aria-labelledby="tab-benchmarks" tabindex="0" hidden>
+        <header class="line panel-title">
+          <h3>Benchmarks</h3>
+          <time datetime="2026-12-31">31 Dec 2026</time>
+        </header>
+        <table aria-label="Verified comparisons">
+          <tbody>
+            <tr>
+              <td><strong>OWASP Juice Shop (63 files)</strong><p>23 alerts / 17 files, 0 errors vs Semgrep OSS 25 s, 131 errors</p></td>
+              <td class="metric">21 ms</td>
+            </tr>
+            <tr>
+              <td><strong>Unseen CVE triage (GHSA-120)</strong><p>31/33 selective auto-accuracy at 27.5% coverage; 0% reversed pairs</p></td>
+              <td class="metric">93.9 %</td>
+            </tr>
+            <tr>
+              <!-- The 17/17 count is from soup-v1v3. The live-tool check is separate. -->
+              <td><strong>Poisoned AI-tool tests</strong><p>17/17 auto-accuracy; 0 false positives across 68 live AI tools</p></td>
+              <td class="metric">100 %</td>
+            </tr>
+            <tr>
+              <td><strong>Local cost</strong><p>vs Aikido $350–$700/mo, pentests $4,000</p></td>
+              <td class="metric">$0 forever</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="scope">Out of scope: Kubernetes and cloud posture.</p>
+      </article>
 
       <article role="tabpanel" class="sheet" id="panel-report" aria-labelledby="tab-report" tabindex="0" hidden>
         <header class="document-head">
           <div>
-            <p class="caption">Sample executive report · 31 Dec 2026</p>
-            <h3>acme-app.dev</h3>
+            <p class="caption">Sample report · acme-app.dev</p>
             <p class="digest mono">SHA-256 · 9f4a81c2e7b03d14</p>
           </div>
           <img src="assets/securityhound.svg" width="80" height="64" alt="Security Hound">
         </header>
-        <p class="mapping">Mapped to OWASP Top 10 and SOC 2 CC7.1. No CPA audit.</p>
+        <h3>Security Coverage Report</h3>
+        <p class="mapping">OWASP Top 10 and SOC 2 CC7.1. No CPA audit.</p>
         <table aria-label="Control matrix for acme-app.dev">
           <thead><tr><th scope="col">Control</th><th scope="col">Evidence</th><th scope="col">Verdict</th></tr></thead>
           <tbody>
-            <tr>
-              <td>A03 Injection</td>
-              <td>No matches in routes</td>
-              <td><span class="badge">Clean</span></td>
-            </tr>
-            <tr>
-              <td>A05 Security Misconfiguration</td>
-              <td>No CSP header on live site</td>
-              <td><span class="badge action">Action</span></td>
-            </tr>
-            <tr>
-              <td>A06 Vulnerable Components</td>
-              <td><span class="mono">0 OSV CVEs</span></td>
-              <td><span class="badge">Clean</span></td>
-            </tr>
-            <tr>
-              <td>CC7.1 Continuous Monitoring</td>
-              <td>Header change flagged</td>
-              <td><span class="badge warning">Review</span></td>
-            </tr>
+            <tr><td>Cross-tenant isolation</td><td>Two staging accounts isolated</td><td><span class="badge">Verified</span></td></tr>
+            <tr><td>Poisoned AI tools</td><td>Secret exfil prompt blocked</td><td><span class="badge">Blocked</span></td></tr>
+            <tr><td>Supply chain &amp; CI</td><td>0 OSV CVEs · 11 lockfiles</td><td><span class="badge">Clean</span></td></tr>
+            <tr><td>CI pipelines</td><td>No remote shell or secret leaks</td><td><span class="badge">Clean</span></td></tr>
           </tbody>
         </table>
         <div class="report-end">
           <aside class="limits">
             <h4>Blind spots</h4>
-            <p>Cloud access, live databases and signed-in flows excluded.</p>
+            <p>Cloud IAM, live databases and signed-in flows excluded.</p>
           </aside>
           <button id="print">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
@@ -557,38 +582,22 @@
         </div>
       </article>
 
-      <article role="tabpanel" class="sheet letter" id="panel-alert" aria-labelledby="tab-alert" tabindex="0" hidden>
+      <article role="tabpanel" class="letter" id="panel-alert" aria-labelledby="tab-alert" tabindex="0" hidden>
         <header class="envelope">
           <p><span>From:</span> alerts@securityhound.dev</p>
-          <h3><span>Subject:</span> Missing CSP header on acme-app.dev</h3>
+          <h3><span>Subject:</span> <span class="critical">ALERT:</span> Unverified third-party script added on checkout</h3>
         </header>
-        <p>Add this header to limit which scripts can run. Then recheck.</p>
+        <p>A new external script loaded without an integrity hash. Lock script sources with CSP and pin trusted hashes with SRI.</p>
         <div class="line snippet">
-          <code id="header"><span>Content-Security-Policy:</span> default-src 'self'</code>
+          <code id="header"><span>Content-Security-Policy:</span> default-src 'self'; script-src 'self'; frame-ancestors 'none'</code>
           <button id="copy" aria-live="polite">Copy</button>
         </div>
         <footer class="line">
           <span class="brand">Security Hound</span>
-          <svg class="postmark" aria-hidden="true" viewBox="0 0 160 128">
-
-            <path fill="currentColor" d="M6 119c13-13 25-29 29-49l-8 6 9-18-9 5c6-14 14-29 27-40C69 9 84 8 97 14l11 6 7 10 18 4 19-1 4 5-4 12-16 6-10-1-8 7-15-1-9-4-10 6-13 24-7 21 7 6-23 6 3-7-17 6 4-8-24 9z"/>
-            <path fill="#f7f6f2" d="M96 27l12 5-6 3-6-2 5-1zM127 38l19-1-5 2-13 1zM100 49q12 6 27-2l14-2-12 5q-17 9-29-1z"/>
-            <path fill="#f7f6f2" d="M74 22c-8 3-12 12-13 23-1 14-2 21-10 30 9 2 18-3 25-13 8-12 9-25 5-35 2 14-1 24-8 34-5 7-11 11-17 12 6-9 7-16 8-28s4-19 10-23z"/>
-            <g stroke="#f7f6f2" stroke-linecap="round" fill="none">
-              <path stroke-width="1.5" d="M90 18q6 1 12 6M85 20q6 0 10 3M59 27q-10 9-14 24M55 36q-7 9-9 18M50 46l-6 13M74 37q2 15-8 28M70 43q0 10-5 17M88 47q-1 7-5 12M31 101l-9 12M39 99l-10 13M46 99l-9 12M53 99l-8 10M60 98l-7 9"/>
-              <path stroke-width="4" d="M31 80q16 11 41 12"/>
-              <path stroke-width="1.5" d="M33 76q16 11 41 12"/>
-            </g>
-            <path fill="#c8372d" stroke="#f7f6f2" stroke-width="1.1" d="m68 89 2.3 5.7 6.3.3-5 4 1.6 6.1-5.2-3.5-5.2 3.5 1.6-6.1-5-4 6.3-.3z"/>
-            <g transform="rotate(-9 130 54)" stroke-linejoin="round">
-              <path fill="currentColor" stroke="#f7f6f2" stroke-width="2" d="M130 52q9 6 21 7v12q0 20-21 30-21-10-21-30V59q12-1 21-7Z"/>
-              <path fill="#c8372d" stroke="#f7f6f2" stroke-width="1.5" d="M130 57q7 4 16.5 6v8q0 16.5-16.5 25-16.5-8.5-16.5-25v-8q9.5-2 16.5-6Z"/>
-              <path fill="#f7f6f2" d="M127.5 76.5a5.5 5.5 0 1 1 5 0L135 85h-10Z"/>
-            </g>
-          </svg>
+          <img class="postmark" src="assets/securityhound-light.svg" alt="" width="88" height="70">
         </footer>
       </article>
-      <p class="closer">See what passed, what failed and what we could not inspect.</p>
+      <p class="closer">Ship at AI speed. Know what passed, what failed and what went unchecked.</p>
     </section>
   </main>
   <footer class="wrap site-footer">
@@ -670,7 +679,6 @@
       coverage.classList.toggle('light', theme === 'light');
       coverage.querySelector('img').src = theme === 'dark' ? 'assets/securityhound-light.svg' : 'assets/securityhound.svg';
     }
-    selectTheme(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     themes.forEach(button => button.addEventListener('click', () => selectTheme(button.dataset.theme)));
 
     const apps = document.querySelectorAll('.apps button');
