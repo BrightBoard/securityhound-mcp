@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Security Hound local verification, coverage reports and watch alerts.">
   <meta name="theme-color" content="#0b0d11">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-QIo5RkA7qhSWRbeH/AlBsbo4J7yolWsR3wmVDpq7UQ4='; script-src 'sha256-wa3rp/PPdrUk70OQDE6UT7gu480MlZ9w1o0G4+EWIps='; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-17cgrxCEOoA4ZA7ySoGAQKvHG/WYNux+k2YlkDS0j/0='; script-src 'sha256-QpEMZqXLckxOPVqtIrC0vcwY2r5xRiJLVt3iqGPuU9Q='; base-uri 'none'; form-action 'none'">
   <title>Security Hound | Local-first verification</title>
   <link rel="icon" href="assets/securityhound-light.svg">
   <style>
@@ -155,13 +155,18 @@
     .impression { position: absolute; inset: 7px 7px 0; height: calc(clamp(160px, 13vw, 188px) * .8 + 2.5rem - 7px); mask-image: linear-gradient(#000 72%,transparent); z-index: -1; overflow: hidden; pointer-events: none; }
 
     .run .line { flex-wrap: wrap; }
-    .run { padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
+    .run { container-type: inline-size; padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
     .run h3 { font: 600 1.0625rem/1.3 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; letter-spacing: -.015em; }
-    .run p, .run .line + .line { font-size: .9375rem; }
-    .scope { margin-top: .25rem; color: var(--muted); font-size: .875rem; }
+    .run p { font-size: .9375rem; }
     .metric { font-size: 1.875rem; line-height: 1.15; letter-spacing: -.055em; flex: none; }
     .result { margin-top: .75rem; }
-    .result + .result { margin-top: .375rem; }
+    @container (width < 26rem) {
+      .result .separator { display: none; }
+      .result .fleet-status { display: block; margin-top: .25rem; }
+    }
+    @container (width < 16rem) {
+      .fleet-status { font-size: .875rem; }
+    }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -207,8 +212,12 @@
     .margin h2 { margin: 1rem 0 .75rem; }
     .margin p { color: var(--muted); font-size: .9375rem; }
     .margin .button { margin-top: 1.5rem; border-color: currentColor; }
-    .byline { margin-top: 1.5rem; font-weight: 550; }
-    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 2rem; align-items: start; }
+    .preview { width: min(100%, 420px); }
+    .preview > .line { flex-wrap: wrap; margin-bottom: 1rem; }
+    .byline { font-weight: 550; }
+    .themes { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; }
+    .themes button { border-color: transparent; }
+    .themes [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
     .widget {
       background: var(--surface);
       color: var(--ink);
@@ -273,26 +282,22 @@
       button, a, summary { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; }
     }
     @media (max-width: 1190px) {
-      .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); max-width: 26rem; }
+      .apps button { flex: 1 1 auto; }
       .kit-hero { grid-template-columns: 1.1fr 1fr; gap: 2rem; }
       .spread { grid-template-columns: 1fr; gap: 1.75rem; max-width: 752px; }
       .margin { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
-      .margin h2, .margin .button, .byline { margin: 0; }
+      .margin h2, .margin .button { margin: 0; }
       .margin p { flex-basis: 100%; order: 2; }
-      .margin .button, .byline { margin-left: auto; }
+      .margin .button { margin-left: auto; }
     }
     @media (max-width: 980px) {
       .kit-hero { grid-template-columns: 1fr; max-width: 610px; }
       h1 { font-size: clamp(2.125rem, 10.6vw, 4.5rem); }
-      .apps { max-width: none; }
+      .preview { justify-self: center; }
       .plate h2 { font-size: 2rem; }
     }
     @media (max-width: 830px) {
-      .pair { grid-template-columns: minmax(0, 360px); justify-content: center; gap: 1.5rem; }
       .scope-table { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr)); }
-    }
-    @media (max-width: 830px) and (prefers-color-scheme: light) {
-      .widget.light { order: -1; }
     }
     @media (max-width: 660px) {
       .mast-inner { min-height: 72px; }
@@ -302,11 +307,11 @@
       nav a { font-size: .8125rem; }
       .kit-hero, .spread { padding-block: 2.5rem; }
       h1 { margin-block: 1rem; }
-      .apps { margin-top: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8em, 45%)), 1fr)); }
-      .apps button { padding: .5rem; }
+      .apps { margin-top: 1.5rem; gap: .5rem; }
+      .apps button { padding: .5rem .375rem; gap: .375rem; }
       .eyebrow { letter-spacing: .015em; text-wrap: balance; gap: .5rem; }
       .eyebrow::before { width: 1.25rem; }
-      .plate h2 { font-size: 1.5rem; max-width: 9ch; }
+      .plate h2 { font-size: 1.5rem; }
       .metric { font-size: 1.5rem; }
       .run .line { flex-wrap: wrap; gap: .5rem; }
       .sheet { padding: 1.25rem; }
@@ -329,19 +334,20 @@
       nav { width: 100%; justify-content: space-between; }
       nav a { font-size: .9375rem; }
       .widget { padding: 1rem; }
-      .plate { padding-block: 1rem; }
+      .plate { padding-block: .75rem; }
+      .seal { width: 40%; }
+      .impression { height: 8rem; }
+      .impression .engraving { left: 76%; width: 64%; }
       .plate time { letter-spacing: 0; }
-      .byline { margin-left: 0; }
+      #chat { width: min(100% - 1.875rem, 420px); }
+      .themes button { padding-inline: .75rem; }
     }
     @media (max-width: 370px) {
-      .plate { flex-wrap: wrap; justify-content: center; }
-      .plate h2 { max-width: none; text-align: center; }
-      .plate time { text-align: center; }
-      .impression { height: 235px; }
-      .impression .engraving { width: 105%; left: 50%; top: 63%; }
       .eyebrow::before { display: none; }
       .digest { letter-spacing: -.045em; }
-      .apps button { gap: .375rem; }
+      .apps { gap: .25rem; }
+      .apps button { padding-inline: .25rem; gap: .25rem; }
+      .apps svg { flex-basis: 18px; width: 18px; height: 18px; }
       .sheet { padding: 1rem; }
     }
     @page { size: auto; margin: 14mm; }
@@ -389,13 +395,12 @@
         <div class="stack">
           <p class="eyebrow">SECURITY HOUND · LOCAL-FIRST VERIFICATION</p>
           <h1 id="hero-title">Find security holes without uploading <em>your code</em></h1>
-          <p class="subline">Checks code, live HTTPS, dependencies and agent tools in milliseconds, then lists what it can't see.</p>
-          <!-- Claude and OpenAI from the Hound kit. Codex and Cursor from Lobe Icons. -->
+          <p class="subline">Checks code, live HTTPS, dependencies and agent tools locally, then lists what it can't see.</p>
+          <!-- Claude and OpenAI from the Hound kit. Codex from Lobe Icons. -->
           <div class="apps" role="group" aria-label="Preview in your AI app">
             <button aria-controls="chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
             <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
             <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
-            <button aria-controls="chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/></svg>Cursor</button>
           </div>
         </div>
         <article class="proof" data-focal="security-hound-proof" aria-labelledby="proof-title">
@@ -420,26 +425,22 @@
           </div>
           <header class="plate">
             <div>
-              <h2 id="proof-title">Live Coverage Proof</h2>
+              <h2 id="proof-title">Scan receipt</h2>
               <time datetime="2026-12-31">31 DEC 2026</time>
             </div>
             <div class="seal"><img src="assets/securityhound-light.svg" width="180" height="144" fetchpriority="high" alt="Engraved hound carrying a shield with a keyhole"></div>
           </header>
           <div class="run">
             <div class="line"><h3>OWASP Juice Shop</h3><span class="metric">21 ms</span></div>
-            <p class="scope"><span class="mono">routes/</span> · 63 files</p>
-            <p class="result"><span class="mono">17</span> vulnerable files caught · <span class="mono">0</span> parse errors</p>
+            <p class="result"><span class="mono">63</span> files · <span class="mono">17</span> flaws · <span class="mono">0</span> errors</p>
           </div>
           <div class="run">
-            <div class="line"><h3>Full fleet sweep</h3><span class="metric">9.12 s</span></div>
-            <p class="scope">48 repos · 4,287 files · 586 packages · 14 live hosts</p>
-            <p class="result"><span class="mono">0</span> OSV CVEs</p>
-            <p class="line result"><span>68 MCP servers &amp; 211 skills</span> <span class="badge">CLEAN</span></p>
-            <p class="result"><span class="mono">0</span> source lines uploaded</p>
+            <div class="line"><h3>Fleet sweep</h3><span class="metric">9.12 s</span></div>
+            <p class="result">48 repos · 0 CVEs <span class="separator">·</span> <span class="fleet-status">68 MCPs <span class="badge">CLEAN</span> · 0 code uploaded</span></p>
           </div>
           <details>
-            <summary>Honest Blind Spots</summary>
-            <p>11 of 14 live hosts passed all checks. The sweep did not inspect cloud permissions, database state or workflows behind sign-in.</p>
+            <summary>Blind spots</summary>
+            <p>11 of 14 live hosts passed. The sweep excluded cloud permissions, database state and signed-in workflows.</p>
           </details>
         </article>
       </div>
@@ -448,19 +449,25 @@
       <header class="margin">
         <span class="index" aria-hidden="true">02</span>
         <h2 id="chat-title">In chat</h2>
-        <p>Illustrative preview</p>
-        <div class="byline" aria-live="polite">Claude</div>
+        <p>Sample scan</p>
       </header>
-      <div class="pair">
-        <article class="widget dark" aria-label="Dark preview">
+      <div class="preview">
+        <div class="line">
+          <div class="byline" aria-live="polite">Claude</div>
+          <div class="themes" role="group" aria-label="Chat theme">
+            <button aria-controls="coverage" aria-pressed="true" data-theme="dark">Dark</button>
+            <button aria-controls="coverage" aria-pressed="false" data-theme="light">Light</button>
+          </div>
+        </div>
+        <article id="coverage" class="widget dark" aria-labelledby="coverage-title">
           <div class="line">
-            <h3>Security Coverage</h3>
+            <h3 id="coverage-title">Security Coverage</h3>
             <img src="assets/securityhound-light.svg" alt="" width="44" height="35">
           </div>
-          <p class="verdict">One fix needed: production is missing a CSP header.</p>
-          <p class="note">A clean result covers only what we checked. Blind spots are listed below.</p>
+          <p class="verdict">Your live site lacks a CSP header.</p>
+          <p class="note">A clean result covers only what we checked.</p>
           <details>
-            <summary>Checked Surfaces</summary>
+            <summary>What we checked</summary>
             <dl>
               <div class="line"><dt>Code</dt> <dd class="mono">21 ms</dd></div>
               <div class="line"><dt>Dependencies</dt> <dd class="badge">0 CVEs</dd></div>
@@ -469,8 +476,8 @@
             </dl>
           </details>
           <details>
-            <summary>Honest Blind Spots</summary>
-            <p>The live check only saw public pages. It could not inspect signed-in sessions or database permissions.</p>
+            <summary>Blind spots</summary>
+            <p>Public pages only. Signed-in sessions and database permissions were out of scope.</p>
           </details>
           <a class="button solid" href="#report">Export Executive PDF</a>
         </article>
@@ -492,13 +499,13 @@
         <header class="document-head">
           <div>
             <p class="caption">Sample report</p>
-            <p class="digest mono">ATTESTATION DIGEST · sha256:<wbr>9f4a81c2e7b03d14</p>
+            <p class="digest mono">SHA-256 · <wbr>9f4a81c2e7b03d14</p>
           </div>
           <img src="assets/securityhound.svg" width="80" height="64" alt="Security Hound">
         </header>
         <h2 id="report-title">Security Coverage Report</h2>
-        <p>This report maps findings to OWASP Top 10 and SOC 2 CC7.1 without a formal CPA audit.</p>
-        <h3>Verified fleet scope · 31 Dec 2026</h3>
+        <p>Mapped to OWASP Top 10 and SOC 2 CC7.1. No CPA audit.</p>
+        <h3>Fleet scope · 31 Dec 2026</h3>
         <dl class="scope-table">
           <div><dt>Files</dt><dd>4,287</dd></div>
           <div><dt>Packages</dt><dd>586</dd></div>
@@ -506,28 +513,28 @@
           <div><dt>Local sweep</dt><dd>9.12 s</dd></div>
         </dl>
         <h3 id="matrix">Control Matrix</h3>
-        <p class="caption">Sample findings · acme-app.dev</p>
+        <p class="caption">acme-app.dev</p>
         <table aria-labelledby="matrix">
           <thead><tr><th scope="col">Control</th><th scope="col">Evidence</th><th scope="col">Verdict</th></tr></thead>
           <tbody>
             <tr>
               <td>A01 Access Control</td>
-              <td>Sample staging check<br>2-account isolation: verified</td>
+              <td>Two staging accounts kept apart</td>
               <td><span class="badge">Verified</span></td>
             </tr>
             <tr>
               <td>A03 Injection</td>
-              <td>No matches in checked routes</td>
+              <td>No matches in routes</td>
               <td><span class="badge">Clean</span></td>
             </tr>
             <tr>
               <td>A05 Security Misconfiguration</td>
-              <td>Production lacks a CSP header</td>
+              <td>No CSP header on live site</td>
               <td><span class="badge action">Action</span></td>
             </tr>
             <tr>
               <td>A06 Vulnerable Components</td>
-              <td><span class="mono">0 OSV CVEs</span> in checked packages</td>
+              <td><span class="mono">0 OSV CVEs</span></td>
               <td><span class="badge">Clean</span></td>
             </tr>
             <tr>
@@ -538,8 +545,8 @@
           </tbody>
         </table>
         <aside class="limits">
-          <h3>Honest Blind Spots</h3>
-          <p>The staging check covered two accounts only. Production data, cloud permissions and workflows spanning multiple services were outside this review.</p>
+          <h3>Blind spots</h3>
+          <p>We didn’t check live data, cloud access or tasks that span services.</p>
         </aside>
       </article>
     </section>
@@ -548,14 +555,14 @@
       <header class="margin">
         <span class="index" aria-hidden="true">04</span>
         <h2 id="alert-title">Watch alert</h2>
-        <p>Illustrative preview</p>
+        <p>Sample email</p>
       </header>
       <article class="sheet letter">
         <header class="envelope">
           <p><span>From:</span> alerts@<wbr>security<wbr>hound.dev</p>
-          <h3><span>Subject:</span> Your live site is missing a CSP header</h3>
+          <h3><span>Subject:</span> Missing CSP header</h3>
         </header>
-        <p>Our latest check found no CSP header on your production site. Add one to limit which scripts can run, then check again.</p>
+        <p>Add this header to limit which scripts can run. Then recheck.</p>
         <div class="line snippet">
           <code id="header"><span>Content-Security-Policy:</span> default-src 'self'; frame-ancestors 'none'</code>
           <button id="copy" aria-live="polite">Copy</button>
@@ -584,12 +591,16 @@
     </section>
   </main>
   <script>
-    const dark = document.querySelector('.widget');
-    const light = dark.cloneNode(true);
-    light.classList.replace('dark', 'light');
-    light.setAttribute('aria-label', 'Light preview');
-    light.querySelector('img').src = 'assets/securityhound.svg';
-    dark.after(light);
+    const coverage = document.querySelector('#coverage');
+    const themes = document.querySelectorAll('.themes button');
+    function selectTheme(theme) {
+      themes.forEach(button => button.setAttribute('aria-pressed', button.dataset.theme === theme));
+      coverage.classList.toggle('dark', theme === 'dark');
+      coverage.classList.toggle('light', theme === 'light');
+      coverage.querySelector('img').src = theme === 'dark' ? 'assets/securityhound-light.svg' : 'assets/securityhound.svg';
+    }
+    selectTheme(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    themes.forEach(button => button.addEventListener('click', () => selectTheme(button.dataset.theme)));
 
     const apps = document.querySelectorAll('.apps button');
     const byline = document.querySelector('.byline');
