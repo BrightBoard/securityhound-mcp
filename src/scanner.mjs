@@ -9,7 +9,7 @@ const SKIP_DIRS = new Set([
 ]);
 
 const CODE_EXTS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.swift', '.sh', '.toml', '.plist', '.html', '.yml', '.yaml',
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.sql', '.swift', '.sh', '.toml', '.plist', '.html', '.yml', '.yaml',
 ]);
 
 const SYSTEM_PROMPT_VHF =

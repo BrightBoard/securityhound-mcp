@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, verifyResult = null }) {
   const checked = [];
   const blindSpots = [];
@@ -14,9 +16,12 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
   }
 
   if (depAudit) {
-    checked.push(`Dependencies: ${depAudit.production_packages_checked} production packages checked via OSV (${depAudit.vulnerable_packages} advisories), ${depAudit.third_party_scripts_without_sri} external scripts missing SRI`);
-    high += depAudit.vulnerable_packages || 0;
-    medium += depAudit.third_party_scripts_without_sri || 0;
+    const sc = depAudit.supply_chain_findings || [];
+    const scHigh = sc.filter(x => x.severity === 'HIGH').length;
+    const scMed = sc.filter(x => x.severity === 'MEDIUM').length;
+    checked.push(`Dependencies: ${depAudit.production_packages_checked} packages across [${(depAudit.lockfiles_checked || []).join(', ') || 'none'}] via OSV (${depAudit.vulnerable_packages} advisories), ${depAudit.third_party_scripts_without_sri} scripts missing SRI, ${sc.length} supply-chain/slopsquat flags`);
+    high += (depAudit.vulnerable_packages || 0) + scHigh;
+    medium += (depAudit.third_party_scripts_without_sri || 0) + scMed;
     blindSpots.push(...(depAudit.blind_spots || []));
   } else {
     blindSpots.push('Third-party dependency CVE and script SRI check not run yet.');
@@ -47,13 +52,22 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
 
   blindSpots.push('Human social engineering (phishing, invoice fraud, OAuth consent phishing) is outside automated code scanning — use a callback check and pre-agreed team codeword for payment or credential changes.');
 
+  const generatedAt = new Date().toISOString();
   const verdict = high > 0 ? 'ACTION_REQUIRED_HIGH' : (medium > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN_FOR_CHECKED_SURFACES');
   const uniqueBlindSpots = [...new Set(blindSpots)];
 
+  // Deterministic content digest over checked scope + verdict (zero source code included)
+  const attestationSha256 = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ generatedAt, verdict, counts: { HIGH: high, MEDIUM: medium, LOW: low }, checked, blindSpots: uniqueBlindSpots }))
+    .digest('hex')
+    .slice(0, 16);
+
   const markdown = [
     `# Security Hound Coverage Receipt`,
-    `- **Generated:** ${new Date().toISOString()}`,
+    `- **Generated:** ${generatedAt}`,
     `- **Verdict:** \`${verdict}\` (High: ${high}, Medium: ${medium}, Low: ${low})`,
+    `- **Attestation Digest:** \`sha256:${attestationSha256}\``,
     '',
     '## Verified Coverage (What Was Actually Checked)',
     ...checked.map(c => `- ${c}`),
@@ -64,12 +78,23 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     '*Automated coverage summary only — not a formal penetration test or legal compliance certification.*',
   ].join('\n');
 
+  // Compact 8-line shareable GitHub PR / customer trust block
+  const prCommentMarkdown = [
+    `### Security Hound Receipt — \`${verdict}\``,
+    `**Findings:** ${high} High · ${medium} Medium · ${low} Low | **Digest:** \`sha256:${attestationSha256}\` | **Local-only:** 0 source lines uploaded`,
+    `**Checked:** ${checked.join(' · ')}`,
+    `**Honest Blind Spots:** ${uniqueBlindSpots.slice(0, 2).join(' · ')}`,
+    `*Automated local check via Security Hound (not a formal penetration test).*`,
+  ].join('\n');
+
   return {
-    generated_at: new Date().toISOString(),
+    generated_at: generatedAt,
     verdict,
+    attestation_sha256: attestationSha256,
     counts: { HIGH: high, MEDIUM: medium, LOW: low },
     checked,
     blind_spots: uniqueBlindSpots,
     markdown,
+    pr_comment_markdown: prCommentMarkdown,
   };
 }

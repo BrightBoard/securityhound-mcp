@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 const JS_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
+const ROUTE_EXTS = new Set([...JS_EXTS, '.py', '.go']);
 
 function lineOf(txt, pos) {
   let n = 1;
@@ -10,7 +11,7 @@ function lineOf(txt, pos) {
   return n;
 }
 
-const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user)\b/i;
+const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user|Depends\s*\(\s*get_current_user|login_required|permission_required|IsAuthenticated|jwt_required|RequireAuth|AuthMiddleware)\b/i;
 
 const SENSITIVE_OP_RE = /\b(delete|destroy|remove|drop|refund|payout|transfer|withdraw|charge|billing|subscription|invoice|role|isAdmin|password|apiKey|secret|token|export|updateMany|deleteMany)\b/i;
 
@@ -92,11 +93,11 @@ export function scanCrossFile(texts) {
   let repoAuthRouteCount = 0;
 
   for (const [rel, { ext, txt }] of texts.entries()) {
-    if (!JS_EXTS.has(ext)) continue;
+    if (!ROUTE_EXTS.has(ext)) continue;
     const lines = txt.split('\n');
 
-    // A. Cross-file tainted calls into exported helper sinks
-    if (sinks.size > 0) {
+    // A. Cross-file tainted calls into exported helper sinks (JS/TS)
+    if (JS_EXTS.has(ext) && sinks.size > 0) {
       // Collect imported symbol names from local relative modules
       const imported = new Set();
       for (const im of txt.matchAll(/import\s+\{([^}]+)\}\s+from\s+['"]\.[^'"]+['"]/g)) {
@@ -156,15 +157,17 @@ export function scanCrossFile(texts) {
       }
     }
 
-    // B. Route inventory for sibling missing-auth detection (Next.js App Router / Express / Hono route files)
-    const isNextRoute = /(^|\/)route\.[tj]sx?$/i.test(rel) && /export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b/.test(txt);
-    const hasMutatingRoute = /\b(?:app|router)\.(?:post|put|patch|delete)\s*\(/i.test(txt)
-      || /export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b/.test(txt);
-    if (isNextRoute || hasMutatingRoute) {
+    // B. Route inventory for sibling missing-auth detection (JS/TS Next.js/Express/Hono + Python FastAPI/Flask/Django + Go Gin/Echo/Fiber/net/http)
+    const isNextRoute = JS_EXTS.has(ext) && /(^|\/)route\.[tj]sx?$/i.test(rel) && /export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b/.test(txt);
+    const hasJsMutating = JS_EXTS.has(ext) && (/\b(?:app|router)\.(?:post|put|patch|delete)\s*\(/i.test(txt)
+      || /export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b/.test(txt));
+    const hasPyMutating = ext === '.py' && /@(?:app|router|bp|blueprint)\.(?:post|put|patch|delete)\s*\(|@api_view\s*\(\s*\[[^\]]*['"](?:POST|PUT|PATCH|DELETE)['"]/.test(txt);
+    const hasGoMutating = ext === '.go' && /\.\s*(?:POST|PUT|PATCH|DELETE)\s*\(\s*["']\//.test(txt);
+    if (isNextRoute || hasJsMutating || hasPyMutating || hasGoMutating) {
       const hasAuth = AUTH_SIGNAL_RE.test(txt);
       if (hasAuth) repoAuthRouteCount++;
       const isPublicAllow = /(^|\/)(?:health|healthz|ping|status|login|signin|signup|register|oauth|callback|public|waitlist|webhook)/i.test(rel);
-      routeFiles.push({ rel, txt, lines, hasAuth, isPublicAllow });
+      routeFiles.push({ rel, ext, txt, lines, hasAuth, isPublicAllow });
     }
 
     // C. Check-then-act payment / balance / coupon race condition outside DB transaction
@@ -198,7 +201,7 @@ export function scanCrossFile(texts) {
       if (rf.hasAuth || rf.isPublicAllow) continue;
       if (!SENSITIVE_OP_RE.test(rf.txt)) continue;
       // Find first mutating route declaration line
-      const mRoute = /(?:export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b|\b(?:app|router)\.(?:post|put|patch|delete)\s*\()/i.exec(rf.txt);
+      const mRoute = /(?:export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b|\b(?:app|router)\.(?:post|put|patch|delete)\s*\(|@(?:app|router|bp|blueprint)\.(?:post|put|patch|delete)\s*\(|@api_view\s*\(|\.\s*(?:POST|PUT|PATCH|DELETE)\s*\(\s*["']\/)/i.exec(rf.txt);
       if (!mRoute) continue;
       const line = lineOf(rf.txt, mRoute.index);
       findings.push({

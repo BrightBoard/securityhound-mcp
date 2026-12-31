@@ -19,6 +19,33 @@ function parsePackageLock(filePath) {
   return [...pkgs.values()];
 }
 
+function parsePnpmLock(filePath) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  const inPackages = txt.split(/^packages:\s*$/m)[1] || txt;
+  for (const ln of inPackages.split('\n')) {
+    if (/^[a-zA-Z]/.test(ln)) break;
+    // Matches `  lodash@4.17.21:`, `  '@scope/pkg@1.2.3':`, or `  /lodash@4.17.21:`
+    const m = /^\s{2,4}['"]?\/?(@?[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)@([0-9]+\.[0-9]+\.[0-9A-Za-z._+-]+?)(?:\(|['"]?:)/.exec(ln);
+    if (m) pkgs.set(`${m[1]}@${m[2]}`, { ecosystem: 'npm', name: m[1], version: m[2] });
+  }
+  return [...pkgs.values()];
+}
+
+function parseYarnLock(filePath) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  const blocks = txt.split(/\n\n+/);
+  for (const b of blocks) {
+    const first = b.split('\n')[0] || '';
+    if (!first || first.startsWith('#') || first.startsWith('__metadata')) continue;
+    const nm = /^['"]?(@?[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)@(?:npm:)?/.exec(first.trim());
+    const vm = /^\s+version(?:\s+|:\s*)['"]?([0-9]+\.[0-9]+\.[0-9A-Za-z._+-]+)['"]?/m.exec(b);
+    if (nm && vm) pkgs.set(`${nm[1]}@${vm[1]}`, { ecosystem: 'npm', name: nm[1], version: vm[1] });
+  }
+  return [...pkgs.values()];
+}
+
 function parseRequirementsTxt(filePath) {
   const pkgs = [];
   for (const ln of fs.readFileSync(filePath, 'utf8').split('\n')) {
@@ -29,9 +56,121 @@ function parseRequirementsTxt(filePath) {
   return pkgs;
 }
 
+function parseTomlPackageBlocks(filePath, ecosystem) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  for (const block of txt.split(/\[\[package\]\]/g).slice(1)) {
+    const nm = /^\s*name\s*=\s*["']([^"']+)["']/m.exec(block);
+    const vm = /^\s*version\s*=\s*["']([^"']+)["']/m.exec(block);
+    if (nm && vm) pkgs.set(`${nm[1]}@${vm[1]}`, { ecosystem, name: nm[1], version: vm[1] });
+  }
+  return [...pkgs.values()];
+}
+
+function parseGoSum(filePath) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  for (const ln of txt.split('\n')) {
+    const m = /^(\S+)\s+v([0-9]+\.[0-9]+\.[0-9A-Za-z._+-]+?)(?:\/go\.mod)?\s+h1:/.exec(ln.trim());
+    if (m) pkgs.set(`${m[1]}@${m[2]}`, { ecosystem: 'Go', name: m[1], version: m[2] });
+  }
+  return [...pkgs.values()];
+}
+
+const POPULAR_PACKAGES = {
+  npm: ['react', 'next', 'express', 'lodash', 'axios', 'hono', 'zod', 'stripe', 'openai', 'typescript', 'webpack', 'eslint', 'prettier', 'dotenv', 'jsonwebtoken', 'bcryptjs', 'prisma', 'drizzle-orm', 'chalk', 'commander'],
+  PyPI: ['requests', 'numpy', 'pandas', 'pillow', 'fastapi', 'flask', 'django', 'torch', 'transformers', 'pydantic', 'uvicorn', 'httpx', 'aiohttp', 'pyyaml', 'cryptography', 'boto3', 'openai', 'anthropic', 'pytest', 'scipy'],
+};
+
+const KNOWN_SLOPSQUAT_PATTERNS = new Set([
+  'reqeusts', 'python-dateutils', 'urllib4', 'beautifulsoup5', 'colorama-py', 'python-dotenvs',
+  'openai-helper', 'huggingface-cli', 'lodash-utils', 'express-auth-jwt', 'nextjs-auth', 'crypto-js2',
+]);
+
+function editDistance1(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  // Adjacent transposition (Damerau-Levenshtein = 1, e.g. lodahs <-> lodash, axois <-> axios)
+  if (a.length === b.length) {
+    const diffs = [];
+    for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) diffs.push(k);
+    if (diffs.length === 2 && diffs[1] === diffs[0] + 1 && a[diffs[0]] === b[diffs[1]] && a[diffs[1]] === b[diffs[0]]) {
+      return true;
+    }
+  }
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    edits++;
+    if (edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) === 1;
+}
+
+function checkManifestSupplyChain(root) {
+  const findings = [];
+
+  const checkPkgName = (file, eco, name) => {
+    const low = name.toLowerCase();
+    if (KNOWN_SLOPSQUAT_PATTERNS.has(low)) {
+      findings.push({
+        file, line: 1, rule: 'sh-slopsquat-suspicious-pkg', severity: 'HIGH', cwe: 'CWE-829',
+        claim: `Package "${name}" (${eco}) matches a known AI-hallucinated / slopsquatting name pattern`,
+        evidence: name,
+        suggested_fix: `Verify "${name}" on the official ${eco} registry before installing; replace with the legitimate package.`,
+      });
+      return;
+    }
+    for (const pop of POPULAR_PACKAGES[eco] || []) {
+      if (low.length >= 5 && editDistance1(low, pop)) {
+        findings.push({
+          file, line: 1, rule: 'sh-typosquat-suspicious-pkg', severity: 'HIGH', cwe: 'CWE-829',
+          claim: `Package "${name}" (${eco}) is 1 character away from popular package "${pop}" (typosquatting / slopsquatting risk)`,
+          evidence: `${name} (similar to ${pop})`,
+          suggested_fix: `Confirm you did not mean "${pop}" and inspect the publisher of "${name}" before installing.`,
+        });
+        break;
+      }
+    }
+  };
+
+  const pkgJsonPath = path.join(root, 'package.json');
+  if (fs.existsSync(pkgJsonPath)) {
+    try {
+      const pj = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+      for (const sec of ['dependencies', 'devDependencies']) {
+        for (const [name, ver] of Object.entries(pj[sec] || {})) {
+          checkPkgName('package.json', 'npm', name);
+          if (typeof ver === 'string' && /^(\*|latest|x)$/i.test(ver.trim())) {
+            findings.push({
+              file: 'package.json', line: 1, rule: 'sh-unpinned-wildcard-dep', severity: 'MEDIUM', cwe: 'CWE-829',
+              claim: `Dependency "${name}" uses unpinned wildcard/latest version "${ver}"`,
+              evidence: `"${name}": "${ver}"`,
+              suggested_fix: `Pin "${name}" to an explicit semver range and commit a lockfile.`,
+            });
+          }
+        }
+      }
+    } catch {}
+  }
+
+  const reqPath = path.join(root, 'requirements.txt');
+  if (fs.existsSync(reqPath)) {
+    for (const ln of fs.readFileSync(reqPath, 'utf8').split('\n')) {
+      const clean = ln.split('#')[0].trim();
+      const m = /^([A-Za-z0-9_.-]+)/.exec(clean);
+      if (m) checkPkgName('requirements.txt', 'PyPI', m[1]);
+    }
+  }
+
+  return findings;
+}
+
 function findExternalScriptsWithoutSri(root) {
   const findings = [];
-  const skip = new Set(['node_modules', '.git', 'dist', '.next', 'build', '.venv']);
+  const skip = new Set(['node_modules', '.git', 'dist', '.next', 'build', 'out', '.venv']);
   function walk(dir) {
     let entries;
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -67,7 +206,6 @@ function findExternalScriptsWithoutSri(root) {
 async function queryOsvBatch(packages) {
   if (!packages.length) return [];
   const vulns = [];
-  // OSV.dev batch API accepts up to 1000 queries per request
   for (let i = 0; i < packages.length; i += 500) {
     const chunk = packages.slice(i, i + 500);
     const body = {
@@ -105,18 +243,29 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
     throw new Error(`Repository path does not exist: ${root}`);
   }
   const lockfiles = [];
-  const packages = [];
+  const pkgMap = new Map();
+  const addPkgs = list => {
+    for (const p of list) pkgMap.set(`${p.ecosystem}:${p.name}@${p.version}`, p);
+  };
 
-  const pkgLock = path.join(root, 'package-lock.json');
-  if (fs.existsSync(pkgLock)) {
-    lockfiles.push('package-lock.json');
-    packages.push(...parsePackageLock(pkgLock));
+  const parsers = [
+    ['package-lock.json', parsePackageLock],
+    ['pnpm-lock.yaml', parsePnpmLock],
+    ['yarn.lock', parseYarnLock],
+    ['requirements.txt', parseRequirementsTxt],
+    ['uv.lock', fp => parseTomlPackageBlocks(fp, 'PyPI')],
+    ['poetry.lock', fp => parseTomlPackageBlocks(fp, 'PyPI')],
+    ['go.sum', parseGoSum],
+    ['Cargo.lock', fp => parseTomlPackageBlocks(fp, 'crates.io')],
+  ];
+  for (const [fname, parser] of parsers) {
+    const fp = path.join(root, fname);
+    if (fs.existsSync(fp)) {
+      lockfiles.push(fname);
+      try { addPkgs(parser(fp)); } catch {}
+    }
   }
-  const reqTxt = path.join(root, 'requirements.txt');
-  if (fs.existsSync(reqTxt)) {
-    lockfiles.push('requirements.txt');
-    packages.push(...parseRequirementsTxt(reqTxt));
-  }
+  const packages = [...pkgMap.values()];
 
   let osvStatus = checkOsv ? 'checked' : 'skipped';
   let advisories = [];
@@ -129,6 +278,7 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
   }
 
   const sriFindings = findExternalScriptsWithoutSri(root);
+  const supplyChainFindings = checkManifestSupplyChain(root);
 
   return {
     repo: path.basename(root),
@@ -139,8 +289,9 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
     advisories,
     third_party_scripts_without_sri: sriFindings.length,
     sri_findings: sriFindings,
+    supply_chain_findings: supplyChainFindings,
     blind_spots: [
-      ...(lockfiles.length === 0 ? ['No package-lock.json or requirements.txt found at repo root (pnpm-lock.yaml/yarn.lock/poetry.lock not parsed in v0.1).'] : []),
+      ...(lockfiles.length === 0 ? ['No supported lockfile found at repo root (checked package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, uv.lock, poetry.lock, go.sum, Cargo.lock).'] : []),
       'OSV checks pinned versions in lockfiles; transitive runtime scripts loaded dynamically via tag managers require browser inspection.',
     ],
   };

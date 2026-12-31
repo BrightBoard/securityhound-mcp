@@ -327,3 +327,70 @@ test('v0.3.0 catches cross-file SQLi/IDOR, missing auth middleware on sibling ro
   assert.ok(rules.has('sh-toctou-payment-race'), 'expected sh-toctou-payment-race');
   assert.equal(data.coverage_receipt.cross_file_stats.exported_sinks_indexed, 2);
 });
+
+test('v0.4.0 parses pnpm/yarn/uv/poetry/go.sum/Cargo lockfiles, catches slopsquatting & Python/Go missing auth, and emits PR receipt', async t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sechound-v040-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(tmp, 'api'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'cmd'), { recursive: true });
+
+  // Multi-ecosystem lockfiles + slopsquatted / wildcard package.json
+  fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ dependencies: { lodahs: '1.0.0', express: '*' } }));
+  fs.writeFileSync(path.join(tmp, 'requirements.txt'), 'reqeusts==2.31.0\n');
+  fs.writeFileSync(path.join(tmp, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\npackages:\n  hono@4.13.24:\n    resolution: {integrity: sha512-x}\n");
+  fs.writeFileSync(path.join(tmp, 'yarn.lock'), 'zod@^3.22.0:\n  version "3.23.8"\n');
+  fs.writeFileSync(path.join(tmp, 'uv.lock'), '[[package]]\nname = "fastapi"\nversion = "0.115.0"\n');
+  fs.writeFileSync(path.join(tmp, 'go.sum'), 'github.com/gin-gonic/gin v1.10.0 h1:abc=\n');
+  fs.writeFileSync(path.join(tmp, 'Cargo.lock'), '[[package]]\nname = "serde"\nversion = "1.0.210"\n');
+
+  // Python FastAPI protected sibling + unprotected sensitive refund route
+  fs.writeFileSync(
+    path.join(tmp, 'api/users.py'),
+    '@router.post("/users/me")\nasync def update_me(user=Depends(get_current_user)):\n    return {"ok": True}\n'
+  );
+  fs.writeFileSync(
+    path.join(tmp, 'api/billing.py'),
+    '@router.post("/billing/refund")\nasync def refund_invoice(invoice_id: str):\n    return await db.delete(invoice_id)\n'
+  );
+  // Go Gin unprotected admin delete route
+  fs.writeFileSync(
+    path.join(tmp, 'cmd/admin.go'),
+    'package main\nfunc mount(r *gin.Engine) {\n  r.DELETE("/admin/users", deleteUserHandler)\n}\n'
+  );
+
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const depRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 30, method: 'tools/call',
+    params: { name: 'securityhound_audit_deps', arguments: { repo_path: tmp, check_osv: false } },
+  });
+  const dep = depRes.result.structuredContent;
+  assert.ok(dep.lockfiles_checked.includes('pnpm-lock.yaml'));
+  assert.ok(dep.lockfiles_checked.includes('yarn.lock'));
+  assert.ok(dep.lockfiles_checked.includes('uv.lock'));
+  assert.ok(dep.lockfiles_checked.includes('go.sum'));
+  assert.ok(dep.lockfiles_checked.includes('Cargo.lock'));
+  assert.ok(dep.production_packages_checked >= 6, `expected >=6 packages, got ${dep.production_packages_checked}`);
+  const scRules = new Set(dep.supply_chain_findings.map(f => f.rule));
+  assert.ok(scRules.has('sh-typosquat-suspicious-pkg'), 'expected typosquat catch on lodahs');
+  assert.ok(scRules.has('sh-slopsquat-suspicious-pkg'), 'expected slopsquat catch on reqeusts');
+  assert.ok(scRules.has('sh-unpinned-wildcard-dep'), 'expected wildcard dep catch');
+
+  const scanRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 31, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { repo_path: tmp } },
+  });
+  const unauthFiles = scanRes.result.structuredContent.findings
+    .filter(f => f.rule === 'sh-unprotected-sensitive-route')
+    .map(f => f.file);
+  assert.ok(unauthFiles.includes('api/billing.py'), 'expected Python FastAPI missing auth');
+  assert.ok(unauthFiles.includes('cmd/admin.go'), 'expected Go Gin missing auth');
+
+  const recRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 32, method: 'tools/call',
+    params: { name: 'securityhound_receipt', arguments: { repo_path: tmp, check_osv: false } },
+  });
+  const rec = recRes.result.structuredContent;
+  assert.match(rec.attestation_sha256, /^[0-9a-f]{16}$/);
+  assert.match(rec.pr_comment_markdown, /Security Hound Receipt/);
+  assert.match(rec.pr_comment_markdown, /0 source lines uploaded/);
+});
