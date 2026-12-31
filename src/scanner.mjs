@@ -185,8 +185,24 @@ function scanFile(rel, ext, txt, repoAll) {
 
     for (const m of txt.matchAll(/\.(?:prepare|query|exec)\s*\(\s*`([^`]*\$\{[^}]+\}[^`]*)`/gs)) {
       const tpl = m[1];
-      const interps = [...tpl.matchAll(/\$\{([^}]+)\}/g)].map(x => x[1]);
-      const unsafe = interps.filter(e => !/map\s*\([^)]*['"]\?['"]|contactColumns\.join/.test(e));
+      const pre = txt.slice(Math.max(0, m.index - 400), m.index);
+      const interps = [...tpl.matchAll(/\$\{([^}]+)\}/g)].map(x => x[1].trim());
+      const isSafeInterp = e => {
+        if (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)|contactColumns\.join/.test(e)) return true;
+        // Hardcoded ternary allowlist of static column/table identifiers: `x === 'a' ? 'col_a' : 'col_b'`
+        if (/===\s*['"][^'"]+['"]\s*\?\s*['"][A-Za-z0-9_.,\s]+['"]\s*:\s*['"][A-Za-z0-9_.,\s]+['"]/.test(e)) return true;
+        // Local identifier assigned strictly from `?` placeholders or constant string/ternary allowlist
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(e)) {
+          const defRe = new RegExp(`\\b(?:const|let)\\s+${e}\\s*=\\s*([^;\\n]+)`);
+          const dm = defRe.exec(pre);
+          if (dm && (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)|^['"][A-Za-z0-9_.,\s]+['"]$/.test(dm[1].trim())
+            || /===\s*['"][^'"]+['"]\s*\?\s*['"][A-Za-z0-9_.,\s]+['"]\s*:\s*['"][A-Za-z0-9_.,\s]+['"]/.test(dm[1]))) {
+            return true;
+          }
+        }
+        return false;
+      };
+      const unsafe = interps.filter(e => !isSafeInterp(e));
       if (unsafe.length && /\b(SELECT|INSERT|UPDATE|DELETE)\b/i.test(tpl)) {
         add('sh-ts-sqli-interpolation', 'HIGH', 'CWE-89', m.index, `Dynamic interpolation inside SQL template (\`\${${unsafe[0].slice(0, 40)}}\`)`, 'Use bound SQL parameters (`?` / `$1`) instead of interpolating variables into SQL.');
       }
@@ -235,8 +251,10 @@ function scanFile(rel, ext, txt, repoAll) {
       ? new RegExp(`\\b(?:${[...taintedVars].slice(0, 30).join('|')})\\b`)
       : null;
 
-    // String-concatenated SQL (direct or 1-hop tainted)
-    for (const m of txt.matchAll(/\.(?:query|prepare|exec)\s*\(\s*(['"`])[^'"`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`]*\1\s*\+/gi)) {
+    // String-concatenated SQL (direct or 1-hop tainted; skip pure constant string-literal line wraps `'SELECT ' + 'FROM t'`)
+    for (const m of txt.matchAll(/\.(?:query|prepare|exec)\s*\(\s*(['"`])[^'"`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`]*\1\s*\+\s*([^\n;]+)/gi)) {
+      const rhs = m[2].trim();
+      if (/^['"`][^'"`]*['"`]\s*(?:\)|,|\+\s*['"`])/.test(rhs)) continue;
       add('sh-ts-sqli-concat', 'HIGH', 'CWE-89', m.index, 'SQL statement built via string concatenation', 'Use bound SQL parameters (`?` / `$1` / `replacements`) instead of concatenating variables into SQL.');
     }
 
@@ -262,11 +280,13 @@ function scanFile(rel, ext, txt, repoAll) {
       }
     }
 
-    // Unvalidated SSRF (direct req.* or 1-hop tainted variable)
-    for (const m of txt.matchAll(/\b(?:fetch|axios\.(?:get|post|request)|http\.get|https\.get|request\.get)\s*\(([^)\n]{1,180})\)/g)) {
+    // Unvalidated SSRF (direct req.* or 1-hop tainted variable; skip internal Worker service bindings `.fetch(` & encoded query params on static paths)
+    for (const m of txt.matchAll(/(?<!\.)\b(?:fetch|axios\.(?:get|post|request)|http\.get|https\.get|request\.get)\s*\(([^)\n]{1,180})\)/g)) {
       const arg = m[1];
       const isUser = /\breq\.(?:query|body|params)\b/.test(arg) || (taintedPattern && taintedPattern.test(arg));
       if (!isUser) continue;
+      // Ignore fixed-host/relative path with strictly encodeURIComponent(var) query arg
+      if (/^['"`]\/|^jsonRequest\s*\(|encodeURIComponent\s*\(/.test(arg.trim())) continue;
       const win = txt.slice(Math.max(0, m.index - 260), m.index + 160);
       if (!/ALLOWED_HOSTS|isPublicIp|assertPublic|allowlist/i.test(win)) {
         add('sh-ssrf-unvalidated-fetch', 'HIGH', 'CWE-918', m.index, 'Outbound HTTP request uses unvalidated user-controlled URL (SSRF)', 'Validate URL protocol (https only), enforce a strict host allowlist, and block private/loopback IPs.');

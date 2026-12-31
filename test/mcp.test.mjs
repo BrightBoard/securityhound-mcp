@@ -204,3 +204,26 @@ test('v0.2 rules catch GitHub Actions mutable tags, SSRF, mass assignment, and M
   assert.ok(mcpRules.has('sh-mcp-tool-poisoning'), 'expected tool poisoning');
   assert.equal(mcpData.findings.some(f => f.file.includes('clean/SKILL.md')), false, 'clean negated skill must not trigger FP');
 });
+
+test('v0.2.1 suppresses Cloudflare Workers SQL placeholder/ternary/literal-concat and service-binding FPs', async t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sechound-cf-fp-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(tmp, 'worker.js'),
+    'export async function safeWorker(db, deps, request) {\n' +
+    '  const token = new URL(request.url).searchParams.get("token");\n' +
+    '  db.prepare("INSERT INTO cache (k, v) " + "VALUES (?, ?)").bind("a", "b").run();\n' +
+    '  const marks = [1, 2].map(() => "?").join(", ");\n' +
+    '  db.prepare(`SELECT * FROM contacts WHERE ver IN (${marks})`).all();\n' +
+    '  const col = request.method === "POST" ? "created_at" : "updated_at";\n' +
+    '  db.prepare(`SELECT ${col} FROM items WHERE id = ?`).bind(1).all();\n' +
+    '  return deps.web.fetch(jsonRequest(request, "/internal?id=" + encodeURIComponent(token)));\n' +
+    '}\n'
+  );
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const scan = await handleJsonRpc({
+    jsonrpc: '2.0', id: 22, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { repo_path: tmp } },
+  });
+  assert.equal(scan.result.structuredContent.summary.active_findings, 0, JSON.stringify(scan.result.structuredContent.findings));
+});
