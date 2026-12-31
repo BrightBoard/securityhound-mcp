@@ -77,6 +77,46 @@ function parseGoSum(filePath) {
   return [...pkgs.values()];
 }
 
+function parseComposerLock(filePath) {
+  const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const pkgs = new Map();
+  for (const p of raw.packages || []) {
+    if (!p?.name || !p?.version) continue;
+    const ver = String(p.version).replace(/^v/i, '');
+    pkgs.set(`${p.name}@${ver}`, { ecosystem: 'Packagist', name: p.name, version: ver });
+  }
+  return [...pkgs.values()];
+}
+
+function parsePomXml(filePath) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  for (const block of txt.matchAll(/<dependency\b[^>]*>([\s\S]*?)<\/dependency>/gi)) {
+    const body = block[1];
+    if (/<scope>\s*test\s*<\/scope>/i.test(body)) continue;
+    const g = /<groupId>\s*([^<\s]+)\s*<\/groupId>/i.exec(body)?.[1];
+    const a = /<artifactId>\s*([^<\s]+)\s*<\/artifactId>/i.exec(body)?.[1];
+    const v = /<version>\s*([^<\s]+)\s*<\/version>/i.exec(body)?.[1];
+    if (g && a && v && !v.includes('${')) {
+      const name = `${g}:${a}`;
+      pkgs.set(`${name}@${v}`, { ecosystem: 'Maven', name, version: v });
+    }
+  }
+  return [...pkgs.values()];
+}
+
+function parseGradleLockfile(filePath) {
+  const txt = fs.readFileSync(filePath, 'utf8');
+  const pkgs = new Map();
+  for (const ln of txt.split('\n')) {
+    const clean = ln.trim();
+    if (!clean || clean.startsWith('#') || clean.startsWith('empty=')) continue;
+    const m = /^([A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):([0-9][A-Za-z0-9._+-]*)=/.exec(clean);
+    if (m) pkgs.set(`${m[1]}@${m[2]}`, { ecosystem: 'Maven', name: m[1], version: m[2] });
+  }
+  return [...pkgs.values()];
+}
+
 const POPULAR_PACKAGES = {
   npm: ['react', 'next', 'express', 'lodash', 'axios', 'hono', 'zod', 'stripe', 'openai', 'typescript', 'webpack', 'eslint', 'prettier', 'dotenv', 'jsonwebtoken', 'bcryptjs', 'prisma', 'drizzle-orm', 'chalk', 'commander'],
   PyPI: ['requests', 'numpy', 'pandas', 'pillow', 'fastapi', 'flask', 'django', 'torch', 'transformers', 'pydantic', 'uvicorn', 'httpx', 'aiohttp', 'pyyaml', 'cryptography', 'boto3', 'openai', 'anthropic', 'pytest', 'scipy'],
@@ -153,6 +193,21 @@ function checkManifestSupplyChain(root) {
           }
         }
       }
+      for (const hook of ['preinstall', 'install', 'postinstall', 'prepare']) {
+        const cmd = pj?.scripts?.[hook];
+        if (typeof cmd === 'string' && /(?:curl\b[^\n|]*\|\s*(?:sh|bash|zsh)|wget\b|base64\s+(?:-d|--decode)|powershell\b|node\s+-e\b[^\n]*(?:https?:|fetch\s*\(|exec|spawn|process\.env|\.ssh)|eval\s*\(|~\/\.ssh|\.aws\/credentials)/i.test(cmd)) {
+          findings.push({
+            file: 'package.json',
+            line: 1,
+            rule: 'sh-npm-suspicious-lifecycle-script',
+            severity: 'HIGH',
+            cwe: 'CWE-829',
+            claim: `npm lifecycle script "${hook}" executes suspicious network, obfuscated, or credential-access commands`,
+            evidence: `"${hook}": ${JSON.stringify(cmd.slice(0, 140))}`,
+            suggested_fix: `Inspect "${hook}" immediately; remove remote execution or inline eval from install hooks and run npm with --ignore-scripts where possible.`,
+          });
+        }
+      }
     } catch {}
   }
 
@@ -164,6 +219,37 @@ function checkManifestSupplyChain(root) {
       if (m) checkPkgName('requirements.txt', 'PyPI', m[1]);
     }
   }
+
+  // Detect executable Python .pth loader files (late-2026 PyPI import-time supply-chain backdoor vector)
+  const skipPth = new Set(['node_modules', '.git', 'dist', '.next', 'build', 'out']);
+  function walkPth(dir, depth = 0) {
+    if (depth > 6) return;
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        if (!skipPth.has(e.name)) walkPth(path.join(dir, e.name), depth + 1);
+      } else if (e.name.endsWith('.pth')) {
+        const full = path.join(dir, e.name);
+        try {
+          const txt = fs.readFileSync(full, 'utf8');
+          if (/^\s*import\s+[^\n]*(?:;|exec\s*\(|eval\s*\(|__import__|subprocess|urllib|requests|os\.system|base64)/m.test(txt)) {
+            findings.push({
+              file: path.relative(root, full).split(path.sep).join('/'),
+              line: 1,
+              rule: 'sh-python-executable-pth',
+              severity: 'HIGH',
+              cwe: 'CWE-829',
+              claim: 'Python .pth file contains executable import-time code (stealth persistence / supply-chain backdoor pattern)',
+              evidence: txt.trim().slice(0, 140),
+              suggested_fix: 'Verify whether this .pth file belongs to a trusted editable install; remove any executable import hook that runs shell, base64, or network calls.',
+            });
+          }
+        } catch {}
+      }
+    }
+  }
+  walkPth(root);
 
   return findings;
 }
@@ -257,6 +343,9 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
     ['poetry.lock', fp => parseTomlPackageBlocks(fp, 'PyPI')],
     ['go.sum', parseGoSum],
     ['Cargo.lock', fp => parseTomlPackageBlocks(fp, 'crates.io')],
+    ['composer.lock', parseComposerLock],
+    ['pom.xml', parsePomXml],
+    ['gradle.lockfile', parseGradleLockfile],
   ];
   for (const [fname, parser] of parsers) {
     const fp = path.join(root, fname);
@@ -291,7 +380,7 @@ export async function auditDependencies({ repoPath, checkOsv = true }) {
     sri_findings: sriFindings,
     supply_chain_findings: supplyChainFindings,
     blind_spots: [
-      ...(lockfiles.length === 0 ? ['No supported lockfile found at repo root (checked package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, uv.lock, poetry.lock, go.sum, Cargo.lock).'] : []),
+      ...(lockfiles.length === 0 ? ['No supported lockfile found at repo root (checked package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, uv.lock, poetry.lock, go.sum, Cargo.lock, composer.lock, pom.xml, gradle.lockfile).'] : []),
       'OSV checks pinned versions in lockfiles; transitive runtime scripts loaded dynamically via tag managers require browser inspection.',
     ],
   };

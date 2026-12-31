@@ -10,7 +10,7 @@ import { testTenantIsolation } from './tenant_isolation.mjs';
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.2.0',
+  version: '0.6.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -534,25 +534,37 @@ function formatMarkdown(name, data) {
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_audit_deps') {
-    const v = data.vulnerable_packages > 0 ? 'VULNERABLE_DEPS' : (data.third_party_scripts_without_sri > 0 ? 'MISSING_SRI' : 'CLEAN');
+    const sc = data.supply_chain_findings || [];
+    const v = data.vulnerable_packages > 0 || sc.some(f => f.severity === 'HIGH')
+      ? 'VULNERABLE_DEPS'
+      : (data.third_party_scripts_without_sri > 0 || sc.length > 0 ? 'SUPPLY_CHAIN_HARDENING' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
+      `Verdict: ${v} — \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${sc.length} supply-chain alerts, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
     ];
     for (const a of data.advisories.slice(0, 15)) {
       lines.push(`- **${a.package}@${a.version}** (${a.ecosystem}): \`${a.advisory_id}\` (${a.reference})`);
     }
+    for (const f of sc.slice(0, 15)) {
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
     for (const s of data.sri_findings.slice(0, 10)) {
       lines.push(`- **[SRI]** \`${s.file}:${s.line}\`: ${s.claim}`);
     }
-    lines.push('Next: update vulnerable packages or add SRI hashes, then run `securityhound_receipt`.');
+    lines.push('Next: update vulnerable packages, inspect flagged scripts/hooks, or add SRI hashes, then run `securityhound_receipt`.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_audit_live') {
     const v = data.findings.some(f => f.severity === 'HIGH') ? 'ACTION_REQUIRED_HIGH' : (data.findings.length ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, findings=${data.findings.length})`,
+      `Verdict: ${v} — ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, 3rd-party vendors=${(data.third_party_vendors || []).length}, findings=${data.findings.length})`,
     ];
     for (const f of data.findings) lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.detail}`);
+    if ((data.third_party_vendors || []).length) {
+      lines.push(`Third-party script vendors: ${data.third_party_vendors.slice(0, 12).join(', ')}`);
+    }
+    if (data.recommended_csp && data.findings.some(f => /csp|sri/i.test(f.rule))) {
+      lines.push(`Recommended CSP: \`${data.recommended_csp}\``);
+    }
     lines.push('Next: apply missing edge headers and re-run `securityhound_audit_live`.');
     return lines.join('\n').slice(0, 7800);
   }

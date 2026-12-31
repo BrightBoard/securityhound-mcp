@@ -377,8 +377,8 @@ function scanFile(rel, ext, txt, repoAll) {
     }
   }
 
-  // GitHub Actions workflow supply-chain & injection rules
-  if ((ext === '.yml' || ext === '.yaml') && rel.startsWith('.github/workflows/')) {
+  // GitHub Actions workflow supply-chain, injection & exfiltration rules (also catches nested .github/workflows/ in deps/monorepos)
+  if ((ext === '.yml' || ext === '.yaml') && /(?:^|\/)\.github\/workflows\//.test(rel)) {
     for (const m of txt.matchAll(/^\s*-?\s*uses\s*:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)@([^\s#]+)/gm)) {
       const ref = m[2].trim();
       if (!/^[0-9a-f]{40}$/i.test(ref)) {
@@ -389,6 +389,21 @@ function scanFile(rel, ext, txt, repoAll) {
       for (const m of txt.matchAll(/\$\{\{\s*github\.event\.pull_request\.(?:title|body|head\.ref|head\.label)\s*\}\}/g)) {
         add('sh-gha-pr-target-injection', 'HIGH', 'CWE-94', m.index, 'Untrusted pull_request_target metadata interpolated directly into workflow shell command', 'Pass PR metadata via an intermediate environment variable instead of inline `${{ ... }}` interpolation.');
       }
+    }
+    for (const m of txt.matchAll(/(?:curl|wget)\b[^\n|]*\|\s*(?:bash|sh|zsh|python3?|node)\b/gi)) {
+      add('sh-gha-remote-script-exec', 'HIGH', 'CWE-829', m.index, 'GitHub Actions workflow pipes remote download directly into a shell or interpreter', 'Pin and verify a local script or SHA-256 checksummed binary instead of piping remote URLs into a shell.');
+    }
+    for (const m of txt.matchAll(/base64\s+(?:-d|--decode)\b[^\n|]*\|\s*(?:bash|sh|zsh|python3?|node)\b/gi)) {
+      add('sh-gha-obfuscated-exec', 'HIGH', 'CWE-506', m.index, 'GitHub Actions workflow executes base64-decoded payload directly (supply-chain backdoor pattern)', 'Remove obfuscated execution and inspect the workflow diff for unauthorized tampering.');
+    }
+    for (const m of txt.matchAll(/(?:curl|wget)\b[^\n]*\$\{\{\s*secrets\.[A-Za-z0-9_]+\s*\}\}/gi)) {
+      const line = m[0];
+      if (!/https:\/\/(?:api\.github\.com|uploads\.github\.com|registry\.npmjs\.org|upload\.pypi\.org|api\.cloudflare\.com)\b/i.test(line)) {
+        add('sh-gha-secret-exfil', 'HIGH', 'CWE-200', m.index, 'GitHub Actions secret interpolated directly into outbound curl/wget command to a non-registry endpoint', 'Verify the destination host, pass secrets only via scoped `env:` variables, and restrict egress in CI.');
+      }
+    }
+    for (const m of txt.matchAll(/^\s*permissions\s*:\s*write-all\b/gm)) {
+      add('sh-gha-excessive-permissions', 'MEDIUM', 'CWE-250', m.index, 'GitHub Actions workflow grants blanket `permissions: write-all`', 'Replace `write-all` with least-privilege permissions (e.g. `contents: read`).');
     }
   }
 
@@ -590,7 +605,7 @@ export async function scanRepository({
         'SSRF unvalidated outbound fetches, path traversal, open redirects, and mass assignment',
         'JWT unverified decode / alg:none, empty-string secret fallbacks, URL query admin secrets, non-constant-time secret comparisons',
         'Unverified webhook handlers, wildcard CORS + credentials, unscoped multi-tenant IDOR (Prisma findUnique), and permissive Supabase RLS',
-        'GitHub Actions unpinned action tags and pull_request_target command injection',
+        'GitHub Actions unpinned action tags, pull_request_target injection, remote script pipes, obfuscated base64 execution, secret exfiltration, and write-all permissions',
         'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
         'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
         'Cross-file exported-helper taint tracking (SQLi/CMDi/SSRF/path-traversal), cross-file IDOR, missing auth middleware on sibling routes, and TOCTOU balance/payment races',

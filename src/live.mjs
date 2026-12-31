@@ -33,6 +33,54 @@ async function assertPublicHttpsUrl(rawUrl) {
   return u;
 }
 
+export function analyzeLiveHtml(htmlBody, hostname, cspHeader = '') {
+  const findings = [];
+  const thirdPartyScripts = [];
+  const vendorSet = new Set();
+
+  if (cspHeader) {
+    const scriptDir = /(?:^|;)\s*script-src\s+([^;]+)/i.exec(cspHeader)?.[1] || /(?:^|;)\s*default-src\s+([^;]+)/i.exec(cspHeader)?.[1] || '';
+    if (/(?:'unsafe-eval'|'unsafe-inline'|(?:^|\s)\*(?:\s|$))/i.test(scriptDir)) {
+      findings.push({
+        severity: 'MEDIUM',
+        rule: 'sh-live-weak-csp-script-src',
+        detail: `Live CSP allows overly permissive script execution (${scriptDir.trim().slice(0, 100)})`,
+      });
+    }
+  }
+
+  if (htmlBody) {
+    for (const m of htmlBody.matchAll(/<script\b([^>]*\bsrc\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*)>/gi)) {
+      const attrs = m[1];
+      const src = m[2];
+      try {
+        const su = new URL(src);
+        if (su.hostname.toLowerCase() !== hostname.toLowerCase()) {
+          const hasSri = /\bintegrity\s*=\s*["']sha(?:256|384|512)-/i.test(attrs);
+          vendorSet.add(su.hostname.toLowerCase());
+          thirdPartyScripts.push({
+            host: su.hostname.toLowerCase(),
+            src: src.slice(0, 180),
+            has_sri: hasSri,
+          });
+        }
+      } catch {}
+    }
+    const noSriVendors = [...new Set(thirdPartyScripts.filter(s => !s.has_sri).map(s => s.host))];
+    if (noSriVendors.length) {
+      findings.push({
+        severity: 'MEDIUM',
+        rule: 'sh-live-third-party-script-no-sri',
+        detail: `Page loads ${thirdPartyScripts.filter(s => !s.has_sri).length} third-party script(s) without Subresource Integrity (SRI) from: ${noSriVendors.slice(0, 8).join(', ')}`,
+      });
+    }
+  }
+
+  const thirdPartyVendors = [...vendorSet].sort();
+  const recommendedCsp = `default-src 'self'; script-src 'self'${thirdPartyVendors.length ? ' ' + thirdPartyVendors.map(h => `https://${h}`).join(' ') : ''}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`;
+  return { thirdPartyVendors, thirdPartyScripts, recommendedCsp, findings };
+}
+
 export async function auditLiveTarget({ url, checkExposedPaths = true }) {
   const parsed = await assertPublicHttpsUrl(url);
   const httpsBase = `https://${parsed.host}`;
@@ -46,6 +94,12 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
   });
   const hdrs = Object.fromEntries([...res.headers.entries()].map(([k, v]) => [k.toLowerCase(), v]));
   const isHtml = (hdrs['content-type'] || '').includes('text/html');
+  let htmlBody = '';
+  if (isHtml) {
+    try { htmlBody = (await res.text()).slice(0, 500_000); } catch {}
+  } else {
+    try { await res.body?.cancel(); } catch {}
+  }
 
   const required = ['strict-transport-security', 'x-content-type-options', 'referrer-policy'];
   if (isHtml) required.push('content-security-policy');
@@ -57,12 +111,25 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
       detail: `Live response from ${httpsBase} is missing ${h}`,
     });
   }
-  if (isHtml && hdrs['content-security-policy'] && !/frame-ancestors/i.test(hdrs['content-security-policy']) && !hdrs['x-frame-options']) {
+  const cspHeader = hdrs['content-security-policy'] || '';
+  if (isHtml && cspHeader && !/frame-ancestors/i.test(cspHeader) && !hdrs['x-frame-options']) {
     findings.push({
       severity: 'LOW',
       rule: 'sh-live-missing-anti-framing',
       detail: 'HTML response lacks both CSP frame-ancestors and X-Frame-Options (clickjacking risk)',
     });
+  }
+
+  // 1b. Map all live third-party <script> vendors, missing SRI & weak CSP (webshop supply-chain shield)
+  let thirdPartyScripts = [];
+  let thirdPartyVendors = [];
+  let recommendedCsp = null;
+  if (isHtml) {
+    const htmlAnalysis = analyzeLiveHtml(htmlBody, parsed.hostname, cspHeader);
+    thirdPartyScripts = htmlAnalysis.thirdPartyScripts;
+    thirdPartyVendors = htmlAnalysis.thirdPartyVendors;
+    recommendedCsp = htmlAnalysis.recommendedCsp;
+    findings.push(...htmlAnalysis.findings);
   }
 
   // 2. Check plain HTTP -> HTTPS redirect
@@ -147,6 +214,9 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
       'referrer-policy': hdrs['referrer-policy'] || null,
     },
     exposed_paths: exposed,
+    third_party_vendors: thirdPartyVendors,
+    third_party_scripts: thirdPartyScripts,
+    recommended_csp: recommendedCsp,
     findings,
     mode: 'passive_read_only',
   };
