@@ -1,726 +1,720 @@
 <!doctype html>
-<html lang="en" data-skin="security-hound">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Security Hound local verification, coverage reports and watch alerts.">
-  <meta name="theme-color" content="#07090e">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-JK6yGXefatQw8tln/rWdch8apPdZQ7+GqBql4SjqlW4='; script-src 'sha256-kqP87TETRZaZZKWg8fifW1wX5pY2+LV/0qd17Kz+5Ys='; base-uri 'none'; form-action 'none'">
-  <title>Security Hound | Local-first verification</title>
-  <link rel="icon" href="assets/securityhound-light.svg">
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #f2f5fa;
-      --muted: #acb6c7;
-      --line: rgba(255,255,255,.1);
-      --panel: #121722;
-      --red: #e5534b;
-      --alert: #ff8079;
-      --good: #74d6ae;
-      --serif: "Iowan Old Style", Georgia, serif;
-      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-      --gutter: clamp(1rem, 5vw, 4rem);
-      background: #07090e;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font: 400 1.0625rem/1.5 var(--sans);
-      -webkit-text-size-adjust: 100%;
-      overflow-wrap: anywhere;
-      color: var(--ink);
-      background: linear-gradient(180deg, #07090e, #0c1017 48%, #07090e);
-    }
-    h1, h2, h3, h4, p, dl, dd { margin: 0; }
-    h1, h2, h3, .brand, .closer {
-      font: 400 1em/1.08 var(--serif);
-      letter-spacing: -.04em;
-      text-wrap: balance;
-    }
-    p { text-wrap: pretty; }
-    img, svg { display: block; max-width: 100%; height: auto; }
-    a { color: inherit; text-decoration: none; }
-    a, button, summary {
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 44px;
-      min-width: 44px;
-      gap: .55rem;
-    }
-    button {
-      border: 1px solid transparent;
-      border-radius: 9px;
-      padding: .625rem 1rem;
-      background: transparent;
-      font: 600 .9375rem/1.25 var(--sans);
-      color: inherit;
-    }
-    :focus-visible { outline: 2px solid var(--alert); outline-offset: 3px; }
-    :where(main, section, article)[tabindex="-1"]:focus { outline: none; }
-    .skip-link { position: absolute; top: -10rem; background: var(--ink); color: #07090e; padding: .75rem; }
-    .skip-link:focus { top: 1rem; z-index: 2; }
-    .mono, code, time, dd, .metric, .badge, .caption, .eyebrow, .critical {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-    }
-    .wrap { width: min(1168px, 100% - 2 * var(--gutter)); margin-inline: auto; }
-    .mast-inner, nav, .brand, .line, .byline, .document-head, .site-footer, .report-end, .chat-end {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-    .mast-inner, .line, .document-head, .site-footer, .report-end, .chat-end { justify-content: space-between; }
-    .mast-inner {
-      min-height: 86px;
-      padding-top: env(safe-area-inset-top);
-      border-bottom: 1px solid var(--line);
-    }
-    .brand { font-size: 1.625rem; gap: .625rem; }
-    .brand img { width: 48px; }
-    nav a { color: var(--muted); font-size: .9375rem; font-weight: 500; }
-    .mast a svg { width: 16px; }
-    .kit-hero {
-      display: grid;
-      grid-template-columns: 1.12fr 1fr;
-      gap: clamp(2rem, 5vw, 5rem);
-      align-items: center;
-      padding-block: clamp(3rem, 5.6vw, 5.25rem);
-    }
-    .kit-hero > *, .line > *, .document-head > *, .chat-end > * { min-width: 0; }
-    .eyebrow, .caption, time {
-      color: var(--muted);
-      font-size: .8125rem;
-      letter-spacing: .08em;
-      line-height: 1.5;
-    }
-    .eyebrow { display: flex; align-items: center; gap: .875rem; color: #ccd3de; }
-    .eyebrow::before { content: ""; width: 2rem; height: 2px; background: var(--red); flex: none; }
-    h1 {
-      font-size: clamp(3rem, 6.22vw, 5.5rem);
-      letter-spacing: -.055em;
-      line-height: 1.02;
-      margin-block: 1.375rem;
-    }
-    h1 em { color: var(--red); }
-    .subline { color: #c1c9d6; max-width: 38ch; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); }
-    .apps { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-    .apps button, .proof, [role="tabpanel"]:not(.sheet), dialog {
-      background: linear-gradient(165deg, rgba(255,255,255,.025), transparent 48%), var(--panel);
-      border: 1px solid rgba(255,255,255,.08);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 50px rgba(0,0,0,.22);
-    }
-    .apps button { min-height: 52px; padding-inline: 1.25rem; font-size: 1.0625rem; border-color: #343c49; }
-    .apps svg, .byline svg { width: 21px; height: 21px; flex: none; fill: currentColor; }
-    .apps [aria-pressed="true"], .solid, dialog button {
-      color: #0c1017;
-      background: #f2f5fa;
-      border-color: transparent;
-    }
-    .trust { margin-top: 1rem; color: var(--muted); font-size: .9375rem; }
-    .proof, [role="tabpanel"], dialog {
-      border-radius: 18px;
-      --pad: clamp(1.25rem, 2.55vw, 2.25rem);
-    }
-    .proof { padding: 0 var(--pad) .5rem; }
-    .plate {
-      position: relative;
-      isolation: isolate;
-      margin-inline: calc(-1 * var(--pad));
-      padding: 1.5rem var(--pad);
-      overflow: hidden;
-      border-radius: 17px 17px 0 0;
-    }
-    .plate h2 { font-size: clamp(1.625rem, 2.55vw, 2.25rem); }
-    .plate time { display: block; margin-top: .7rem; }
-    .seal { position: relative; flex: none; width: 43%; max-width: 196px; }
-    .seal img { width: 100%; }
-    .impression {
-      position: absolute;
-      width: 184%;
-      aspect-ratio: 1;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%,-50%);
-      z-index: -1;
-      background: radial-gradient(circle, rgba(229,83,75,.14), transparent 65%);
-      pointer-events: none;
-    }
-    .engraving {
-      width: 100%;
-      mask-image: radial-gradient(circle, black 23%, transparent 60%);
-    }
-    .run, .proof details { position: relative; border-top: 1px solid var(--line); }
-    .run { padding-block: 1.125rem; }
-    .run .line { flex-wrap: wrap; gap: .375rem; }
-    .run h3 { font: 600 1.0625rem/1.3 var(--sans); letter-spacing: -.015em; }
-    .metric { font-size: 1.625rem; line-height: 1.2; letter-spacing: -.05em; }
-    .result span { display: inline-block; max-width: 100%; }
-    .result { margin-top: .45rem; color: var(--muted); font-size: .9375rem; }
-    summary { display: flex; justify-content: space-between; list-style: none; font-size: .9375rem; font-weight: 500; color: var(--muted); }
-    summary::-webkit-details-marker { display: none; }
-    summary::after {
-      content: "";
-      width: 8px;
-      height: 8px;
-      flex: none;
-      border: solid currentColor;
-      border-width: 0 1.5px 1.5px 0;
-      transform: translateY(-2px) rotate(45deg);
-      margin-inline: .375rem;
-    }
-    [open] > summary::after { transform: translateY(2px) rotate(225deg); }
-    details p { color: var(--muted); font-size: .9375rem; padding-bottom: .875rem; }
-    .proof summary { min-height: 52px; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'sha256-AIp78AUxNxbHjzCXqszoGPZqppEM6TB+i68kKm/fgFE='; script-src 'sha256-YnoAhygSv+g1ou8xU8hgpDtL6jCQMhQScLE2neDkQtY='; base-uri 'none'; form-action 'none'">
+<title>Security Hound | Stop the breach before you ship</title>
+<meta name="description" content="Catch poisoned AI tools, leaked keys, hijacked packages and tenant leaks locally in milliseconds.">
+<link rel="icon" type="image/jpeg" href="assets/bulldog-mark.jpg">
+<style>
+:root {
+  color-scheme: dark;
+  --night: #07090e;
+  --ink: #f7f7fa;
+  --soft: #bac0cb;
+  --muted: #a3aab8;
+  --line: #ffffff21;
+  --signal: #ff7771;
+  --accent: #fd554d;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --serif: "Times New Roman", Times, serif;
+  --gutter: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, figure, dl, dd, pre { margin: 0 }
+body {
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+  letter-spacing: -.012em;
+  background: var(--night);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+button, summary {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  touch-action: manipulation;
+}
+button, .flex, .brand { display: flex; align-items: center; gap: .625rem }
+button { justify-content: center; transition: color .2s, background-color .2s, transform .2s }
+button:active { transform: translateY(1px) }
+button svg, .icon { flex: none; width: 20px; height: 20px }
+svg { display: block }
+a { color: inherit }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px }
+::selection { color: white; background: #a62832 }
+[hidden] { display: none }
+.wrap { width: min(100% - 2 * var(--gutter), 1280px); margin-inline: auto }
+.between { justify-content: space-between; flex-wrap: wrap }
+.mono, code, pre, time { font-family: var(--mono); letter-spacing: 0 }
+.mono, time { font-size: .8125rem; font-variant-numeric: tabular-nums }
+.mast { min-height: clamp(78px, 7.35vw, 112px); padding-top: env(safe-area-inset-top); position: relative; z-index: 1 }
+.brand { font-size: 1.25rem; font-weight: 600; letter-spacing: -.045em; gap: .5rem }
+.crest { width: 62px; height: auto; margin-left: -10px; mix-blend-mode: lighten }
+.quick { font-size: .9375rem; color: var(--soft); gap: .65rem; font-weight: 480 }
+.quick svg { width: 16px; height: 16px }
+.hero { position: relative; isolation: isolate; overflow: clip; margin-top: -1rem }
+.lead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(541px, 47vw, 694px);
+  padding-block: 3.5rem 5rem;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  font: 500 .8125rem/1.5 var(--mono);
+  letter-spacing: .115em;
+  color: var(--signal);
+}
+.kicker::before { content: ""; width: 30px; height: 2px; background: var(--accent); box-shadow: 0 0 16px #f4423366 }
+h1 {
+  font-size: clamp(3rem, 6.35vw, 5.875rem);
+  line-height: 1.01;
+  font-weight: 500;
+  letter-spacing: -.038em;
+  margin: .28em 0 .31em -.055em;
+}
+h1 em {
+  display: block;
+  font: italic 1.1em/1.01 var(--serif);
+  letter-spacing: -.041em;
+  color: #d7dbe3;
+}
+.subtitle {
+  font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+  line-height: 1.48;
+  max-width: min(43vw, 25em);
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.apps { display: flex; flex-wrap: wrap; margin-top: 2.1rem; gap: 10px }
+.apps button, .action {
+  background: #ffffff0a;
+  border: 1px solid #ffffff38;
+  border-radius: 9px;
+  font-size: 1rem;
+  font-weight: 560;
+  min-height: 52px;
+  padding: .625rem clamp(.9rem, 1.65vw, 1.5rem);
+  box-shadow: inset 0 1px #ffffff08, 0 3px 12px #0002;
+}
+.apps svg { fill: currentColor; width: 22px; height: 22px }
+.apps button[aria-pressed="true"], .action {
+  color: #0c0e13;
+  background: #f3f4f7;
+  box-shadow: inset 0 -4px 12px #0000000a, inset 0 1px white;
+  border-color: #fff;
+}
+.trust { margin-top: 1.125rem; color: var(--muted); font-size: .9375rem; gap: .5rem }
+.trust svg { width: 16px; height: 16px }
 
-    .showcase { position: relative; border-top: 1px solid var(--line); padding-top: 4rem; }
-    .showcase::before {
-      content: "";
-      position: absolute;
-      width: 3.5rem;
-      height: 1px;
-      top: -1px;
-      left: calc(50% - 1.75rem);
-      background: var(--red);
-    }
-    .intro { text-align: center; }
-    .intro h2 { font-size: clamp(2rem, 4.2vw, 3.625rem); letter-spacing: -.05em; }
-    .intro p { color: var(--muted); font-size: 1.0625rem; margin-top: .875rem; text-wrap: balance; }
-    [role="tablist"], .themes {
-      display: flex;
-      width: fit-content;
-      max-width: 100%;
-      background: #10141d;
-      border: 1px solid var(--line);
-      border-radius: 100px;
-      padding: 4px;
-      gap: 2px;
-    }
-    [role="tablist"] { margin: 2rem auto 1.625rem; }
-    [role="tab"], .themes button {
-      border-radius: inherit;
-      color: var(--muted);
-      font-weight: 500;
-      padding-inline: 1.375rem;
-    }
-    [role="tab"] { position: relative; }
-    [role="tab"]::before { content: ""; width: 6px; height: 6px; background: transparent; border-radius: 50%; flex: none; }
-    [role="tab"][aria-selected="true"]::before { background: var(--red); }
-    [aria-selected="true"], .themes [aria-pressed="true"] {
-      color: var(--ink);
-      background: #1b2230;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 2px 5px rgba(0,0,0,.2);
-    }
-    [role="tabpanel"] { max-width: 824px; margin-inline: auto; padding: 0 var(--pad); }
-    .chat-head, .envelope { margin-inline: calc(-1 * var(--pad)); padding: .875rem var(--pad); border-bottom: 1px solid var(--line); }
-    .byline { font-weight: 600; gap: .625rem; }
-    .themes { padding: 2px; background: #0c1017; }
-    .themes button { padding-inline: .875rem; }
-    .light, .sheet {
-      color-scheme: light;
-      --ink: #111722;
-      --muted: #4b5667;
-      --line: #d8dde3;
-      --good: #146341;
-      --alert: #b02d25;
-      color: var(--ink);
-    }
-    .widget { padding-block: 1.625rem; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); border-radius: 0 0 17px 17px; }
-    .widget.light { background: #f2f5fa; }
-    .verdict { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
-    .verdict img { width: 54px; flex: none; }
-    .verdict h3 { font: 600 1.25rem/1.45 var(--sans); letter-spacing: -.025em; text-wrap: pretty; }
-    .critical { color: var(--alert); font-size: 1.0625rem; letter-spacing: .015em; }
-    .verdict code { font-size: 1em; }
-    dl .line { border-top: 1px solid var(--line); padding-block: .625rem; }
-    dd, .badge { display: inline-flex; align-items: center; gap: .625rem; font-size: .9375rem; color: var(--good); }
-    dd::before, .badge::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; flex: none; }
-    .blocked { color: var(--alert); }
-    .chat-end { border-top: 1px solid var(--line); padding-top: 1rem; align-items: start; }
-    .chat-end summary { justify-content: start; }
-    .chat-end button, .report-end button { flex: none; }
-    .light .solid, #print { color: #fff; background: #121722; }
-    .solid svg, #print svg { width: 18px; flex: none; }
+/* The photograph and the dial share a coordinate system, including on phones. */
+.guardian {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(66.5vw, 983px);
+  aspect-ratio: 4/3;
+  top: 48%;
+  left: calc(50% + min(21.75vw, 316px));
+  transform: translate(-50%, -50%);
+}
+.guardian img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  mask-image: linear-gradient(transparent 4%, black 10% 94%, transparent 100%),
+              linear-gradient(90deg, transparent 8%, black 31% 84%, transparent);
+  mask-composite: intersect;
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #b4bdce;
+  mask-image: linear-gradient(transparent 4%, black 12% 77%, transparent 98%),
+              radial-gradient(ellipse 31% 51% at 52% 63%, transparent 70%, black 99%);
+  mask-composite: intersect;
+}
+.beacon { animation: pulse 4s ease-in-out infinite }
+@keyframes pulse { 50% { opacity: .45 } }
 
-    #panel-benchmarks, #panel-alert { padding-block: 2rem; }
-    .panel-title h3, .letter h3 { font-size: 1.875rem; }
-    .panel-title { flex-wrap: wrap; }
-    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1rem; }
-    th, td { padding-block: .875rem; padding-right: 1rem; border-bottom: 1px solid var(--line); }
-    tr > :last-child { padding-right: 0; text-align: right; }
-    #panel-benchmarks table { margin-block: 1rem; }
-    td p { color: var(--muted); margin-top: .375rem; font-size: .9375rem; }
-    #panel-benchmarks .metric { white-space: nowrap; width: 1%; }
-    .limits, .scope, .mapping { color: var(--muted); font-size: .9375rem; }
-    .sheet { padding-block: 1.5rem; background: #f7f6f2; border-radius: 5px; border-top: 3px solid var(--red); box-shadow: 0 22px 64px rgba(0,0,0,.45); }
-    .document-head { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
-    .document-head img { flex: none; }
-    .digest { font-size: .8125rem; color: var(--muted); margin-top: .375rem; }
-    .sheet h3 { font-size: clamp(2rem, 4vw, 2.75rem); margin-block: 1rem .375rem; }
-    .sheet table { margin-top: .875rem; }
-    .sheet th, .sheet td { padding-block: .75rem; }
-    .sheet th { font-size: .875rem; color: var(--muted); }
-    .sheet td:first-child, .badge { font-weight: 600; }
-    .report-end { margin-top: 1.125rem; }
-    .limits h4 { color: var(--ink); }
-    .envelope { padding-block: 0 1.5rem; }
-    .envelope p { color: var(--muted); font-size: .9375rem; margin-bottom: .75rem; }
-    .envelope h3 { text-wrap: pretty; }
-    .envelope span:not(.critical) { font: 400 .9375rem var(--mono); color: var(--muted); letter-spacing: 0; }
-    .letter > p { margin-block: 1.5rem; }
-    .snippet { background: #0a0e15; border-radius: 10px; padding: 1rem; border: 1px solid var(--line); }
-    .snippet code { font-size: .9375rem; }
-    .snippet button { border-color: #3a4659; background: var(--panel); flex: none; }
-    .letter footer { margin-top: 1.75rem; }
-    .postmark { width: 88px; transform: rotate(-9deg); opacity: .8; }
-    .closer { margin: 3.5rem auto; text-align: center; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.35; }
-    .site-footer { padding-block: 1.5rem max(1.5rem,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
-    .site-footer nav { gap: .875rem; }
-    .site-footer a + a::before { content: "·"; margin-right: .325rem; }
-    dialog { width: min(26rem, 92%); padding: 2rem; color: var(--ink); }
-    dialog::backdrop { background: rgba(0,0,0,.72); }
-    dialog h2 { font-size: 2rem; }
-    dialog p { margin-block: 1rem 1.5rem; }
-    @media (hover: hover) {
-      nav a:hover, summary:hover, [role="tab"]:hover, .themes button:hover { color: var(--ink); }
-      button:hover { border-color: #8995a8; }
-      .solid:hover, .apps [aria-pressed="true"]:hover { background: #dae1ec; }
-      .light .solid:hover, #print:hover { background: #273040; }
-    }
-    @media screen and (max-width: 1080px) {
-      .apps button { padding-inline: .875rem; font-size: .9375rem; }
-      .apps { gap: .5rem; }
-      .proof { --pad: 1.5rem; }
-      .plate { gap: .5rem; }
-    }
-    @media screen and (max-width: 900px) {
-      .wrap { max-width: 680px; }
-      .kit-hero { grid-template-columns: 1fr; padding-block: 2.5rem; }
-      h1 { font-size: clamp(2.75rem, 10.6vw, 4.875rem); }
-      .subline { font-size: 1.125rem; }
-      .plate h2 { font-size: 2rem; }
-      .showcase { padding-top: 3rem; }
-      [role="tab"] { padding-inline: .875rem; }
-      .site-footer { flex-wrap: wrap; }
-    }
-    @media screen and (max-width: 680px) {
-      .brand { font-size: 1.25rem; gap: .375rem; }
-      .brand img { width: 38px; }
-      .mast-inner { min-height: 68px; gap: .5rem; }
-      nav a { font-size: .875rem; gap: .25rem; }
-      .kit-hero { padding-block: 2rem 2.5rem; gap: 1.625rem; }
-      .eyebrow { letter-spacing: .045em; gap: .625rem; }
-      .eyebrow::before { width: 1.5rem; }
-      h1 { margin-block: 1rem; font-size: 13vw; }
-      .subline { font-size: 1.0625rem; }
-      .apps { margin-top: 1.375rem; }
-      .apps button { flex: 1 1 auto; font-size: .9375rem; padding-inline: .375rem; gap: .375rem; min-height: 48px; }
-      .apps svg { width: 19px; height: 19px; }
-      .trust { margin-top: .75rem; font-size: .875rem; }
-      .proof { --pad: 1.25rem; }
-      .plate { padding-block: 1rem; }
-      .plate h2 { font-size: 1.5rem; }
-      .plate time { letter-spacing: .035em; }
-      .run { padding-block: 1rem; }
-      .metric { font-size: 1.5rem; }
-      .run .result { font-size: .875rem; }
-      .intro p { font-size: 1.0625rem; }
-      [role="tablist"] {
-        display: grid;
-        grid-template-columns: .8fr 1.4fr 1.15fr .95fr;
-        width: 100%;
-        margin-block: 1.5rem 1.25rem;
-        border-radius: 18px;
-      }
-      [role="tab"] { min-width: 44px; padding: .5rem .25rem; border-radius: 14px; font-size: .875rem; text-wrap: balance; }
-      [role="tab"]::before { position: absolute; bottom: 3px; width: 16px; height: 2px; border-radius: 1px; }
-      [role="tabpanel"] { --pad: 1.125rem; }
-      .chat-head { flex-wrap: wrap; gap: .5rem; padding-block: .625rem; }
-      .themes button { font-size: .875rem; padding-inline: .625rem; }
-      .widget { padding-block: 1.125rem; }
-      .verdict { align-items: start; gap: .75rem; }
-      .verdict img { width: 40px; }
-      .verdict h3 { font-size: 1.0625rem; }
-      .critical { display: block; }
-      dl .line { gap: .5rem; }
-      dd, .badge { font-size: .875rem; gap: .375rem; }
-      dd { flex: none; max-width: 45%; }
-      .chat-end, .report-end, .snippet, .site-footer { flex-direction: column; align-items: stretch; }
-      .chat-end { gap: .5rem; padding-top: 0; }
-      .chat-end summary { justify-content: space-between; }
-      .document-head img { width: 50px; }
-      .document-head > div { flex: 1; }
-      .caption, .digest { letter-spacing: 0; }
-      .panel-title { gap: .5rem; }
-      table, tbody, tr, th, td { display: block; }
-      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      tr { padding-block: .875rem; border-bottom: 1px solid var(--line); }
-      .sheet th, .sheet td, th, td { padding: 0; border: 0; }
-      tr > :last-child { text-align: left; margin-top: .375rem; }
-      #panel-benchmarks .metric { width: auto; white-space: normal; }
-      .sheet td + td { margin-top: .25rem; }
-      .snippet code { font-size: .875rem; }
-      .closer { margin-block: 2.5rem; }
-      .site-footer { text-align: center; gap: .5rem; font-size: .875rem; }
-      .site-footer nav { justify-content: center; flex-wrap: wrap; }
-    }
-    @media screen and (max-width: 375px) {
-      .mast svg { display: none; }
-      .brand img { width: 32px; }
-      .apps { gap: .25rem; }
-      .apps button { font-size: .8125rem; padding-inline: .25rem; gap: .25rem; }
-      .apps svg { width: 17px; height: 17px; }
-      .proof, [role="tabpanel"] { --pad: 1rem; }
-      .plate h2, .metric { font-size: 1.375rem; }
-      [role="tab"] { font-size: .8125rem; padding-inline: .0625rem; }
-      .themes button { padding-inline: .45rem; }
-    }
-    @page { size: auto; margin: 14mm; }
-    @media print {
-      :root, body { background: white; color-scheme: light; }
-      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-      .skip-link, .mast, main > :not(#preview), #preview > :not(#panel-report),
-      #preview::before, #print, .site-footer, dialog, dialog::backdrop { display: none !important; }
-      #preview { width: 100%; max-width: none; padding: 0; border: 0; }
-      #panel-report {
-        display: block !important;
-        background: white;
-        box-shadow: none;
-        outline: none;
-        padding: 8mm;
-        max-width: none;
-      }
-      .document-head { padding-bottom: 12pt; }
-      .sheet h3 { font-size: 27pt; }
-      .sheet table { margin-top: 18pt; }
-      .sheet th, td, .badge { font-size: 10pt; }
-      th, td { padding-block: 10pt; }
-      .report-end { margin-top: 18pt; }
-      tr, .limits, .document-head { break-inside: avoid; }
-    }
-  </style>
+/* Showcase */
+.stage {
+  border-block: 1px solid var(--line);
+  background: #0b0d13;
+  box-shadow: inset 0 125px 115px -105px #242834;
+  padding-bottom: clamp(2.5rem, 5vw, 5rem);
+  scroll-margin-top: .5rem;
+}
+.tabs {
+  display: flex;
+  margin: auto;
+  width: min(100%, 940px);
+  justify-content: space-evenly;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  color: var(--muted);
+  padding: 1.6rem .875rem;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  position: relative;
+}
+.tabs [aria-selected=true] { color: white }
+.tabs [aria-selected=true] svg { color: var(--signal) }
+.tabs [aria-selected=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 -4px 20px #fb423c70;
+}
+[role=tabpanel] {
+  width: min(100%, 820px);
+  margin: clamp(2rem, 3.6vw, 3.5rem) auto 0;
+  animation: reveal .24s ease-out;
+}
+@keyframes reveal { from { opacity: .45; transform: translateY(4px) } }
+#panel-chat, .mail, dialog {
+  background: #14171f;
+  border: 1px solid #ffffff25;
+  border-radius: 18px;
+  box-shadow: 0 24px 64px #0004, inset 0 1px #ffffff08;
+}
+#panel-chat.light {
+  color-scheme: light;
+  background: #fafafa;
+  color: #151820;
+  --signal: #ad251f;
+  --soft: #3d4450;
+  --muted: #525967;
+  --line: #13171f26;
+}
+.toolbar, .chat-body, .mail { padding-inline: clamp(1.25rem, 3.2vw, 3rem) }
+.toolbar { border-bottom: 1px solid var(--line); padding-block: .625rem; gap: .375rem }
+.byline { font-size: 1rem; font-weight: 610 }
+.byline svg { fill: currentColor; width: 24px; height: 24px; flex: none }
+.themes { gap: .125rem; color: var(--muted) }
+.themes button { border-radius: 50% }
+.themes [aria-pressed=true] { background: var(--line); color: var(--ink) }
+.light .themes { --ink: #151820 }
+.chat-body { padding-block: 1.75rem 2rem }
+.question {
+  padding: .65rem 1rem;
+  border-radius: 1.25rem 1.25rem .25rem;
+  margin: 0 0 1.5rem auto;
+  background: var(--line);
+  width: fit-content;
+  font-size: 1rem;
+}
+.verdict {
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  letter-spacing: -.035em;
+  line-height: 1.28;
+  font-weight: 540;
+  text-wrap: pretty;
+}
+.verdict code { font: inherit; letter-spacing: inherit }
+.critical, .blocked { color: var(--signal) }
+.critical { font-weight: 640 }
+.story, details p, .mail > p, dialog p { color: var(--soft) }
+.story { margin: .875rem 0 1.375rem }
+details { border-top: 1px solid var(--line) }
+summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .75rem;
+  font-weight: 470;
+}
+summary::-webkit-details-marker { display: none }
+summary::after {
+  content: "";
+  height: 7px;
+  width: 7px;
+  flex: none;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-2px,-2px) rotate(45deg);
+}
+[open] summary::after { transform: translate(-2px,2px) rotate(225deg) }
+summary strong { margin-left: auto; font-weight: 560; text-align: end }
+details p { padding-bottom: 1rem; font-size: 1rem }
+.chat-end, .report-end { border-top: 1px solid var(--line); padding-top: 1.25rem; gap: 1rem }
+.chat-end details { flex: 1 1 13rem; border-top: none }
+.chat-end summary { width: fit-content; color: var(--soft); font-size: .9375rem }
+.light .action, .paper .action { background: #161920; color: white; border-color: transparent }
+.panel-head { margin-bottom: 1.5rem }
+.panel-head h2, dialog h2 { font-weight: 500; font-size: 2rem; letter-spacing: -.05em }
+time, .scope, .mail dt, .fix-title { color: var(--muted) }
+.results > div {
+  border-top: 1px solid var(--line);
+  padding: 1.25rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .375rem 1.5rem;
+}
+.results dt { font-weight: 570; font-size: 1.125rem }
+.keep { white-space: nowrap }
+.value { font-size: 1.75rem; letter-spacing: -.045em; font-weight: 520; font-variant-numeric: tabular-nums; grid-area: 1 / 2 / 3 / 3 }
+.explanation, .scope { font-size: .9375rem }
+.explanation { color: var(--soft) }
+.scope { padding-top: 1.5rem; border-top: 1px solid var(--line) }
+.paper {
+  color-scheme: light;
+  background: #f7f6f2;
+  color: #16181d;
+  --muted: #51545b;
+  --line: #11152238;
+  --signal: #a32821;
+  padding: clamp(1.5rem, 4.5vw, 4rem);
+  box-shadow: 0 20px 80px #0008;
+  border-top: 5px solid #b92f29;
+}
+.paper .crest { clip-path: inset(3%); filter: grayscale(1) invert(1) contrast(1.2); mix-blend-mode: multiply; width: 84px; margin: 0 }
+.caption { color: var(--muted); font-size: .9375rem; margin-top: .375rem }
+.paper h2 { font: 400 clamp(2.125rem, 4vw, 3.5rem)/1.02 var(--serif); letter-spacing: -.05em; margin: 2rem 0 .5rem }
+.matrix { margin-block: 2rem 1.5rem; border-block: 1px solid }
+.matrix div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .875rem; padding: .875rem 0 }
+.matrix div + div { border-top: 1px solid var(--line) }
+.matrix dd { font-weight: 610 }
+.paper h3 { font-size: 1rem; font-weight: 640 }
+.paper aside p { font-size: 1rem; color: var(--muted); margin-top: .375rem }
+.report-end { margin-top: 1.75rem }
+.signature { font: italic 1.5rem var(--serif); letter-spacing: -.04em }
+.mail { padding-block: 2.5rem }
+.mail dt, .mail dd { display: inline }
+.mail dl > div + div { margin-top: .625rem }
+.mail h2 { font-weight: 550; font-size: 1.5rem; line-height: 1.28; letter-spacing: -.03em; display: inline }
+.mail > p { margin-block: 1.5rem }
+.fix-title { border-top: 1px solid var(--line); padding-block: .75rem; font-size: 1rem }
+#copy { padding-inline: 1rem; border: 1px solid var(--line); color: var(--ink); border-radius: 8px }
+pre {
+  white-space: pre-wrap;
+  font-size: .875rem;
+  line-height: 1.7;
+  background: var(--night);
+  border-radius: 8px;
+  padding: 1.125rem;
+  overflow-wrap: anywhere;
+}
+textarea { width: 100%; font: inherit }
+.site-footer { padding-block: 2.125rem max(2.125rem, env(safe-area-inset-bottom)); color: var(--muted); font-size: .9375rem }
+.site-footer nav { gap: 1.25rem; flex-wrap: wrap }
+dialog { width: min(90%, 28rem); color: var(--ink); padding: 2rem }
+dialog::backdrop { background: #030408cf; backdrop-filter: blur(6px) }
+dialog p { margin: 1rem 0 1.5rem }
+dialog button { width: 100% }
+@media (hover: hover) {
+  .quick:hover, .tabs button:hover, .site-footer button:hover { color: white }
+  .apps button:hover, .action:hover { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 4px 24px #ffffff10 }
+  summary:hover, #copy:hover, .themes button:hover { color: var(--signal) }
+}
+@media (max-width: 960px) {
+  .apps button { font-size: .9375rem; padding-inline: .85rem; gap: .45rem }
+  .apps { gap: .5rem }
+  .tabs button { font-size: 1rem; padding-inline: .5rem }
+  .guardian { width: 72vw; left: 74% }
+  .subtitle { max-width: 40vw; text-wrap: balance }
+}
+@media (max-width: 800px) {
+  .mast { min-height: 74px }
+  .hero { margin-top: 0; display: flex; flex-direction: column }
+  .lead { min-height: 0; text-align: center; align-items: center; padding-block: 2rem 0 }
+  .kicker { gap: .6rem; letter-spacing: .08em }
+  .kicker::before { width: 18px }
+  h1 { font-size: min(12.35vw, 4.375rem); margin: .36em 0 .42em }
+  .subtitle { max-width: 26em; font-size: 1.0625rem; line-height: 1.45; text-wrap: balance }
+  .apps { justify-content: center; margin-top: 1.5rem }
+  .trust { margin-top: .875rem }
+  .guardian {
+    position: relative;
+    width: min(125vw, 650px);
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tabs button { flex-direction: column; font-size: .875rem; padding: 1.125rem .375rem; line-height: 1.25; flex: 1 }
+  .stage .wrap { width: min(94%, 700px) }
+  .site-footer { flex-direction: column; justify-content: center; text-align: center }
+}
+@media (max-width: 540px) {
+  :root { --gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
+  .brand { font-size: 1.0625rem; gap: .25rem }
+  .mast .crest { width: 48px; margin-left: -8px }
+  .quick { gap: .375rem }
+  .lead { padding-top: 1.5rem }
+  .apps { gap: 6px; width: 100% }
+  .apps button { flex: 1 1 auto; padding: .5rem; gap: 6px; min-height: 48px }
+  .apps svg { width: 19px; height: 19px }
+  .tabs { display: grid; grid-template-columns: .8fr 1.22fr 1.14fr .84fr }
+  .tabs button { padding-inline: .25rem; font-size: .8125rem; justify-content: flex-start; text-wrap: balance }
+  .stage { padding-bottom: 1.75rem }
+  [role=tabpanel] { margin-top: 1.5rem }
+  .toolbar, .chat-body, .mail, .paper { padding-inline: 1rem }
+  .chat-body, .mail { padding-block: 1.25rem }
+  .chat-body, .matrix, .mail { font-size: 1rem }
+  .question, .byline { font-size: .9375rem }
+  .chat-end, .report-end { flex-direction: column; align-items: stretch }
+  .chat-end { padding-top: 0; gap: .5rem }
+  .chat-end details { flex: auto }
+  .chat-end summary { width: 100%; justify-content: space-between }
+  .results, .panel-head, .scope { margin-inline: .5rem }
+  .results > div { gap: .625rem; grid-template-columns: 1fr auto }
+  .results dt { font-size: 1rem }
+  .value { grid-area: 1 / 2; font-size: 1.25rem; max-width: 5.25em; text-align: end }
+  .explanation { grid-column: 1 / -1 }
+  .paper .crest { width: 52px; margin-right: -8px }
+  .matrix div { font-size: .9375rem }
+  .report-end { gap: 1.5rem }
+  pre { padding: .875rem; font-size: .8125rem }
+}
+@media (max-width: 374px) {
+  .quick { font-size: .875rem; gap: .25rem }
+  .apps button { font-size: .875rem; gap: 4px; padding: .5rem .25rem }
+  .apps svg { width: 16px; height: 16px }
+  .kicker { letter-spacing: .04em; font-size: .75rem }
+  .tabs button { font-size: .75rem; padding-inline: .125rem }
+  .trust, .site-footer, .question, .chat-end summary { font-size: .875rem }
+  summary { font-size: .9375rem; gap: .5rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+@media print {
+  @page { margin: 16mm }
+  :root { color-scheme: light; background: white }
+  body, .stage { box-shadow: none; background: white; color: black; border: none; padding: 0; font-size: 12pt }
+  body > :not(main), main > :not(.stage), .tabs, [role=tabpanel]:not(#panel-report), #print { display: none !important }
+  .stage .wrap, #panel-report { display: block !important; width: 100%; margin: 0; max-width: none }
+  #panel-report { box-shadow: none; min-height: 230mm; padding: 11mm; break-inside: avoid; animation: none; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  .paper h2 { font-size: 30pt; margin-top: 10mm }
+  .matrix { margin-block: 10mm }
+  .matrix div { padding-block: 14pt }
+  .report-end { margin-top: 12mm }
+}
+</style>
 </head>
-<body class="kit-layout">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="mast">
-    <div class="wrap mast-inner">
-      <div class="brand"><img src="assets/securityhound-light.svg" width="58" height="46" alt="">Security Hound</div>
-      <nav aria-label="Previews">
-        <a href="#preview" data-show="benchmarks">Benchmarks
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v11M3 8l5 5 5-5"/></svg>
-        </a>
-      </nav>
-    </div>
-  </header>
-  <main id="main" tabindex="-1">
-    <section class="hero" data-section="hero" aria-labelledby="hero-title">
-      <div class="wrap kit-hero">
-        <div class="stack">
-          <p class="eyebrow">ONE LEAKED KEY CAN END TRUST</p>
-          <h1 id="hero-title">Stop <em>the breach</em><br> before you ship</h1>
-          <p class="subline">Catch poisoned AI tools, leaked keys, hijacked packages and tenant leaks locally.</p>
-          <!-- Claude and OpenAI from the Hound kit. Codex from Lobe Icons. -->
-          <div class="apps" role="group" aria-label="Preview in your AI app">
-            <button aria-controls="panel-chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
-            <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
-            <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
-          </div>
-          <p class="trust">Free locally. Zero code uploaded.</p>
-        </div>
-        <article class="proof" data-focal="security-hound-proof" aria-labelledby="proof-title">
-          <header class="plate line">
-            <div>
-              <h2 id="proof-title">Scan receipt</h2>
-              <time datetime="2026-12-31">31 DEC 2026</time>
-            </div>
-            <div class="seal">
-              <div class="impression" aria-hidden="true">
-                <svg class="engraving" viewBox="-160 -160 320 320" fill="none" stroke="#9aa6b8" stroke-width=".55" opacity=".4">
-                  <defs>
-                    <g id="fan">
-                      <ellipse id="loop" rx="156" ry="77"/>
-                      <use href="#loop" transform="rotate(3)"/>
-                      <use href="#loop" transform="rotate(6)"/>
-                      <use href="#loop" transform="rotate(9)"/>
-                      <use href="#loop" transform="rotate(12)"/>
-                    </g>
-                    <g id="rosette">
-                      <use href="#fan"/><use href="#fan" transform="rotate(15)"/>
-                      <use href="#fan" transform="rotate(30)"/><use href="#fan" transform="rotate(45)"/>
-                      <use href="#fan" transform="rotate(60)"/><use href="#fan" transform="rotate(75)"/>
-                    </g>
-                  </defs>
-                  <use href="#rosette"/><use href="#rosette" transform="rotate(90)"/>
-                </svg>
-              </div>
-              <img src="assets/securityhound-light.svg" width="196" height="157" fetchpriority="high" alt="Engraved hound carrying a shield with a keyhole">
-            </div>
-          </header>
-          <div class="run">
-            <div class="line"><h3>OWASP Juice Shop</h3><span class="metric">21 ms</span></div>
-            <p class="result">23 alerts across 17 files · <span>0 errors ·</span> <span>Semgrep OSS took 25 s</span></p>
-          </div>
-          <div class="run">
-            <div class="line"><h3>Fleet sweep</h3><span class="metric">13.12 s</span></div>
-            <p class="result">48 repos · <span>0 CVEs ·</span> <span>4,290 files ·</span> <span>0 uploads</span></p>
-          </div>
-          <details>
-            <summary>Blind spots</summary>
-            <p>10 of 14 live hosts clean; 3 local agent config warnings. Cloud IAM, live databases and signed-in flows excluded.</p>
-          </details>
-        </article>
+<body>
+<header class="mast wrap flex between">
+  <div class="brand"><img class="crest" src="assets/bulldog-mark.jpg" width="62" height="62" alt="">Security Hound</div>
+  <button type="button" class="quick" data-show="benchmarks">Benchmarks
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l12 12M5 16h11V5"/></svg>
+  </button>
+</header>
+<main>
+  <section class="hero" aria-labelledby="headline">
+    <div class="wrap lead">
+      <p class="kicker">ONE LEAKED KEY CAN END TRUST</p>
+      <h1 id="headline">Stop the breach <em>before you ship</em></h1>
+      <p class="subtitle">Catch poisoned AI tools, leaked keys, hijacked packages and tenant leaks locally in milliseconds.</p>
+      <div class="apps" role="group" aria-label="Open a sample chat">
+        <button aria-controls="panel-chat" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
+        <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
+        <button aria-controls="panel-chat" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
       </div>
-    </section>
-    <section class="wrap showcase" id="preview" aria-labelledby="preview-title">
-      <header class="intro">
-        <h2 id="preview-title">Catch the breach. AI fixes it.</h2>
-        <p>Security Hound finds the exploit. Claude or Codex patches it and verifies.</p>
-      </header>
-      <div role="tablist" aria-label="Security Hound previews">
-        <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">In chat</button>
-        <button role="tab" id="tab-benchmarks" aria-selected="false" aria-controls="panel-benchmarks" tabindex="-1">Benchmarks</button>
-        <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">Executive report</button>
-        <button role="tab" id="tab-alert" aria-selected="false" aria-controls="panel-alert" tabindex="-1">Watch alert</button>
+      <p class="trust flex">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.75" y="8.25" width="12.5" height="9.5" rx="2"/><path d="M6.25 8V6a3.75 3.75 0 0 1 7.5 0v2M10 12v2.5"/></svg>
+        Free locally. Zero code uploaded.
+      </p>
+    </div>
+    <figure class="guardian" data-focal="guardian">
+      <img src="assets/bulldog-hero.jpg" width="1152" height="864" fetchpriority="high" alt="A titanium Bulldog stands guard, its collar lit in crimson.">
+      <svg class="dial" aria-hidden="true" viewBox="0 0 1152 864" fill="none" stroke="currentColor">
+        <g transform="translate(580 456)">
+          <circle r="386" stroke-opacity=".16"/>
+          <circle r="400" stroke-width="7" stroke-dasharray="1 12.09" stroke-opacity=".32"/>
+          <circle r="407" stroke-width="16" stroke-dasharray="1 212.104" stroke-opacity=".5"/>
+          <path d="M-436 0h24m824 0h24M0-436v24" stroke-opacity=".5"/>
+          <g transform="rotate(-36)" stroke="#ff5f55">
+            <path d="M386 0h42M400-27v12m0 30v12" stroke-width="2"/>
+            <circle class="beacon" cx="386" r="4" fill="#ff6b60"/>
+          </g>
+        </g>
+      </svg>
+    </figure>
+  </section>
+  <section id="preview" class="stage" aria-label="Explore Security Hound">
+    <div class="wrap">
+      <div class="tabs" role="tablist" aria-label="Product views">
+        <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>
+          In chat
+        </button>
+        <button role="tab" id="tab-benchmarks" aria-selected="false" aria-controls="panel-benchmarks" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20v-6m5 6V7m6 13V10m5 10V3"/></svg>
+          Benchmarks
+        </button>
+        <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
+          Executive report
+        </button>
+        <button role="tab" id="tab-alert" aria-selected="false" aria-controls="panel-alert" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M18.5 10a6.5 6.5 0 0 0-13 0C5.5 16 3 15 3 18h18c0-3-2.5-2-2.5-8ZM10 21q2 2 4 0M12 3.5V2"/></svg>
+          Watch alert
+        </button>
       </div>
 
-      <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" tabindex="0">
-        <div class="chat-head line">
-          <div class="byline" aria-live="polite">Claude</div>
-          <div class="themes" role="group" aria-label="Chat theme">
-            <button aria-controls="coverage" aria-pressed="true" data-theme="dark">Dark</button>
-            <button aria-controls="coverage" aria-pressed="false" data-theme="light">Light</button>
+      <article role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" tabindex="0">
+        <header class="toolbar flex between">
+          <div class="byline flex" aria-live="polite">Claude</div>
+          <div class="themes flex" role="group" aria-label="Chat theme">
+            <button aria-label="Dark" aria-pressed="true" data-theme="dark">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3a9.2 9.2 0 1 0 11 11A8.5 8.5 0 0 1 10 3Z"/></svg>
+            </button>
+            <button aria-label="Light" aria-pressed="false" data-theme="light">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            </button>
           </div>
-        </div>
-        <article id="coverage" class="widget dark" aria-labelledby="coverage-title">
-          <div class="verdict">
-            <img src="assets/securityhound-light.svg" alt="" width="54" height="43">
-            <h3 id="coverage-title"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></h3>
-          </div>
-          <dl>
-            <div class="line"><dt>AI tools</dt><dd class="blocked">1 blocked</dd></div>
-            <div class="line"><dt>Cross-tenant access</dt><dd>Clean</dd></div>
-            <div class="line"><dt>Supply chain &amp; CI</dt><dd>0 CVEs</dd></div>
-            <div class="line"><dt>Live HTTPS</dt><dd>Clean</dd></div>
-          </dl>
-          <div class="chat-end">
+        </header>
+        <div class="chat-body">
+          <p class="question">Is it safe to ship?</p>
+          <h2 class="verdict"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></h2>
+          <p class="story">Security Hound caught it locally in 21 ms. <span id="patcher">Claude</span> removed the tool from the configuration. Security Hound reran the tests and found no regressions.</p>
+          <details>
+            <summary>AI tools <strong class="blocked">1 blocked</strong></summary>
+            <p>The tool requested private keys and environment secrets. Its access was revoked before the next run.</p>
+          </details>
+          <details>
+            <summary>Cross-tenant access <strong>Clean</strong></summary>
+            <p>Two staging accounts could each see only their own records.</p>
+          </details>
+          <details>
+            <summary>Supply chain &amp; CI <strong>0 CVEs</strong></summary>
+            <p>No known vulnerabilities appeared in 11 lockfiles. The build workflows passed their checks.</p>
+          </details>
+          <details>
+            <summary>Live HTTPS <strong>Clean</strong></summary>
+            <p>The public checkout page passed the HTTPS and response header checks.</p>
+          </details>
+          <div class="chat-end flex between">
             <details>
               <summary>Blind spots</summary>
               <p>Cloud IAM and live database state are out of scope.</p>
             </details>
-            <button class="solid" data-show="report">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-                <path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h5"/>
-              </svg>
+            <button class="action" data-show="report">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
               Export Executive PDF
             </button>
           </div>
-        </article>
-      </div>
+        </div>
+      </article>
 
       <article role="tabpanel" id="panel-benchmarks" aria-labelledby="tab-benchmarks" tabindex="0" hidden>
-        <header class="line panel-title">
-          <h3>Benchmarks</h3>
+        <header class="panel-head flex between">
+          <h2>Benchmarks</h2>
           <time datetime="2026-12-31">31 Dec 2026</time>
         </header>
-        <table aria-label="Verified comparisons">
-          <tbody>
-            <tr>
-              <td><strong>OWASP Juice Shop (63 files)</strong><p>23 alerts / 17 files, 0 errors vs Semgrep OSS 25 s, 131 errors</p></td>
-              <td class="metric">21 ms</td>
-            </tr>
-            <tr>
-              <td><strong>Unseen CVE triage (GHSA-120)</strong><p>31/33 selective auto-accuracy at 27.5% coverage; 0% reversed pairs</p></td>
-              <td class="metric">93.9 %</td>
-            </tr>
-            <tr>
-              <!-- The 17/17 count is from soup-v1v3. The live-tool check is separate. -->
-              <td><strong>Poisoned AI-tool tests</strong><p>17/17 auto-accuracy; 0 false positives across 68 live AI tools</p></td>
-              <td class="metric">100 %</td>
-            </tr>
-            <tr>
-              <td><strong>Local cost</strong><p>vs Aikido $350–$700/mo, pentests $4,000</p></td>
-              <td class="metric">$0 forever</td>
-            </tr>
-          </tbody>
-        </table>
+        <dl class="results">
+          <div>
+            <dt>OWASP Juice Shop (63 files)</dt>
+            <dd class="value">21 ms</dd>
+            <dd class="explanation">23 alerts across 17 files, 0 errors. Semgrep OSS took 25 s with 131 errors. Security Hound was 1,190× faster.</dd>
+          </div>
+          <div>
+            <dt>Unseen CVE triage (GHSA-120)</dt>
+            <dd class="value">93.9 %</dd>
+            <dd class="explanation">31/33 selective auto-accuracy at 27.5 % coverage, <span class="keep">0 %</span> reversed pairs.</dd>
+          </div>
+          <div>
+            <dt>Poisoned AI-tool suite</dt>
+            <dd class="value">100 %</dd>
+            <dd class="explanation">17/17 auto-accuracy on soup-v1v3. A separate check found 0 false positives across 68 live AI tools.</dd>
+          </div>
+          <div>
+            <dt>48-repo fleet sweep (4,290 files)</dt>
+            <dd class="value">13.12 s</dd>
+            <dd class="explanation">0 OSV CVEs, 10/14 live hosts clean, 3 local config warnings, 0 uploads.</dd>
+          </div>
+          <div>
+            <dt>Local cost</dt>
+            <dd class="value">$0 forever</dd>
+            <dd class="explanation">Aikido paid plans at $350–$700/mo and $4,000 pentests.</dd>
+          </div>
+        </dl>
         <p class="scope">Out of scope: Kubernetes and cloud posture.</p>
       </article>
 
-      <article role="tabpanel" class="sheet" id="panel-report" aria-labelledby="tab-report" tabindex="0" hidden>
-        <header class="document-head">
+      <article role="tabpanel" id="panel-report" class="paper" aria-labelledby="tab-report" tabindex="0" hidden>
+        <header class="flex between">
           <div>
+            <div class="brand">Security Hound</div>
             <p class="caption">Sample report · acme-app.dev</p>
-            <p class="digest mono">SHA-256 · 9f4a81c2e7b03d14</p>
           </div>
-          <img src="assets/securityhound.svg" width="80" height="64" alt="Security Hound">
+          <img class="crest" src="assets/bulldog-mark.jpg" alt="" width="84" height="84">
         </header>
-        <h3>Security Coverage Report</h3>
-        <p class="mapping">OWASP Top 10 and SOC 2 CC7.1. No CPA audit.</p>
-        <table aria-label="Control matrix for acme-app.dev">
-          <thead><tr><th scope="col">Control</th><th scope="col">Evidence</th><th scope="col">Verdict</th></tr></thead>
-          <tbody>
-            <tr><td>Cross-tenant isolation</td><td>Two staging accounts isolated</td><td><span class="badge">Verified</span></td></tr>
-            <tr><td>Poisoned AI tools</td><td>Secret exfil prompt blocked</td><td><span class="badge">Blocked</span></td></tr>
-            <tr><td>Supply chain &amp; CI</td><td>0 OSV CVEs · 11 lockfiles</td><td><span class="badge">Clean</span></td></tr>
-            <tr><td>CI pipelines</td><td>No remote shell or secret leaks</td><td><span class="badge">Clean</span></td></tr>
-          </tbody>
-        </table>
-        <div class="report-end">
-          <aside class="limits">
-            <h4>Blind spots</h4>
-            <p>Cloud IAM, live databases and signed-in flows excluded.</p>
-          </aside>
-          <button id="print">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
-              <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/>
-            </svg>
+        <h2>Security coverage report</h2>
+        <p>OWASP Top 10 &amp; SOC 2 CC7.1</p>
+        <dl class="matrix">
+          <div><dt>Cross-tenant isolation</dt><dd>Verified</dd></div>
+          <div><dt>Poisoned AI tools</dt><dd>Blocked</dd></div>
+          <div><dt>Supply chain</dt><dd>0 CVEs / 11 lockfiles</dd></div>
+          <div><dt>CI pipelines</dt><dd>Clean</dd></div>
+        </dl>
+        <aside>
+          <h3>Blind spots</h3>
+          <p>Cloud IAM and live database state are out of scope. This report does not certify compliance.</p>
+        </aside>
+        <div class="report-end flex between">
+          <div>
+            <p class="caption">Signed off by</p>
+            <p class="signature">Acme Engineering</p>
+            <p class="mono">SHA-256 · 9f4a81c2e7b03d14</p>
+          </div>
+          <button class="action" id="print">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
             Print / Save PDF
           </button>
         </div>
       </article>
 
-      <article role="tabpanel" class="letter" id="panel-alert" aria-labelledby="tab-alert" tabindex="0" hidden>
-        <header class="envelope">
-          <p><span>From:</span> alerts@securityhound.dev</p>
-          <h3><span>Subject:</span> <span class="critical">ALERT:</span> Unverified third-party script added on checkout</h3>
-        </header>
-        <p>A new external script loaded without an integrity hash. Lock script sources with CSP and pin trusted hashes with SRI.</p>
-        <div class="line snippet">
-          <code id="header"><span>Content-Security-Policy:</span> default-src 'self'; script-src 'self'; frame-ancestors 'none'</code>
-          <button id="copy" aria-live="polite">Copy</button>
-        </div>
-        <footer class="line">
-          <span class="brand">Security Hound</span>
-          <img class="postmark" src="assets/securityhound-light.svg" alt="" width="88" height="70">
-        </footer>
+      <article role="tabpanel" id="panel-alert" class="mail" aria-labelledby="tab-alert" tabindex="0" hidden>
+        <dl>
+          <div><dt>From:</dt> <dd>alerts@securityhound.dev</dd></div>
+          <div><dt>Subject:</dt> <dd><h2><span class="critical">ALERT:</span> Unverified third-party script added on checkout</h2></dd></div>
+        </dl>
+        <p>Remove the unverified script. Save a reviewed copy as <code>checkout.js</code> on your own site. Run this locally to generate the policy header and matching script tag.</p>
+        <div class="fix-title flex between">CSP + SRI fix <button id="copy" aria-live="polite">Copy</button></div>
+        <pre><code id="fix">node &lt;&lt;'JS'
+const file = require('node:fs').readFileSync('checkout.js')
+const hash = require('node:crypto').createHash('sha384')
+  .update(file).digest('base64')
+const sri = 'sha384-' + hash
+
+console.log("Content-Security-Policy: default-src 'self'; script-src '" + sri + "'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+console.log('&lt;script src="/checkout.js" integrity="' + sri + '"&gt;&lt;/script&gt;')
+JS</code></pre>
       </article>
-      <p class="closer">Ship at AI speed. Know what passed, what failed and what went unchecked.</p>
-    </section>
-  </main>
-  <footer class="wrap site-footer">
-    <p>Security Hound · Local-first verification</p>
-    <nav aria-label="Information">
-      <a href="#privacy">Privacy</a>
-      <a href="#terms">Terms</a>
-      <a href="#support">Support</a>
-    </nav>
-  </footer>
-  <dialog id="privacy" aria-labelledby="privacy-title">
-    <h2 id="privacy-title">Privacy</h2>
-    <p>This preview runs locally. It uses sample results and sends no code or usage data.</p>
-    <button>Close</button>
-  </dialog>
-  <dialog id="terms" aria-labelledby="terms-title">
-    <h2 id="terms-title">Terms</h2>
-    <p>The sample report illustrates what a scan covers. It does not certify compliance or guarantee that a site is secure.</p>
-    <button>Close</button>
-  </dialog>
-  <dialog id="support" aria-labelledby="support-title">
-    <h2 id="support-title">Support</h2>
-    <p>Choose an app to preview the chat. To save the sample report, select Executive report, then Print / Save PDF.</p>
-    <button>Close</button>
-  </dialog>
-  <script>
-    const preview = document.querySelector('#preview');
-    const tabs = [...preview.querySelectorAll('[role="tab"]')];
-    function selectTab(selected) {
-      for (const tab of tabs) {
-        const active = tab === selected;
-        tab.setAttribute('aria-selected', active);
-        tab.tabIndex = active ? 0 : -1;
-        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-      }
-      selected.focus({preventScroll: true});
+    </div>
+  </section>
+</main>
+<footer class="wrap site-footer flex between">
+  <p>Security Hound · Local-first verification</p>
+  <nav class="flex" aria-label="Information">
+    <button aria-haspopup="dialog" aria-controls="privacy">Privacy</button>
+    <button aria-haspopup="dialog" aria-controls="terms">Terms</button>
+    <button aria-haspopup="dialog" aria-controls="support">Support</button>
+  </nav>
+</footer>
+<dialog id="privacy" aria-labelledby="privacy-title">
+  <h2 id="privacy-title">Privacy</h2>
+  <p>This preview uses sample data. It reads no project files and sends no code or usage data.</p>
+  <form method="dialog"><button class="action">Close</button></form>
+</dialog>
+<dialog id="terms" aria-labelledby="terms-title">
+  <h2 id="terms-title">Terms</h2>
+  <p>The sample report shows the scope of one review. It carries an illustrative sign-off and digest. It does not guarantee security or certify compliance.</p>
+  <form method="dialog"><button class="action">Close</button></form>
+</dialog>
+<dialog id="support" aria-labelledby="support-title">
+  <h2 id="support-title">Support</h2>
+  <p>Choose Claude, ChatGPT or Codex to preview a local check. Open a result for details. Select Export Executive PDF, then Print / Save PDF to keep a copy.</p>
+  <form method="dialog"><button class="action">Close</button></form>
+</dialog>
+<script>
+const preview = document.querySelector('#preview');
+const tabs = [...preview.querySelectorAll('[role=tab]')];
+
+function selectTab(tab) {
+  for (const item of tabs) {
+    const selected = item === tab;
+    item.setAttribute('aria-selected', selected);
+    item.tabIndex = selected ? 0 : -1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+  }
+  tab.focus({preventScroll: true});
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    const next = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length]);
+  });
+});
+
+function showPreview(name) {
+  selectTab(document.getElementById('tab-' + name));
+  preview.scrollIntoView({block: 'start'});
+}
+document.querySelectorAll('[data-show]').forEach(button => {
+  button.addEventListener('click', () => showPreview(button.dataset.show));
+});
+
+const apps = document.querySelectorAll('.apps button');
+function selectApp(button) {
+  apps.forEach(app => app.setAttribute('aria-pressed', button === app));
+  const name = button.textContent.trim();
+  document.querySelector('.byline').replaceChildren(button.querySelector('svg').cloneNode(true), name);
+  document.querySelector('#patcher').textContent = name === 'ChatGPT' ? 'Codex' : name;
+}
+selectApp(apps[0]);
+apps.forEach(button => button.addEventListener('click', () => {
+  selectApp(button);
+  showPreview('chat');
+}));
+
+const themes = document.querySelectorAll('[data-theme]');
+function setTheme(light) {
+  document.querySelector('#panel-chat').classList.toggle('light', light);
+  themes.forEach(button => button.setAttribute('aria-pressed', (button.dataset.theme === 'light') === light));
+}
+setTheme(matchMedia('(prefers-color-scheme: light)').matches);
+themes.forEach(button => button.addEventListener('click', () => setTheme(button.dataset.theme === 'light')));
+
+document.querySelectorAll('[aria-haspopup=dialog]').forEach(button => {
+  button.addEventListener('click', () => document.getElementById(button.getAttribute('aria-controls')).showModal());
+});
+document.querySelector('#print').addEventListener('click', () => window.print());
+
+const copy = document.querySelector('#copy');
+const fix = document.querySelector('#fix');
+let reset;
+copy.addEventListener('click', async () => {
+  clearTimeout(reset);
+  try {
+    await navigator.clipboard.writeText(fix.textContent);
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = fix.textContent;
+    field.readOnly = true;
+    copy.after(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* Keep the snippet selectable. */ }
+    field.remove();
+    copy.focus({preventScroll: true});
+    if (!copied) {
+      window.getSelection().selectAllChildren(fix);
+      copy.textContent = 'Copy selected text';
+      return;
     }
-
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => selectTab(tab));
-      tab.addEventListener('keydown', event => {
-        const next = {
-          ArrowLeft: (index + tabs.length - 1) % tabs.length,
-          ArrowRight: (index + 1) % tabs.length,
-          Home: 0,
-          End: tabs.length - 1
-        }[event.key];
-        if (next === undefined) return;
-        event.preventDefault();
-        selectTab(tabs[next]);
-      });
-    });
-
-    function showPreview(name) {
-      selectTab(document.getElementById('tab-' + name));
-      preview.scrollIntoView();
-    }
-    document.querySelectorAll('[data-show]').forEach(control => {
-      control.addEventListener('click', event => {
-        event.preventDefault();
-        showPreview(control.dataset.show);
-      });
-    });
-
-    document.querySelectorAll('.site-footer a').forEach(link => {
-      const dialog = document.querySelector(link.hash);
-      link.addEventListener('click', event => {
-        event.preventDefault();
-        dialog.showModal();
-      });
-      dialog.querySelector('button').addEventListener('click', () => dialog.close());
-    });
-
-    const coverage = document.querySelector('#coverage');
-    const themes = document.querySelectorAll('.themes button');
-    function selectTheme(theme) {
-      themes.forEach(button => button.setAttribute('aria-pressed', button.dataset.theme === theme));
-      coverage.classList.toggle('dark', theme === 'dark');
-      coverage.classList.toggle('light', theme === 'light');
-      coverage.querySelector('img').src = theme === 'dark' ? 'assets/securityhound-light.svg' : 'assets/securityhound.svg';
-    }
-    themes.forEach(button => button.addEventListener('click', () => selectTheme(button.dataset.theme)));
-
-    const apps = document.querySelectorAll('.apps button');
-    const byline = document.querySelector('.byline');
-    function selectApp(selected) {
-      apps.forEach(app => app.setAttribute('aria-pressed', app === selected));
-      byline.replaceChildren(selected.querySelector('svg').cloneNode(true), selected.textContent);
-    }
-    selectApp(apps[0]);
-    apps.forEach(app => app.addEventListener('click', () => {
-      selectApp(app);
-      showPreview('chat');
-    }));
-
-    document.querySelector('#print').addEventListener('click', () => window.print());
-
-    const copy = document.querySelector('#copy');
-    const header = document.querySelector('#header');
-    let reset;
-    copy.addEventListener('click', async () => {
-      clearTimeout(reset);
-      try {
-        await navigator.clipboard.writeText(header.textContent);
-      } catch {
-        const field = document.createElement('textarea');
-        field.value = header.textContent;
-        field.readOnly = true;
-        copy.after(field);
-        field.select();
-        let copied = false;
-        try { copied = document.execCommand('copy'); } catch { /* Manual selection below. */ }
-        field.remove();
-        copy.focus({preventScroll: true});
-        if (!copied) {
-          window.getSelection().selectAllChildren(header);
-          copy.textContent = 'Copy selected text';
-          return;
-        }
-      }
-      copy.textContent = 'Copied';
-      reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2200);
-    });
-  </script>
+  }
+  copy.textContent = 'Copied';
+  reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2200);
+});
+</script>
 </body>
 </html>
