@@ -48,8 +48,8 @@ function buildExportedSinkIndex(texts) {
           sinks.set(fnName, { file: rel, line, paramIndex: i, paramName: p, kind: 'sql-injection', cwe: 'CWE-89' });
           break;
         }
-        // 2. Shell command exec using param
-        if (new RegExp(`\\b(?:exec|execSync|child_process\\.exec)\\s*\\([^\\n;]*\\b${pEsc}\\b`).test(body)) {
+        // 2. Shell command exec using param (avoid matching RegExp.prototype.exec / sql.exec)
+        if (new RegExp(`(?:(?<!\\.)\\b(?:exec|execSync)|child_process\\.exec(?:Sync)?)\\s*\\([^\\n]*\\b${pEsc}\\b`).test(body)) {
           sinks.set(fnName, { file: rel, line, paramIndex: i, paramName: p, kind: 'command-injection', cwe: 'CWE-78' });
           break;
         }
