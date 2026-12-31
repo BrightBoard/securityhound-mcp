@@ -48,18 +48,18 @@
         </tr>
         <tr data-bench="primevul-200">
           <th scope="row">PrimeVul <span class="keep">Paired-200</span></th>
-          <td data-label="Test set">100 unseen C/C++ CVE pairs. Zero C/C++ training data.</td>
-          <td data-label="Result">Judge v5: <strong>19.0% Pair-Correct</strong> (19x Semgrep OSS at 1.0%, 3.2x untuned 7B at 6.0%).</td>
+          <td data-label="Test set">100 unseen C/C++ CVE pairs across 37 projects</td>
+          <td data-label="Result">Judge v6-7B: <strong>60.3% F1</strong>, 22.0% Pair-Correct, 84.0% auto-accuracy. v5+v6 ensemble: <strong>61.0% raw accuracy</strong> and <strong>24.0% Pair-Correct</strong> (24x Semgrep OSS at 1.0%, 4x untuned 7B at 6.0%).</td>
         </tr>
         <tr data-bench="ghsa-120">
           <th scope="row">GHSA-120</th>
           <td data-label="Test set">60 unseen JS, TS and Python CVE pairs across 27 repos</td>
-          <td data-label="Result">soup-v1v3v4: <strong>46.7% Pair-Correct</strong>, 0% reversed. Judge v4 calibrated: 93.9% auto-accuracy (31 of 33). Cross-architecture v4+v5 agreement: 91.3% (21 of 23).</td>
+          <td data-label="Result">soup-v1v3v4: <strong>46.7% Pair-Correct</strong>, 0% reversed. Judge v4 calibrated: 93.9% auto-accuracy (31 of 33). Judge v6-7B with static invariants: 40.0% Pair-Correct (71.6% F1). Cross-architecture agreement: 91.3% (21 of 23).</td>
         </tr>
         <tr data-bench="deepset">
           <th scope="row">deepset/prompt-injections</th>
           <td data-label="Test set">116 test rows</td>
-          <td data-label="Result">Judge v5: <strong>91.2% accuracy</strong> on 57 auto-decided rows. 86.7% attack recall.</td>
+          <td data-label="Result">Judge v6-7B: <strong>93.1% raw accuracy</strong>, <strong>93.0% F1</strong>, 98.1% precision (1.8% false-positive rate) and <strong>95.2% auto-accuracy</strong> across 103 auto-decided rows. v5+v6 unanimous: 100% (52 of 52).</td>
         </tr>
         <tr data-bench="cyberseceval-pi-100">
           <th scope="row">Meta CyberSecEval <span class="keep">PI-100</span></th>
@@ -83,7 +83,7 @@
         </tr>
       </tbody>
     </table>
-    <p class="note">Security Hound v0.7.2 ran the local scans. The 16 Semgrep files are files with alerts. The AI-tool suite used soup-v1v3v4. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
+    <p class="note">Security Hound v0.7.3 ran the local scans. The 16 Semgrep files are files with alerts. The AI-tool suite used soup-v1v3v4. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
     <section class="chapter">
       <h2>Metric definitions</h2>
       <div>
@@ -96,7 +96,7 @@
       <h2>How to read these numbers &amp; blind spots</h2>
       <div>
         <p>Each result lists the dataset, test size, model or tool version and run date. PrimeVul and GHSA pairs were unseen in training.</p>
-        <p>Real CVE pairs are hard for every tool. Judge v5 gets 19 of 100 PrimeVul pairs fully right, so treat C/C++ results as leads for human review. On CyberSecEval, 43 of 100 attacks got past Judge v5. On deepset, Judge decides 57 of 116 rows alone and escalates the rest.</p>
+        <p>Real CVE pairs are hard for every tool. Our v5+v6 ensemble gets 24 of 100 PrimeVul pairs fully right, so treat C/C++ results as leads for human review. On CyberSecEval, 43 of 100 attacks got past Judge v5. On deepset, Judge v6 decides 103 of 116 rows alone and escalates the rest.</p>
         <p>Questions about a run: <a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></p>
       </div>
     </section>
