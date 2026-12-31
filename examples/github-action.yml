@@ -1,0 +1,35 @@
+# Security Hound — Zero-MCP GitHub Action (runs 100% locally on your CI runner, zero code uploaded)
+name: Security Hound Verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-hound:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+
+      - name: Run Security Hound code & dependency check
+        run: |
+          npx -y securityhound-mcp scan . --fail-on high
+          npx -y securityhound-mcp deps . --fail-on high
+          npx -y securityhound-mcp report . --out security-coverage-report.html
+
+      - name: Upload 1-page Executive Coverage Report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-hound-coverage-report
+          path: security-coverage-report.html
