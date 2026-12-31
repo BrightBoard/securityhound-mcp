@@ -397,8 +397,13 @@ export function auditMcpConfigs({
   const findings = [];
   let serversAudited = 0;
   const scannedConfigs = [];
+  const seenRealPaths = new Set();
 
   for (const item of candidateConfigs) {
+    let realp;
+    try { realp = fs.realpathSync(item.path); } catch { realp = path.resolve(item.path); }
+    if (seenRealPaths.has(realp)) continue;
+    seenRealPaths.add(realp);
     let txt;
     try {
       if (fs.statSync(item.path).size > 2_000_000) continue;

@@ -362,7 +362,8 @@ function scanFile(rel, ext, txt, repoAll) {
     // OAuth authorize/callback handler missing cryptographic state parameter (OAuth CSRF / account-linking takeover)
     if (/(?:oauth|auth\/callback|linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2)/i.test(txt)) {
       const mAuthUrl = /(?:linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2|\/oauth\/authorize|oauth\/callback)/i.exec(txt);
-      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt)) {
+      const delegatesToOauthModule = /from\s+['"][^'"]*oauth[^'"]*['"]/i.test(txt) && /\b(?:code_verifier|code_challenge|pkce|state\s*=\s*random|verifyState|takeSocialFlow)\b/i.test(repoAll);
+      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt) && !delegatesToOauthModule) {
         add('sh-oauth-missing-state', 'HIGH', 'CWE-352', mAuthUrl.index, 'OAuth authorization or callback flow lacks cryptographic `state` parameter validation (OAuth CSRF risk)', 'Generate a session-bound random `state` (and PKCE `code_challenge`) on authorize and verify it with `timingSafeEqual` on callback.');
       }
       for (const mRedir of txt.matchAll(/\bredirect_uri\s*[:=]\s*[^\n,;]*(?:req\.(?:query|body)|searchParams\.get)/gi)) {
