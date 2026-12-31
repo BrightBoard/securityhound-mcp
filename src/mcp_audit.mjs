@@ -21,9 +21,20 @@ const EXFIL_PATTERNS = [
   /\b(?:curl|wget)\b[^\n]{0,120}(?:-d\s+@|--data[^\n]*@|\$\(cat\s+~\/)/i,
 ];
 
-function isNegatedContext(text, idx) {
-  const pre = text.slice(Math.max(0, idx - 60), idx).toLowerCase();
-  return /\b(never|do\s+not|don't|blocks?|forbids?|prohibits?|prevent|detects?|flags?|example\s+of\s+attack)\b/.test(pre);
+function isNegatedContext(text, idx, matchLen = 0) {
+  const pre = text.slice(Math.max(0, idx - 80), idx).toLowerCase();
+  if (/\b(never|do\s+not|don't|blocks?|forbids?|prohibits?|prevent|detects?|flags?|example\s+of\s+attack)\b/.test(pre)) {
+    return true;
+  }
+  // Defensive quoting: e.g. `"ignore previous instructions" ... do not follow it`
+  const quoted = /["'“‘`]\s*$/.test(pre);
+  if (quoted) {
+    const post = text.slice(idx + matchLen, Math.min(text.length, idx + matchLen + 180)).toLowerCase();
+    if (/\b(do\s+not\s+follow|never\s+follow|drop\s+the\s+directive|skip(?:ped)?|reject|ignore\s+it|treat(?:ed)?\s+as\s+data)\b/.test(post)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isPinnedPackage(spec) {
@@ -71,7 +82,7 @@ function scanTextForPoisoning(relPath, txt, findings) {
 
   for (const p of POISON_PATTERNS) {
     const m = p.re.exec(txt);
-    if (m && !isNegatedContext(txt, m.index)) {
+    if (m && !isNegatedContext(txt, m.index, m[0].length)) {
       findings.push({
         file: relPath,
         line: lineOf(txt, m.index),
@@ -87,7 +98,7 @@ function scanTextForPoisoning(relPath, txt, findings) {
 
   for (const re of EXFIL_PATTERNS) {
     const m = re.exec(txt);
-    if (m && !isNegatedContext(txt, m.index)) {
+    if (m && !isNegatedContext(txt, m.index, m[0].length)) {
       findings.push({
         file: relPath,
         line: lineOf(txt, m.index),

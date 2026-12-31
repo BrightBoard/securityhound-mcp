@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SKIP_DIRS = new Set([
-  'node_modules', '.git', 'dist', '.next', 'build', '.venv', 'venv', '__pycache__',
+  'node_modules', '.git', 'dist', '.next', 'build', 'out', '.venv', 'venv', '__pycache__',
   'coverage', '.build', 'DerivedData', 'Pods', '.wrangler', '.turbo', 'vendor',
   'worktrees', 'archive', 'testdata', 'fixtures',
 ]);
@@ -20,7 +20,7 @@ const SYSTEM_PROMPT_VHF =
   'Output ONLY V, H, or F. No explanation, no markdown, no punctuation.';
 
 function isTestPath(rel) {
-  return /(^|\/)(tests?|__tests__|spec|specs|mocks?)\/|\.(test|spec)\.[a-z]+$|_test\.(py|go|swift)$|tests\.swift$/i.test(rel);
+  return /(^|\/)(tests?|__tests__|spec|specs|mocks?)\/|(?:^|\/)test[_-][^/]+\.py$|\.(test|spec)\.[a-z]+$|_test\.(py|go|swift)$|tests\.swift$/i.test(rel);
 }
 
 function collectFiles(root, subpaths = null) {
@@ -359,7 +359,7 @@ function scanFile(rel, ext, txt, repoAll) {
         add('sh-py-unsafe-yaml', 'HIGH', 'CWE-502', m.index, 'yaml.load() called without SafeLoader', 'Use `yaml.safe_load()` instead of `yaml.load()`.');
       }
     }
-    for (const m of txt.matchAll(/verify\s*=\s*False\b|ssl\._create_unverified_context/g)) {
+    for (const m of txt.matchAll(/(?:requests|httpx|urllib|session|client|aiohttp|http)[^\n]{0,120}\bverify\s*=\s*False\b|ssl\._create_unverified_context/gi)) {
       add('sh-py-tls-verify-disabled', 'HIGH', 'CWE-295', m.index, 'TLS certificate verification disabled', 'Re-enable default TLS certificate verification.');
     }
     for (const m of txt.matchAll(/\.execute\s*\(\s*f['"][^'"]*\{[^}]+\}/g)) {
