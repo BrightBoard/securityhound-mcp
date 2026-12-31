@@ -87,7 +87,7 @@ function jaccard(a, b) {
 }
 
 export class ExtractionGuard {
-  constructor({ maxPerHour = 400, maxNearDupPairsPerHour = 25, nearDupMin = 0.80, nearDupMax = 0.995 } = {}) {
+  constructor({ maxPerHour = 400, maxNearDupPairsPerHour = 25, nearDupMin = 0.60, nearDupMax = 0.995 } = {}) {
     this.maxPerHour = maxPerHour;
     this.maxNearDupPairsPerHour = maxNearDupPairsPerHour;
     this.nearDupMin = nearDupMin;

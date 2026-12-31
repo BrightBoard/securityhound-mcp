@@ -57,9 +57,22 @@ function shouldFail(findings, failOn) {
   return (findings || []).some((f) => severityRank(f.severity) >= minRank);
 }
 
-function printHumanSummary(title, summary, findings = []) {
+function formatSummary(summary, res = {}) {
+  if (typeof summary === 'string') return summary;
+  if (!summary || typeof summary !== 'object') return 'Scan complete.';
+  const parts = [];
+  if (summary.files_scanned !== undefined) parts.push(`${summary.files_scanned} files scanned`);
+  if (summary.active_findings !== undefined) parts.push(`${summary.active_findings} active findings`);
+  if (summary.packages_audited !== undefined) parts.push(`${summary.packages_audited} packages audited`);
+  if (summary.vulnerable_packages !== undefined) parts.push(`${summary.vulnerable_packages} vulnerable`);
+  if (summary.verdict) parts.unshift(`Verdict: ${summary.verdict}`);
+  if (res.elapsed_ms !== undefined) parts.push(`${res.elapsed_ms} ms`);
+  return parts.length ? parts.join(' · ') : JSON.stringify(summary);
+}
+
+function printHumanSummary(title, summary, findings = [], res = {}) {
   console.log(`\nSecurity Hound · ${title}`);
-  console.log(`${summary}`);
+  console.log(formatSummary(summary, res));
   if (findings.length) {
     console.log('');
     for (const f of findings.slice(0, 25)) {
@@ -93,7 +106,7 @@ export async function runCli(argv) {
     if (asJson) {
       console.log(JSON.stringify(res, null, 2));
     } else {
-      printHumanSummary(`Code scan (${repoPath})`, res.summary, res.findings);
+      printHumanSummary(`Code scan (${repoPath})`, res.summary, res.findings, res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings, flags['fail-on']) ? 1 : 0, result: res };
   }
@@ -105,7 +118,7 @@ export async function runCli(argv) {
     if (asJson) {
       console.log(JSON.stringify(res, null, 2));
     } else {
-      printHumanSummary(`Dependency audit (${repoPath})`, res.summary, findings);
+      printHumanSummary(`Dependency audit (${repoPath})`, res.summary, findings, res);
     }
     return { mode: 'cli', exitCode: shouldFail(findings, flags['fail-on']) ? 1 : 0, result: res };
   }
@@ -120,7 +133,7 @@ export async function runCli(argv) {
     if (asJson) {
       console.log(JSON.stringify(res, null, 2));
     } else {
-      printHumanSummary(`Live URL check (${targetUrl})`, res.summary, res.findings || []);
+      printHumanSummary(`Live URL check (${targetUrl})`, res.summary, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
@@ -130,32 +143,36 @@ export async function runCli(argv) {
     if (asJson) {
       console.log(JSON.stringify(res, null, 2));
     } else {
-      printHumanSummary('AI tool & permission audit', res.summary, res.findings || []);
+      printHumanSummary('AI tool & permission audit', res.summary, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
 
   if (cmd === 'report') {
     const repoPath = path.resolve(pos[0] || '.');
-    const res = await buildCoverageReceipt({
-      repoPath,
-      liveUrl: flags.url || null,
-      checkOsv,
-      includeExecutiveHtml: true,
+    const scanResult = await scanRepository({ repoPath, useLocalJudge: false });
+    const depsResult = await auditDependencies({ repoPath, checkOsv });
+    const liveResult = flags.url ? await auditLiveTarget({ url: String(flags.url) }) : null;
+    const res = buildCoverageReceipt({
+      scanResult,
+      depsResult,
+      liveResult,
+      targetName: path.basename(repoPath),
     });
     if (flags.out) {
       const outPath = path.resolve(String(flags.out));
       fs.writeFileSync(outPath, res.executive_report_html || '', 'utf8');
       if (!asJson) {
-        console.log(`\nSecurity Hound · Coverage report saved to ${outPath}`);
-        console.log(res.summary);
+        console.log(`\nSecurity Hound · Executive coverage report saved to ${outPath}`);
+        console.log(`Verdict: ${res.verdict} · High: ${res.counts?.HIGH ?? 0} · Medium: ${res.counts?.MEDIUM ?? 0} · Low: ${res.counts?.LOW ?? 0} · SHA-256: ${res.attestation_sha256}`);
         console.log('Open the HTML file in any browser and choose Print -> Save as PDF.\n');
       }
     }
     if (asJson) {
       console.log(JSON.stringify(res, null, 2));
     } else if (!flags.out) {
-      printHumanSummary(`Coverage receipt (${repoPath})`, res.summary, []);
+      console.log(`\nSecurity Hound · Coverage receipt (${repoPath})`);
+      console.log(`Verdict: ${res.verdict} · High: ${res.counts?.HIGH ?? 0} · Medium: ${res.counts?.MEDIUM ?? 0} · Low: ${res.counts?.LOW ?? 0} · SHA-256: ${res.attestation_sha256}\n`);
     }
     return { mode: 'cli', exitCode: 0, result: res };
   }
