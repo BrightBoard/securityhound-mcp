@@ -277,3 +277,53 @@ test('v0.2.3 catches unverified webhooks, timing-attack secret compares, and wil
   });
   assert.equal(mcpAudit.result.structuredContent.summary.active_findings, 0, JSON.stringify(mcpAudit.result.structuredContent.findings));
 });
+
+test('v0.3.0 catches cross-file SQLi/IDOR, missing auth middleware on sibling routes, and TOCTOU payment race', async t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sechound-v030-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(tmp, 'src/lib'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'src/routes'), { recursive: true });
+
+  // Exported helpers with dangerous SQL sink + unscoped IDOR delete
+  fs.writeFileSync(
+    path.join(tmp, 'src/lib/db.js'),
+    'export async function runReport(db, filter) {\n' +
+    '  return db.query(`SELECT * FROM invoices WHERE status = ${filter}`);\n' +
+    '}\n' +
+    'export async function deleteInvoice(prisma, invoiceId) {\n' +
+    '  return prisma.invoice.findByIdAndDelete(invoiceId);\n' +
+    '}\n'
+  );
+  // Protected sibling route (establishes repo auth convention)
+  fs.writeFileSync(
+    path.join(tmp, 'src/routes/admin-list.js'),
+    'import { requireAuth } from "../lib/auth.js";\n' +
+    'app.post("/api/admin/list", requireAuth, async (req, res) => { return res.json({ ok: true }); });\n'
+  );
+  // Unprotected sensitive route + cross-file taint + cross-file IDOR + TOCTOU payment race
+  fs.writeFileSync(
+    path.join(tmp, 'src/routes/billing.js'),
+    'import { runReport, deleteInvoice } from "../lib/db.js";\n' +
+    'app.post("/api/billing/refund", async (req, res) => {\n' +
+    '  const status = req.query.status;\n' +
+    '  await runReport(db, status);\n' +
+    '  await deleteInvoice(prisma, req.params.id);\n' +
+    '  if (wallet.balance >= amount) {\n' +
+    '    await db.wallets.update({ balance: wallet.balance - amount });\n' +
+    '  }\n' +
+    '});\n'
+  );
+
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const scan = await handleJsonRpc({
+    jsonrpc: '2.0', id: 25, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { repo_path: tmp } },
+  });
+  const data = scan.result.structuredContent;
+  const rules = new Set(data.findings.map(f => f.rule));
+  assert.ok(rules.has('sh-crossfile-taint-sink'), 'expected sh-crossfile-taint-sink');
+  assert.ok(rules.has('sh-crossfile-idor'), 'expected sh-crossfile-idor');
+  assert.ok(rules.has('sh-unprotected-sensitive-route'), 'expected sh-unprotected-sensitive-route');
+  assert.ok(rules.has('sh-toctou-payment-race'), 'expected sh-toctou-payment-race');
+  assert.equal(data.coverage_receipt.cross_file_stats.exported_sinks_indexed, 2);
+});

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { scanCrossFile } from './multifile.mjs';
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', 'dist', '.next', 'build', 'out', '.venv', 'venv', '__pycache__',
@@ -404,7 +405,7 @@ function scanFile(rel, ext, txt, repoAll) {
   return hits;
 }
 
-async function triageWithOllama(repoName, finding, context, ollamaUrl, model) {
+async function triageWithOllama(repoName, finding, context, ollamaUrl, model, calibration = null) {
   const prompt =
     `Repo: ${repoName}\nFile: ${finding.file}:${finding.line}\n` +
     `Rule: ${finding.rule} (${finding.severity})\nClaim: ${finding.claim}\n\n` +
@@ -438,15 +439,27 @@ async function triageWithOllama(repoName, finding, context, ollamaUrl, model) {
   if (sum > 0) {
     probs.V /= sum; probs.H /= sum; probs.F /= sum;
   }
-  const ranked = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+  // Apply post-hoc Temperature Scaling + Conformal Abstention threshold when calibrated
+  const T = Number(calibration?.temperature_T) > 0 ? Number(calibration.temperature_T) : 1.0;
+  const tau = Number(calibration?.conformal_abstention?.tau) > 0 ? Number(calibration.conformal_abstention.tau) : 0.80;
+  const eps = 1e-12;
+  const scaledLogits = Object.fromEntries(Object.entries(probs).map(([k, v]) => [k, Math.log(Math.max(v, eps)) / T]));
+  const maxL = Math.max(...Object.values(scaledLogits));
+  const exps = Object.fromEntries(Object.entries(scaledLogits).map(([k, v]) => [k, Math.exp(v - maxL)]));
+  const expSum = Object.values(exps).reduce((a, b) => a + b, 0) || 1;
+  const calProbs = Object.fromEntries(Object.entries(exps).map(([k, v]) => [k, v / expSum]));
+
+  const ranked = Object.entries(calProbs).sort((a, b) => b[1] - a[1]);
   const [verdict, prob] = ranked[0];
   const margin = prob - ranked[1][1];
-  const escalate = prob < 0.80 || margin < 0.40;
+  const escalate = prob < tau || (T === 1.0 && margin < 0.40);
   return {
     verdict: escalate ? 'UNCLEAR_ESCALATE' : verdict,
     top_label: verdict,
     prob: Number(prob.toFixed(4)),
     margin: Number(margin.toFixed(4)),
+    temperature_T: T,
+    conformal_tau: tau,
     escalate,
   };
 }
@@ -457,10 +470,15 @@ export async function scanRepository({
   useLocalJudge = false,
   ollamaUrl = process.env.SECURITYHOUND_OLLAMA_URL || 'http://127.0.0.1:11434/api/chat',
   judgeModel = process.env.SECURITYHOUND_JUDGE_MODEL || 'qwen3.5:4b',
+  calibrationPath = process.env.SECURITYHOUND_CALIBRATION_JSON || null,
 }) {
   const root = path.resolve(repoPath);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     throw new Error(`Repository path does not exist or is not a directory: ${root}`);
+  }
+  let calibration = null;
+  if (calibrationPath && fs.existsSync(calibrationPath)) {
+    try { calibration = JSON.parse(fs.readFileSync(calibrationPath, 'utf8')); } catch {}
   }
   const t0 = Date.now();
   const files = collectFiles(root, subpaths);
@@ -486,6 +504,12 @@ export async function scanRepository({
       rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
     }
   }
+  // Cross-file analysis: exported taint sinks, cross-file IDOR, missing auth middleware on sibling routes, TOCTOU payment races
+  const crossFile = scanCrossFile(texts);
+  for (const cf of crossFile.findings) {
+    const entry = texts.get(cf.file);
+    rawFindings.push({ ...cf, context: entry ? buildDataflowContext(entry.txt, cf.line) : '' });
+  }
 
   let judgeStatus = 'disabled';
   const findings = [];
@@ -494,8 +518,8 @@ export async function scanRepository({
   for (const f of rawFindings) {
     if (useLocalJudge) {
       try {
-        const t = await triageWithOllama(path.basename(root), f, f.context, ollamaUrl, judgeModel);
-        judgeStatus = `ollama:${judgeModel}`;
+        const t = await triageWithOllama(path.basename(root), f, f.context, ollamaUrl, judgeModel, calibration);
+        judgeStatus = calibration ? `ollama:${judgeModel} (calibrated T=${t.temperature_T}, tau=${t.conformal_tau})` : `ollama:${judgeModel}`;
         if (t.verdict === 'F' && !t.escalate) {
           suppressed++;
           continue;
@@ -542,10 +566,16 @@ export async function scanRepository({
         'GitHub Actions unpinned action tags and pull_request_target command injection',
         'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
         'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
+        'Cross-file exported-helper taint tracking (SQLi/CMDi/SSRF/path-traversal), cross-file IDOR, missing auth middleware on sibling routes, and TOCTOU balance/payment races',
         'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',
       ],
+      cross_file_stats: {
+        exported_sinks_indexed: crossFile.exported_sinks_indexed,
+        route_files_audited: crossFile.route_files_audited,
+        protected_routes_seen: crossFile.protected_routes_seen,
+      },
       blind_spots: [
-        'Single-file + 1-hop static analysis only: does not trace deep cross-file business-logic IDOR/BOLA, missing auth middleware across separate router files, or payment/coupon race conditions',
+        'Static call-graph covers direct ES module exports and sibling route patterns; dynamic runtime reflection, multi-service RPC boundaries, and complex multi-step business-logic workflows still need runtime tests',
         'Does not inspect private runtime environment variables, cloud IAM dashboards, or database state',
         'Run securityhound_audit_deps for third-party packages and securityhound_audit_live for deployed TLS/headers',
       ],
