@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, verifyResult = null }) {
+export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, tenantIsolation = null, verifyResult = null }) {
   const checked = [];
   const blindSpots = [];
   let high = 0, medium = 0, low = 0;
@@ -44,6 +44,16 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     medium += mcpAudit.summary.by_severity.MEDIUM || 0;
     low += mcpAudit.summary.by_severity.LOW || 0;
     blindSpots.push(...(mcpAudit.blind_spots || []));
+  }
+
+  if (tenantIsolation) {
+    checked.push(`Active staging account-isolation & OAuth audit (${tenantIsolation.target}): ${tenantIsolation.isolated_endpoints}/${tenantIsolation.endpoints_tested} endpoints isolated, oauth_checked=${Boolean(tenantIsolation.oauth_check)}, findings=${tenantIsolation.findings.length}`);
+    for (const f of tenantIsolation.findings || []) {
+      if (f.severity === 'HIGH') high++;
+      else if (f.severity === 'MEDIUM') medium++;
+      else low++;
+    }
+    blindSpots.push(...(tenantIsolation.blind_spots || []));
   }
 
   if (verifyResult) {

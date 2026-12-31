@@ -348,6 +348,33 @@ function scanFile(rel, ext, txt, repoAll) {
     if (mCorsWild && /['"]Access-Control-Allow-Credentials['"]\s*[:=,]\s*(?:['"]true['"]|true)/i.test(txt)) {
       add('sh-cors-wildcard-credentials', 'HIGH', 'CWE-942', mCorsWild.index, 'Wildcard CORS origin (`*`) configured alongside `Access-Control-Allow-Credentials: true`', 'Replace `*` with an explicit allowlist of trusted origins when credentials are enabled.');
     }
+
+    // OAuth token stored in browser localStorage / sessionStorage (XSS instant account takeover)
+    for (const m of txt.matchAll(/\b(?:localStorage|sessionStorage)\.setItem\s*\(\s*['"][^'"]*(?:access_?token|refresh_?token|oauth|linkedin_?token|meta_?token|session_?token|id_?token|jwt|auth_?token)[^'"]*['"]/gi)) {
+      add('sh-oauth-token-in-client-storage', 'HIGH', 'CWE-922', m.index, 'OAuth or session token stored in browser localStorage/sessionStorage (readable by any XSS script)', 'Store OAuth/session tokens strictly on the server or inside `HttpOnly; Secure; SameSite=Lax` cookies.');
+    }
+
+    // OAuth authorize/callback handler missing cryptographic state parameter (OAuth CSRF / account-linking takeover)
+    if (/(?:oauth|auth\/callback|linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2)/i.test(txt)) {
+      const mAuthUrl = /(?:linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2|\/oauth\/authorize|oauth\/callback)/i.exec(txt);
+      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt)) {
+        add('sh-oauth-missing-state', 'HIGH', 'CWE-352', mAuthUrl.index, 'OAuth authorization or callback flow lacks cryptographic `state` parameter validation (OAuth CSRF risk)', 'Generate a session-bound random `state` (and PKCE `code_challenge`) on authorize and verify it with `timingSafeEqual` on callback.');
+      }
+      for (const mRedir of txt.matchAll(/\bredirect_uri\s*[:=]\s*[^\n,;]*(?:req\.(?:query|body)|searchParams\.get)/gi)) {
+        const win = txt.slice(Math.max(0, mRedir.index - 220), mRedir.index + 220);
+        if (!/ALLOWED_REDIRECT|allowlist|startsWith\s*\(\s*['"]\/['"]\s*\)/i.test(win)) {
+          add('sh-oauth-open-redirect-uri', 'HIGH', 'CWE-601', mRedir.index, 'OAuth `redirect_uri` taken dynamically from request input without strict origin allowlist', 'Hardcode or strictly allowlist exact OAuth callback URLs on the server.');
+        }
+      }
+    }
+
+    // Session/auth cookie set without HttpOnly or Secure flag
+    for (const m of txt.matchAll(/res\.cookie\s*\(\s*['"](?:[^'"]*(?:session|auth|token|sid|jwt|oauth)[^'"]*)['"]\s*,[^,]+,\s*\{([^}]+)\}/gi)) {
+      const opts = m[1];
+      if (!/httpOnly\s*:\s*true/i.test(opts) || !/secure\s*:\s*true/i.test(opts)) {
+        add('sh-cookie-missing-flags', 'MEDIUM', 'CWE-614', m.index, 'Auth/session cookie set without both `httpOnly: true` and `secure: true`', 'Set `{ httpOnly: true, secure: true, sameSite: "lax" }` on all auth and session cookies.');
+      }
+    }
   }
 
   // GitHub Actions workflow supply-chain & injection rules

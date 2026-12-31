@@ -5,6 +5,7 @@ import { auditLiveTarget } from './live.mjs';
 import { verifyFix } from './verify.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 import { auditMcpConfigs } from './mcp_audit.mjs';
+import { testTenantIsolation } from './tenant_isolation.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
@@ -335,6 +336,83 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: 'securityhound_test_tenant_isolation',
+    title: 'Test account isolation',
+    description:
+      'Tests an authorized staging app with two accounts to verify one user cannot read another user data and checks OAuth redirect safety. ' +
+      'Runs read-only GET and HEAD checks without printing tokens. ' +
+      'For static source scans, use securityhound_scan_repo.',
+    annotations: {
+      title: 'Test account isolation',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['baseUrl', 'authorizedStaging'],
+      properties: {
+        baseUrl: {
+          type: 'string',
+          minLength: 8,
+          maxLength: 512,
+          description: 'Authorized staging HTTPS URL or local dev URL (example: "https://staging.example.com").',
+        },
+        authorizedStaging: {
+          type: 'boolean',
+          description: 'Must be true to confirm written authorization to test this staging target (example: true).',
+        },
+        tenantAToken: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2048,
+          description: 'Test account A bearer token used to probe Tenant B paths without printing the token (example: "test_token_a").',
+        },
+        tenantBToken: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2048,
+          description: 'Optional test account B bearer token to confirm positive 200 baseline (example: "test_token_b").',
+        },
+        tenantBResources: {
+          type: 'array',
+          maxItems: 20,
+          items: { type: 'string', minLength: 1, maxLength: 256 },
+          description: 'Read-only GET paths owned by test account B (example: ["/api/accounts/acct_b/posts"]).',
+        },
+        tenantBCanaries: {
+          type: 'array',
+          maxItems: 10,
+          items: { type: 'string', minLength: 1, maxLength: 128 },
+          description: 'Optional non-sensitive canary strings unique to account B to confirm leakage (example: ["tenant_b_marker"]).',
+        },
+        oauthAuthorizePath: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 256,
+          description: 'Optional OAuth authorize path to verify state CSRF and redirect_uri allowlisting (example: "/api/oauth/linkedin/start").',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['target', 'verdict', 'read_only_mode', 'endpoints_tested', 'isolated_endpoints', 'checks', 'findings'],
+      properties: {
+        target: { type: 'string' },
+        verdict: { type: 'string' },
+        read_only_mode: { type: 'boolean' },
+        endpoints_tested: { type: 'number' },
+        isolated_endpoints: { type: 'number' },
+        checks: { type: 'array', items: { type: 'object' } },
+        oauth_check: { type: ['object', 'null'] },
+        findings: { type: 'array', items: { type: 'object' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
 ];
 
 function normalizeArgs(name, rawArgs) {
@@ -373,6 +451,30 @@ function normalizeArgs(name, rawArgs) {
     a.includeMcpAudit = a.include_mcp_audit;
     delete a.include_mcp_audit;
   }
+  if (name === 'securityhound_test_tenant_isolation') {
+    if (a.baseUrl === undefined && typeof (a.base_url ?? a.url ?? a.staging_url) === 'string') {
+      a.baseUrl = a.base_url ?? a.url ?? a.staging_url;
+      delete a.base_url; delete a.url; delete a.staging_url;
+    }
+    if (a.authorizedStaging === undefined && typeof a.authorized_staging === 'boolean') {
+      a.authorizedStaging = a.authorized_staging; delete a.authorized_staging;
+    }
+    if (a.tenantAToken === undefined && typeof a.tenant_a_token === 'string') {
+      a.tenantAToken = a.tenant_a_token; delete a.tenant_a_token;
+    }
+    if (a.tenantBToken === undefined && typeof a.tenant_b_token === 'string') {
+      a.tenantBToken = a.tenant_b_token; delete a.tenant_b_token;
+    }
+    if (a.tenantBResources === undefined && Array.isArray(a.tenant_b_resources)) {
+      a.tenantBResources = a.tenant_b_resources; delete a.tenant_b_resources;
+    }
+    if (a.tenantBCanaries === undefined && Array.isArray(a.tenant_b_canaries)) {
+      a.tenantBCanaries = a.tenant_b_canaries; delete a.tenant_b_canaries;
+    }
+    if (a.oauthAuthorizePath === undefined && typeof a.oauth_authorize_path === 'string') {
+      a.oauthAuthorizePath = a.oauth_authorize_path; delete a.oauth_authorize_path;
+    }
+  }
   return a;
 }
 
@@ -401,6 +503,15 @@ function validateArgs(name, args) {
   if (name === 'securityhound_verify_fix') return checkStr('repoPath', true) || checkStrArr('changedFiles') || checkStr('testCommand', false, 1, 256);
   if (name === 'securityhound_receipt') return checkStr('repoPath', false) || checkStr('liveUrl', false, 8);
   if (name === 'securityhound_audit_mcp_config') return checkStr('repoPath', false) || checkStrArr('extraPaths', 20);
+  if (name === 'securityhound_test_tenant_isolation') {
+    return checkStr('baseUrl', true, 8)
+      || (typeof args.authorizedStaging !== 'boolean' ? 'Argument "authorizedStaging" must be a boolean.' : null)
+      || checkStr('tenantAToken', false, 1, 2048)
+      || checkStr('tenantBToken', false, 1, 2048)
+      || checkStrArr('tenantBResources', 20)
+      || checkStrArr('tenantBCanaries', 10)
+      || checkStr('oauthAuthorizePath', false, 1, 256);
+  }
   return `Unknown tool: ${name}`;
 }
 
@@ -465,6 +576,18 @@ function formatMarkdown(name, data) {
       : 'Next: run `securityhound_scan_repo` to audit your application code.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_test_tenant_isolation') {
+    const lines = [
+      `Verdict: ${data.verdict} — ${data.target} (${data.isolated_endpoints}/${data.endpoints_tested} endpoints isolated, ${data.findings.length} findings)`,
+    ];
+    for (const f of data.findings.slice(0, 20)) {
+      lines.push(`- **[${f.severity}]** \`${f.endpoint}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
+    lines.push(data.findings.length > 0
+      ? 'Next: scope the failing endpoints by authenticated tenant ID and re-run `securityhound_test_tenant_isolation`.'
+      : 'Next: include this verified isolation check inside `securityhound_receipt`.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -498,6 +621,16 @@ async function dispatchTool(name, args = {}) {
         repoPath: args.repoPath ?? null,
         includeUserHarnesses: args.includeUserHarnesses !== false,
         extraPaths: args.extraPaths ?? [],
+      });
+    case 'securityhound_test_tenant_isolation':
+      return await testTenantIsolation({
+        baseUrl: args.baseUrl,
+        authorizedStaging: args.authorizedStaging === true,
+        tenantAToken: args.tenantAToken ?? null,
+        tenantBToken: args.tenantBToken ?? null,
+        tenantBResources: args.tenantBResources ?? [],
+        tenantBCanaries: args.tenantBCanaries ?? [],
+        oauthAuthorizePath: args.oauthAuthorizePath ?? null,
       });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;

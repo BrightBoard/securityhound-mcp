@@ -96,7 +96,7 @@ test('stdio MCP server scans, verifies fix, audits deps/SRI, blocks SSRF, and bu
   assert.equal(init.result.serverInfo.name, 'securityhound-mcp');
 
   const list = await client.call('tools/list');
-  assert.equal(list.result.tools.length, 6);
+  assert.equal(list.result.tools.length, 7);
 
   // Scan vulnerable repo
   const scanRes = await client.call('tools/call', {
@@ -393,4 +393,103 @@ test('v0.4.0 parses pnpm/yarn/uv/poetry/go.sum/Cargo lockfiles, catches slopsqua
   assert.match(rec.attestation_sha256, /^[0-9a-f]{16}$/);
   assert.match(rec.pr_comment_markdown, /Security Hound Receipt/);
   assert.match(rec.pr_comment_markdown, /0 source lines uploaded/);
+});
+
+test('v0.5.0 catches static OAuth/cookie bugs and empirically proves live multi-tenant IDOR + OAuth state/redirect flaws on staging', async t => {
+  const http = await import('node:http');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sechound-v050-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  // 1. Static OAuth & session-cookie flaws
+  fs.writeFileSync(
+    path.join(tmp, 'oauth.js'),
+    'export function startLinkedin(req, res) {\n' +
+    '  const redirect_uri = req.query.redirect_uri;\n' +
+    '  localStorage.setItem("linkedin_access_token", req.body.token);\n' +
+    '  res.cookie("auth_session", "abc", { httpOnly: false, secure: false });\n' +
+    '  return res.redirect(`https://www.linkedin.com/oauth/v2/authorization?client_id=123&redirect_uri=${redirect_uri}`);\n' +
+    '}\n'
+  );
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const staticScan = await handleJsonRpc({
+    jsonrpc: '2.0', id: 40, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { repo_path: tmp } },
+  });
+  const staticRules = new Set(staticScan.result.structuredContent.findings.map(f => f.rule));
+  assert.ok(staticRules.has('sh-oauth-token-in-client-storage'), 'expected sh-oauth-token-in-client-storage');
+  assert.ok(staticRules.has('sh-oauth-missing-state'), 'expected sh-oauth-missing-state');
+  assert.ok(staticRules.has('sh-oauth-open-redirect-uri'), 'expected sh-oauth-open-redirect-uri');
+  assert.ok(staticRules.has('sh-cookie-missing-flags'), 'expected sh-cookie-missing-flags');
+
+  // 2. Live local mock staging server with BOTH vulnerable and properly isolated endpoints
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://127.0.0.1');
+    const auth = req.headers.authorization || '';
+    if (u.pathname === '/api/linkedin/tenant-b-leaked') {
+      // Vulnerable: accepts Tenant A token AND sets insecure session cookie
+      res.setHeader('Set-Cookie', 'session_id=xyz; Path=/');
+      if (auth === 'Bearer tok_a' || auth === 'Bearer tok_b') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ account: 'tenant_b_linkedin_secret_marker' }));
+        return;
+      }
+      res.writeHead(401); res.end('Unauthorized'); return;
+    }
+    if (u.pathname === '/api/linkedin/tenant-b-safe') {
+      // Safe: strictly allows ONLY Tenant B
+      if (auth === 'Bearer tok_b') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ account: 'tenant_b_only' }));
+        return;
+      }
+      res.writeHead(403); res.end('Forbidden'); return;
+    }
+    if (u.pathname === '/api/oauth/start') {
+      // Vulnerable OAuth: omits state AND reflects arbitrary redirect_uri
+      const r = u.searchParams.get('redirect_uri') || 'https://app.example.com/cb';
+      res.writeHead(302, { Location: `https://www.linkedin.com/oauth/v2/authorization?client_id=1&redirect_uri=${encodeURIComponent(r)}` });
+      res.end(); return;
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const { port } = server.address();
+
+  // Must refuse without authorized_staging: true
+  const refused = await handleJsonRpc({
+    jsonrpc: '2.0', id: 41, method: 'tools/call',
+    params: { name: 'securityhound_test_tenant_isolation', arguments: { base_url: `http://127.0.0.1:${port}`, authorized_staging: false } },
+  });
+  assert.equal(refused.result.isError, true);
+
+  // Authorized run empirically catches leaked IDOR, insecure cookie, missing OAuth state, and open redirect_uri — while passing the safe route
+  const liveIso = await handleJsonRpc({
+    jsonrpc: '2.0', id: 42, method: 'tools/call',
+    params: {
+      name: 'securityhound_test_tenant_isolation',
+      arguments: {
+        base_url: `http://127.0.0.1:${port}`,
+        authorized_staging: true,
+        tenant_a_token: 'tok_a',
+        tenant_b_token: 'tok_b',
+        tenant_b_resources: ['/api/linkedin/tenant-b-leaked', '/api/linkedin/tenant-b-safe'],
+        tenant_b_canaries: ['tenant_b_linkedin_secret_marker'],
+        oauth_authorize_path: '/api/oauth/start',
+      },
+    },
+  });
+  const iso = liveIso.result.structuredContent;
+  assert.equal(iso.verdict, 'ACTION_REQUIRED_HIGH');
+  assert.equal(iso.endpoints_tested, 2);
+  assert.equal(iso.isolated_endpoints, 1);
+  // Ensure tokens NEVER appear anywhere in response text or JSON
+  const rawBlob = JSON.stringify(liveIso);
+  assert.equal(rawBlob.includes('tok_a'), false, 'tenantAToken must never leak into output');
+  assert.equal(rawBlob.includes('tok_b'), false, 'tenantBToken must never leak into output');
+  const isoRules = new Set(iso.findings.map(f => f.rule));
+  assert.ok(isoRules.has('sh-live-cross-tenant-idor'), 'expected sh-live-cross-tenant-idor');
+  assert.ok(isoRules.has('sh-live-insecure-session-cookie'), 'expected sh-live-insecure-session-cookie');
+  assert.ok(isoRules.has('sh-live-oauth-missing-state'), 'expected sh-live-oauth-missing-state');
+  assert.ok(isoRules.has('sh-live-oauth-open-redirect-uri'), 'expected sh-live-oauth-open-redirect-uri');
 });
