@@ -110,7 +110,7 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
   // Compact 8-line shareable GitHub PR / customer trust block
   const prCommentMarkdown = [
     `### Security Hound Receipt — \`${verdict}\``,
-    `**Attack Vector Exposure:** \`${attackVectorScore.exposed_pct}%\` (Grade \`${attackVectorScore.grade}\`) | **Findings:** ${high} High · ${medium} Medium · ${low} Low | **Digest:** \`sha256:${attestationSha256}\``,
+    `**Attack Vector Exposure:** \`${attackVectorScore.exposed_pct}%\` (Grade \`${attackVectorScore.grade}\`) | **Findings:** ${high} High · ${medium} Medium · ${low} Low | **Digest:** \`sha256:${attestationSha256}\` | **Local-only:** 0 source lines uploaded`,
     `**Checked:** ${checked.join(' · ')}`,
     `**Honest Blind Spots:** ${uniqueBlindSpots.slice(0, 2).join(' · ')}`,
     `*Automated local check via Security Hound (not a formal penetration test).*`,
