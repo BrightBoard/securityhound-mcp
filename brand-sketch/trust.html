@@ -67,6 +67,12 @@
           <td data-label="Destination">Public registry or your own cloud API</td>
           <td data-label="Can I opt out?">Yes, pass <code>offline: true</code> or run local code scans only</td>
         </tr>
+        <tr>
+          <th scope="row">Anonymous Hive-Mind threat telemetry (opt-in locally)</th>
+          <td data-label="What leaves">Allowlisted rule IDs, CWE counts, exposure grade, and public unscoped malicious package names only (0 bytes of source code, file paths, repo names, secrets, or private <code>@org/</code> packages)</td>
+          <td data-label="Destination"><code>mcp.securityhound.dev/hivemind</code></td>
+          <td data-label="Can I opt out?">Off by default locally (enable with <code>SECHOUND_HIVEMIND=1</code>); anonymous rule-count aggregates only on hosted MCP</td>
+        </tr>
       </tbody>
     </table>
     <p class="note">Your AI app (Claude, ChatGPT or Codex) follows its own data terms for the results it shows you.</p>

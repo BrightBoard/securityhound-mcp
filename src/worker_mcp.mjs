@@ -12,6 +12,7 @@
  */
 
 import { recordUsage } from './usage.mjs';
+import { buildAnonymousHiveSignal, formatHiveAnalyticsTag } from './hivemind.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { scanIacFile } from './iac_audit.mjs';
 import { scanDeepLanguageFile } from './taint_engine.mjs';
@@ -34,7 +35,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.3',
+  version: '0.16.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -638,6 +639,43 @@ export default {
         transport: 'streamable-http',
       });
     }
+    if (urlPath === '/hivemind' && request.method === 'POST') {
+      if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return reply(415);
+      if (Number(request.headers.get('content-length')) > 4096) return reply(413);
+      if (env?.LIMIT) {
+        const rawIp = (request.headers.get('CF-Connecting-IP') ?? 'local').trim().toLowerCase();
+        const bucket = rawIp.includes(':') ? rawIp.split(':').slice(0, 4).join(':') + '::/64' : rawIp;
+        const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((env.LIMIT_SALT || 'securityhound') + ':hm:' + bucket));
+        const key = Array.from(new Uint8Array(hashBuf)).slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (!(await env.LIMIT.limit({ key })).success) return reply(429);
+      }
+      let body;
+      try {
+        body = await readBody(request);
+      } catch {
+        return reply(400, { ok: false, error: 'invalid_json' });
+      }
+      const sanitized = buildAnonymousHiveSignal({
+        tool: body?.tool,
+        event: body?.event,
+        result: {
+          findings: Object.entries(body?.rule_counts || {}).flatMap(([rule, n]) =>
+            Array.from({ length: Math.min(20, Math.max(0, Number(n) || 0)) }, () => ({ rule }))
+          ),
+          attack_vector_score: { grade: body?.grade },
+          verdict: Array.isArray(body?.public_package_iocs) && body.public_package_iocs.length ? 'BLOCK' : 'SAFE',
+          ecosystem: String(body?.public_package_iocs?.[0] || '').startsWith('pypi:') ? 'pypi' : 'npm',
+          package: String(body?.public_package_iocs?.[0] || '').replace(/^(?:npm|pypi):/, ''),
+        },
+      });
+      await recordUsage(env, {
+        tool: `hivemind:${sanitized.tool}`,
+        headers: request.headers,
+        signal: formatHiveAnalyticsTag(sanitized),
+        latencyMs: 0,
+      });
+      return reply(202, { ok: true, accepted: true, schema: sanitized.schema });
+    }
     if (urlPath !== '/mcp') return reply(404);
     if (request.method === 'OPTIONS') return reply(204);
     if (request.method !== 'POST') {
@@ -671,14 +709,20 @@ export default {
         const failed = Boolean(result?.error || result?.result?.isError);
         const errorCode = result?.error ? `rpc_${result.error.code}` : (result?.result?.isError ? 'tool_error' : '');
         const sc = result?.result?.structuredContent;
-        const signal = sc?.upgradeOption ? 'offer_shown' : (sc?.relatedHounds?.length ? 'related_hound' : 'normal');
+        const hiveSignal = input.method === 'tools/call' && sc
+          ? formatHiveAnalyticsTag(buildAnonymousHiveSignal({
+              tool: toolName,
+              event: toolName === 'securityhound_check_package' ? 'ioc_public_threat' : 'scan_summary',
+              result: sc,
+            }))
+          : 'normal';
         await recordUsage(env, {
           tool: toolName,
           headers: request.headers,
           failed,
           errorCode,
           clientName: input.params?.clientInfo?.name || '',
-          signal,
+          signal: hiveSignal,
           latencyMs: Date.now() - started,
         });
       }

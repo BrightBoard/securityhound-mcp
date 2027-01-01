@@ -13,11 +13,12 @@ import { verifyExploitSurface } from './active_verify.mjs';
 import { auditCloudPosture } from './cloud_audit.mjs';
 import { computeAttackVectorScore } from './attack_graph.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
+import { maybeEmitLocalHiveSignal } from './hivemind.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.3',
+  version: '0.16.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -1187,6 +1188,11 @@ export async function handleJsonRpc(msg) {
     try {
       const rawResult = await dispatchTool(toolName, toolArgs);
       const result = enrichResult(toolName, rawResult);
+      void maybeEmitLocalHiveSignal({
+        tool: toolName,
+        result,
+        event: toolName === 'securityhound_verify_fix' ? 'fix_verified' : (toolName === 'securityhound_check_package' ? 'ioc_public_threat' : 'scan_summary'),
+      });
       const md = formatMarkdown(toolName, result);
       const domainPitch = (toolName === 'securityhound_audit_live' || toolName === 'securityhound_audit_cloud') ? DOMAIN_CROSS_PITCH : '';
       const extra = domainPitch + buildContextualUpgradeCue(toolName, result);

@@ -44,6 +44,7 @@
         <p>Source code stays on your machine by default. We store nothing from your scans. If you explicitly enable <code>SECHOUND_<wbr>ALLOW_<wbr>REMOTE_<wbr>JUDGE=1</code> and choose a remote Guard endpoint, it receives code context.</p>
         <p>Dependency checks and coverage receipts send lockfile package names, versions and ecosystems to <code>api.osv.dev</code> by default. This can include private package names. Pass <code>checkOsv: false</code> to keep that metadata local.</p>
         <p>The optional live URL check sends GET and HEAD requests only to the host you enter. Your AI app applies its own terms to results it displays. See the <a href="./trust.html">data boundary</a>.</p>
+        <p><strong>Anonymous Hive-Mind improvement:</strong> Local CLI scans send 0 bytes by default. If you opt in with <code>SECHOUND_HIVEMIND=1</code>, or when you use the hosted MCP at <code>mcp.securityhound.dev</code>, we record strictly allowlisted anonymous metadata (rule IDs, CWE counts, exposure grade, and public unscoped malicious package names) to cut false alarms and vaccinate all users against new public supply-chain threats. Zero source code, file paths, secrets, private scoped packages, or personal data are ever stored.</p>
       </div>
     </section>
     <section class="chapter">
