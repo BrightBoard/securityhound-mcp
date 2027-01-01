@@ -45,9 +45,9 @@ export const SERVER_INFO = {
 };
 
 export const SERVER_INSTRUCTIONS =
-  'Security Hound audits live URLs, npm/PyPI packages before install, pasted code/IaC/MCP snippets, and 2FA exposure with an Attack Vector Exposure Score.\n' +
-  'For full private repo scans with zero code upload, run `npx -y github:BrightBoard/securityhound-mcp` locally.\n' +
-  'Not a formal penetration test or compliance certification. Never sends exploit traffic.';
+  'Use securityhound_audit_live for public HTTPS URLs, securityhound_check_package before npm/PyPI install, securityhound_scan_snippet for pasted code/IaC/MCP snippets, securityhound_audit_attack_surface for 2FA blast radius, and securityhound_receipt for a full coverage receipt. ' +
+  'For full private repo scans with zero code upload, run `npx -y github:BrightBoard/securityhound-mcp` locally. ' +
+  'Not a formal penetration test or legal compliance certification. Never sends exploit traffic.';
 
 const UPGRADE_OPTION = {
   dossier: {
@@ -95,7 +95,7 @@ export const TOOLS = [
     name: 'securityhound_audit_live',
     title: 'Check live site security',
     description:
-      'Passively checks a public HTTPS website or API for missing HTTPS redirects, security headers, unsafe CORS, exposed config paths, and third-party scripts missing SRI.',
+      'Passively checks a public HTTPS website or API for missing HTTPS redirects, security headers, unsafe CORS, exposed config paths, and third-party scripts missing SRI. To inspect pasted source or IaC, use securityhound_scan_snippet.',
     annotations: { title: 'Check live site security', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -106,12 +106,23 @@ export const TOOLS = [
         checkExposedPaths: { type: 'boolean', description: 'Check /.git/HEAD and /.env passively (example: true).' },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['target', 'status', 'verdict', 'attack_vector_score', 'findings'],
+      properties: {
+        target: { type: 'string' },
+        status: { type: 'number' },
+        verdict: { type: 'string' },
+        attack_vector_score: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_check_package',
     title: 'Check package before install',
     description:
-      'Checks an npm or PyPI package before install for Damerau-Levenshtein typosquatting, slopsquatting, <7-day fresh-release quarantine risk, and malicious install scripts.',
+      'Checks an npm or PyPI package before install for typosquatting, slopsquatting, <7-day quarantine risk, and malicious install scripts. To check a live site, use securityhound_audit_live.',
     annotations: { title: 'Check package before install', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -123,13 +134,24 @@ export const TOOLS = [
         offline: { type: 'boolean', description: 'Run offline typosquat checks only (example: false).' },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['ecosystem', 'package', 'verdict', 'attack_vector_score', 'findings'],
+      properties: {
+        ecosystem: { type: 'string' },
+        package: { type: 'string' },
+        verdict: { type: 'string' },
+        attack_vector_score: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_scan_snippet',
-    title: 'Audit code, IaC, or MCP snippet',
+    title: 'Audit code or snippet',
     description:
-      'Audits a pasted code, Terraform, Kubernetes, Dockerfile, GitHub Actions, SQL RLS, or SKILL.md snippet in milliseconds. For full private repos, use local stdio Security Hound.',
-    annotations: { title: 'Audit code, IaC, or MCP snippet', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      'Audits a pasted code, Terraform, Kubernetes, Dockerfile, GitHub Actions, SQL RLS, or SKILL.md snippet in milliseconds without storing code. To check packages before install, use securityhound_check_package.',
+    annotations: { title: 'Audit code or snippet', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -139,13 +161,24 @@ export const TOOLS = [
         content: { type: 'string', minLength: 1, maxLength: 65536, description: 'Snippet text to inspect read-only (example: "FROM node:18-alpine").' },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['repo', 'verdict', 'summary', 'attack_vector_score', 'findings'],
+      properties: {
+        repo: { type: 'string' },
+        verdict: { type: 'string' },
+        summary: { type: 'object' },
+        attack_vector_score: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_audit_attack_surface',
-    title: 'Map account 2FA blast radius',
+    title: 'Map account 2FA risk',
     description:
-      'Maps critical accounts (GitHub, Cloudflare, AWS, Google, Stripe) by blast radius from service domains and 2FA/Passkey signals, returning direct 2FA links.',
-    annotations: { title: 'Map account 2FA blast radius', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      'Maps critical accounts by blast radius from service domains and 2FA/Passkey signals, returning direct 2FA links without accessing passwords or mailboxes. For live site headers, use securityhound_audit_live.',
+    annotations: { title: 'Map account 2FA risk', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -165,12 +198,23 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: {
+      type: 'object',
+      required: ['verdict', 'summary', 'accounts', 'attack_vector_score', 'findings'],
+      properties: {
+        verdict: { type: 'string' },
+        summary: { type: 'object' },
+        accounts: { type: 'array', items: { type: 'object' } },
+        attack_vector_score: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
   },
   {
     name: 'securityhound_receipt',
     title: 'Build live security receipt',
     description:
-      'Combines live URL and optional snippet/package checks into a coverage receipt with Attack Vector Exposure Score, Code-to-Live attack paths, and honest blind spots.',
+      'Combines live URL and optional snippet checks into a coverage receipt with Attack Vector Exposure Score, Code-to-Live attack paths, and honest blind spots. For package checks, use securityhound_check_package.',
     annotations: { title: 'Build live security receipt', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -179,6 +223,17 @@ export const TOOLS = [
         liveUrl: { type: 'string', minLength: 8, maxLength: 512, description: 'Public HTTPS URL (example: "https://example.com").' },
         snippet: { type: 'string', minLength: 1, maxLength: 65536, description: 'Optional code/IaC/MCP snippet.' },
         filename: { type: 'string', minLength: 1, maxLength: 128, description: 'Optional snippet filename (example: "api.js").' },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['generated_at', 'verdict', 'attack_vector_score', 'attack_paths', 'blind_spots'],
+      properties: {
+        generated_at: { type: 'string' },
+        verdict: { type: 'string' },
+        attack_vector_score: { type: 'object' },
+        attack_paths: { type: 'array', items: { type: 'object' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
       },
     },
   },
@@ -551,6 +606,9 @@ export default {
       headers.set('Access-Control-Allow-Headers', 'Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Authorization, Last-Event-ID');
     }
     if (urlPath === '/health' && request.method === 'GET') return reply(200, { ok: true, service: 'securityhound-mcp', version: SERVER_INFO.version });
+    if (urlPath === '/favicon.png' && request.method === 'GET') {
+      return Response.redirect('https://securityhound.dev/assets/securityhound-icon-512.png', 302);
+    }
     if (urlPath === '/.well-known/oauth-protected-resource' && request.method === 'GET') {
       return reply(200, { resource: 'https://mcp.securityhound.dev/mcp', authorization_servers: ['https://auth.houndpack.dev'] });
     }
