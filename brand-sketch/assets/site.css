@@ -584,11 +584,11 @@ a { color: inherit; text-underline-offset: .23em; text-decoration-color: #ffffff
 }
 .platforms {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 1rem 0 1.25rem;
   border-bottom: 1px solid var(--line);
 }
-.platforms button { color: var(--muted); font-size: 1rem; border-bottom: 2px solid transparent }
+.platforms button { color: var(--muted); font-size: .9375rem; white-space: nowrap; padding-inline: .35rem; border-bottom: 2px solid transparent }
 .platforms [aria-selected=true] { color: var(--ink); border-color: var(--accent) }
 #instructions { color: var(--soft); min-height: 4.5em }
 .terminal { margin-block: 1.25rem .75rem; padding: 1rem; background: #040507; border: 1px solid var(--line); border-radius: 9px }
@@ -702,7 +702,7 @@ td strong { font: 500 1em var(--mono); letter-spacing: -.035em }
   .site-footer { font-size: .875rem }
   .connect-actions { grid-template-columns: 1fr; margin-block: 1rem }
   #instructions { min-height: auto; font-size: 1rem }
-  .platforms { margin: .625rem 0 1rem }
+  .platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .625rem 0 1rem }
   .platforms button, #command { font-size: .875rem }
   .terminal { padding: .875rem; margin-top: 1rem }
   #connect h2 { font-size: 1.0625rem }

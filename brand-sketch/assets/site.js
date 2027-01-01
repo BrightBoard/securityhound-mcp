@@ -13,19 +13,19 @@ function initHome() {
   const platforms = {
     Claude: {
       description: 'Connect Security Hound to Claude Code locally over stdio. Zero code uploaded.',
-      release: 'claude mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp',
+      release: 'claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp',
     },
     ChatGPT: {
       description: 'Start Security Hound on your machine, then link it to ChatGPT through a local tool bridge. A hosted ChatGPT connector is planned next.',
-      release: 'npx -y github:lars-hv/securityhound-mcp',
+      release: 'npx -y github:BrightBoard/securityhound-mcp',
     },
     Codex: {
       description: 'Connect Security Hound to Codex locally over stdio.',
-      release: 'codex mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp',
+      release: 'codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp',
     },
     'Terminal / CI': {
       description: 'No AI app or connector needed. Run directly from any terminal or GitHub Action.',
-      release: 'npx -y github:lars-hv/securityhound-mcp scan . --fail-on high',
+      release: 'npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high',
     },
   };
 
