@@ -1,4 +1,5 @@
 const CLEAN_ROUTES = new Map([
+  ['/', '/index.html'],
   ['/trust', '/trust.html'],
   ['/benchmarks', '/benchmarks.html'],
   ['/about', '/about.html'],
