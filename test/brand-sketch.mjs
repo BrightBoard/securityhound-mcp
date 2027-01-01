@@ -77,7 +77,7 @@ async function check(browser, base) {
       }), [], url.href + ' at ' + width);
       if (name === 'benchmarks') {
         const ids = await page.locator('tbody tr').evaluateAll(rows => rows.map(r => r.dataset.bench));
-        assert.equal(new Set(ids.filter(Boolean)).size, 8);
+        assert.equal(new Set(ids.filter(Boolean)).size, 9);
       }
       if (name !== 'index') continue;
       for (const area of ['.hero', '.closing']) {

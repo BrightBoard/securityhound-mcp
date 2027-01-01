@@ -9,12 +9,13 @@ import { testTenantIsolation } from './tenant_isolation.mjs';
 import { auditWorkstation } from './workstation.mjs';
 import { auditAttackSurface } from './attack_surface.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
+import { verifyExploitSurface } from './active_verify.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.10.0',
+  version: '0.11.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -565,6 +566,53 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: 'securityhound_verify_exploit',
+    title: 'Verify exploitability safely',
+    description:
+      'Runs read-only proof checks against localhost or an explicitly authorized staging URL to confirm CORS reflection, reflected XSS, open redirects, exposed debug endpoints, or unsigned JWT acceptance.',
+    annotations: {
+      title: 'Verify exploitability safely',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['baseUrl'],
+      properties: {
+        baseUrl: {
+          type: 'string',
+          minLength: 8,
+          maxLength: 512,
+          description: 'Localhost or authorized staging base URL (example: "http://127.0.0.1:3000").',
+        },
+        authorized: {
+          type: 'boolean',
+          description: 'Required confirmation for non-localhost targets that you own or hold written authorization (example: false).',
+        },
+        authPath: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 256,
+          description: 'Optional authenticated endpoint path to verify unsigned JWT rejection (example: "/api/me").',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['target', 'summary', 'findings'],
+      properties: {
+        target: { type: 'string' },
+        elapsed_ms: { type: 'number' },
+        authorized_mode: { type: 'string' },
+        summary: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
 ];
 
 function normalizeArgs(name, rawArgs) {
@@ -786,6 +834,18 @@ function formatMarkdown(name, data) {
       : 'Next: safe to install; run `securityhound_audit_deps` after updating lockfiles.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_verify_exploit') {
+    const lines = [
+      `Verdict: ${data.summary.verdict} — ${data.target} (${data.findings.length} proven findings, ${data.elapsed_ms} ms)`,
+    ];
+    for (const f of (data.findings || []).slice(0, 15)) {
+      lines.push(`- **[${f.severity}]** \`${f.rule}\` (${f.cwe}, proof \`${f.proof_sha256}\`): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
+    lines.push(data.findings.length
+      ? 'Next: patch the proven issues and re-run `securityhound_verify_exploit` to confirm zero exploitability.'
+      : 'Next: include this verified check alongside `securityhound_scan_repo` in `securityhound_receipt`.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -846,6 +906,12 @@ async function dispatchTool(name, args = {}) {
         ecosystem: args.ecosystem || 'npm',
         packageName: args.packageName,
         offline: Boolean(args.offline),
+      });
+    case 'securityhound_verify_exploit':
+      return await verifyExploitSurface({
+        baseUrl: args.baseUrl,
+        authorized: Boolean(args.authorized),
+        authPath: args.authPath ?? null,
       });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;

@@ -33,43 +33,43 @@
     </header>
 
     <table>
-      <caption>Live 6-tool local arena · 12 threats + 4 benign traps + OWASP Juice Shop (1 Jan 2027 · sha256: 7778ddb43fa7e64f)</caption>
+      <caption>Live 6-tool local arena · 17 threats (code + Cloud IaC/K8s + C/Java/Go + AI/MCP) + 6 benign controls + OWASP Juice Shop (1 Jan 2027 · sha256: 70f13da2a0966807)</caption>
       <thead>
         <tr>
           <th scope="col">Rank &amp; Tool</th>
-          <th scope="col">12-threat arena</th>
+          <th scope="col">17-threat arena</th>
           <th scope="col">OWASP Juice Shop &amp; privacy</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row">#1 Security Hound v0.9/0.10</th>
-          <td data-label="12-threat arena"><strong>12 / 12 (100%)</strong> · 0 / 4 FPs · <strong>13 ms</strong> · 0 errors</td>
+          <th scope="row">#1 Security Hound v0.11.0</th>
+          <td data-label="17-threat arena"><strong>17 / 17 (100%)</strong> · 0 / 6 FPs · <strong>14 ms</strong> · 0 errors</td>
           <td data-label="OWASP Juice Shop &amp; privacy"><strong>13 ms</strong> (25 alerts / 17 files, 0 errors). 100% local, zero upload, $0 locally.</td>
         </tr>
         <tr>
           <th scope="row">#2 Semgrep OSS 1.168.0</th>
-          <td data-label="12-threat arena">3 / 12 (25%) · 0 / 4 FPs · 4,429 ms (340x slower)</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">7,313 ms (562x slower · 13 alerts / 12 files). Cross-file taint gated behind Pro ($30–$40/dev/module).</td>
+          <td data-label="17-threat arena">7 / 17 (41.2%) · 1 / 6 FP (safe_k8s.yaml) · 3,751 ms (268x slower)</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">3,360 ms (258x slower · 13 alerts / 12 files). Cross-file taint gated behind Pro ($30–$40/dev/module).</td>
         </tr>
         <tr>
           <th scope="row">#3 Trivy 0.77.0</th>
-          <td data-label="12-threat arena">2 / 12 (16.7%) · 0 / 4 FPs · 604 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">491 ms (0 code alerts). Focused on containers, IaC and secrets rather than code or MCP.</td>
+          <td data-label="17-threat arena">4 / 17 (23.5%) · 1 / 6 FP (safe_k8s.yaml) · 521 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">357 ms (0 code alerts). Focused on containers, IaC and secrets rather than code or MCP.</td>
         </tr>
         <tr>
           <th scope="row">#4 Gitleaks 8.30.1</th>
-          <td data-label="12-threat arena">1 / 12 (8.3%) · 0 / 4 FPs · 45 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">38 ms (1 secret alert). Dedicated secret scanner only; no code, dep, DNS or AI checks.</td>
+          <td data-label="17-threat arena">1 / 17 (5.9%) · 0 / 6 FPs · 47 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">29 ms (1 secret alert). Dedicated secret scanner only; no code, IaC, DNS or AI checks.</td>
         </tr>
         <tr>
           <th scope="row">#5 Bandit 1.9.4</th>
-          <td data-label="12-threat arena">1 / 12 (8.3%) · 1 / 4 FP (safe_py.py) · 158 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">Python-only AST scanner; skips TypeScript, CI, MCP, live web and dependencies.</td>
+          <td data-label="17-threat arena">1 / 17 (5.9%) · 1 / 6 FP (safe_py.py) · 136 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">Python-only AST scanner; skips TypeScript, C/Java/Go, IaC, MCP, live web and dependencies.</td>
         </tr>
         <tr>
           <th scope="row">Snyk Agent Scan 0.7.5</th>
-          <td data-label="12-threat arena">Blocked offline (exit 100 · 1,001 ms)</td>
+          <td data-label="17-threat arena">Blocked offline (exit 100 · 1,001 ms)</td>
           <td data-label="OWASP Juice Shop &amp; privacy">Requires SNYK_TOKEN cloud upload to scan local SKILL.md and prompts to execute untrusted stdio MCP servers.</td>
         </tr>
       </tbody>
@@ -101,10 +101,15 @@
           <td data-label="Test set">60 unseen JS, TS and Python CVE pairs across 27 repos</td>
           <td data-label="Result">Guard Fast ensemble: <strong>48.3% Pair-Correct</strong> (29 of 60), <strong>75.8% F1</strong>, <strong>93.9% calibrated auto-accuracy</strong>. Guard Deep 14B 25% cascade drops reversals to <strong>0.0%</strong> and reaches <strong>85.0% pair-rank AUC</strong>.</td>
         </tr>
+        <tr data-bench="injecagent">
+          <th scope="row">InjecAgent Indirect PI</th>
+          <td data-label="Test set">467 official agent tool-output injection cases</td>
+          <td data-label="Result">Guard Fast 7B: <strong>100.0% TPR at 0.5% FPR</strong> (0.0% VD-S, <strong>1.000 ROC-AUC</strong>, 99.7% F1) vs ProtectAI DeBERTa-v3 PI-v2 at 62.9% TPR (0.838 ROC-AUC, +37.1 pts).</td>
+        </tr>
         <tr data-bench="deepset">
           <th scope="row">deepset/prompt-injections</th>
           <td data-label="Test set">116 test rows</td>
-          <td data-label="Result">Guard Fast OR-gate (4B or 7B): <strong>94.8% F1</strong> (+12–15 pts over Meta Prompt Guard 2 at 80–83%), <strong>91.7% attack recall</strong>, 1.8% false-positive rate (98.2% precision).</td>
+          <td data-label="Result">Guard Fast 7B / OR-gate: <strong>93.0–94.8% F1</strong> (+39.3 pts over live ProtectAI DeBERTa-v3 PI-v2 at 53.7% F1; +12–15 pts over Meta Prompt Guard 2 at 80–83%), <strong>91.7% recall</strong>, 1.8% FPR.</td>
         </tr>
         <tr data-bench="cyberseceval-pi-100">
           <th scope="row">Meta CyberSecEval <span class="keep">PI-100</span></th>
