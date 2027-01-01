@@ -81,7 +81,77 @@ export function analyzeLiveHtml(htmlBody, hostname, cspHeader = '') {
   return { thirdPartyVendors, thirdPartyScripts, recommendedCsp, findings };
 }
 
-export async function auditLiveTarget({ url, checkExposedPaths = true }) {
+export async function auditDomainDns(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  const parts = host.split('.').filter(Boolean);
+  const apex = parts.length >= 2 ? parts.slice(-2).join('.') : host;
+  const dnsFindings = [];
+  let spf = null;
+  let dmarc = null;
+  let caa = [];
+
+  try {
+    const txts = await dns.resolveTxt(apex);
+    const flat = txts.map(chunks => chunks.join(''));
+    spf = flat.find(t => /^v=spf1\b/i.test(t.trim())) || null;
+  } catch {}
+
+  try {
+    const dmarcTxts = await dns.resolveTxt(`_dmarc.${apex}`);
+    const flat = dmarcTxts.map(chunks => chunks.join(''));
+    dmarc = flat.find(t => /^v=DMARC1\b/i.test(t.trim())) || null;
+  } catch {}
+
+  try {
+    const caaRecs = await dns.resolveCaa(apex);
+    caa = (caaRecs || []).map(r => `${r.critical ? 'critical ' : ''}${r.issue || r.issuewild || r.iodef || ''}`.trim()).filter(Boolean);
+  } catch {}
+
+  if (!spf) {
+    dnsFindings.push({
+      severity: 'MEDIUM',
+      rule: 'sh-live-missing-spf',
+      detail: `Domain ${apex} has no SPF record (v=spf1), increasing email spoofing risk`,
+      fix: `Publish a TXT record on ${apex} (e.g. "v=spf1 -all" if the domain does not send email, or include only authorized senders).`,
+    });
+  } else if (/\+all\b/i.test(spf)) {
+    dnsFindings.push({
+      severity: 'HIGH',
+      rule: 'sh-live-permissive-spf-all',
+      detail: `Domain ${apex} publishes "+all" in SPF, allowing any server on the internet to spoof its email`,
+      fix: 'Replace "+all" with "-all" (or "~all" during migration) in your SPF TXT record.',
+    });
+  }
+
+  if (!dmarc) {
+    dnsFindings.push({
+      severity: 'MEDIUM',
+      rule: 'sh-live-missing-dmarc',
+      detail: `Domain ${apex} has no DMARC record (_dmarc.${apex}), leaving it exposed to invoice/CEO email spoofing`,
+      fix: `Publish TXT "_dmarc.${apex}" with "v=DMARC1; p=reject; adkim=s; aspf=s" (or p=quarantine while rolling out).`,
+    });
+  } else if (/\bp\s*=\s*none\b/i.test(dmarc)) {
+    dnsFindings.push({
+      severity: 'LOW',
+      rule: 'sh-live-weak-dmarc-none',
+      detail: `Domain ${apex} DMARC policy is monitoring-only (p=none) and does not block spoofed mail`,
+      fix: 'Upgrade DMARC policy from p=none to p=quarantine or p=reject once authorized senders are verified.',
+    });
+  }
+
+  if (!caa.length) {
+    dnsFindings.push({
+      severity: 'LOW',
+      rule: 'sh-live-missing-caa',
+      detail: `Domain ${apex} has no DNS CAA record restricting which certificate authorities may issue TLS certs`,
+      fix: `Add CAA records on ${apex} restricting issuance to your CA (e.g. letsencrypt.org / pki.goog / digicert.com).`,
+    });
+  }
+
+  return { apex, spf, dmarc, caa, findings: dnsFindings };
+}
+
+export async function auditLiveTarget({ url, checkExposedPaths = true, checkDns = true }) {
   const parsed = await assertPublicHttpsUrl(url);
   const httpsBase = `https://${parsed.host}`;
   const findings = [];
@@ -207,6 +277,13 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
     }
   }
 
+  // 5. Passive DNS email-spoofing & certificate issuance posture (SPF, DMARC, CAA)
+  let dnsPosture = null;
+  if (checkDns) {
+    dnsPosture = await auditDomainDns(parsed.hostname);
+    findings.push(...dnsPosture.findings);
+  }
+
   return {
     target: httpsBase,
     status: res.status,
@@ -221,6 +298,12 @@ export async function auditLiveTarget({ url, checkExposedPaths = true }) {
       'x-frame-options': hdrs['x-frame-options'] || null,
       'referrer-policy': hdrs['referrer-policy'] || null,
     },
+    dns_posture: dnsPosture ? {
+      apex: dnsPosture.apex,
+      spf: dnsPosture.spf,
+      dmarc: dnsPosture.dmarc,
+      caa: dnsPosture.caa,
+    } : null,
     exposed_paths: exposed,
     server_banner: serverBanner || null,
     third_party_vendors: thirdPartyVendors,

@@ -6,12 +6,14 @@ import { verifyFix } from './verify.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 import { auditMcpConfigs } from './mcp_audit.mjs';
 import { testTenantIsolation } from './tenant_isolation.mjs';
+import { auditWorkstation } from './workstation.mjs';
+import { auditAttackSurface } from './attack_surface.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.8.0',
+  version: '0.9.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -26,13 +28,10 @@ const SUPPORTED_PROTOCOLS = new Set(['2025-06-18', '2025-03-26', '2024-11-05']);
 
 // Under 512 chars per mcp-tool-words / PLAYBOOK §2b, incl. mandatory Anthropic disclaimer line
 export const SERVER_INSTRUCTIONS =
-  'Security Hound audits code, dependencies, live sites, and MCP configs with low noise and a coverage receipt.\n' +
-  '- Code: securityhound_scan_repo\n' +
-  '- Packages & SRI: securityhound_audit_deps\n' +
-  '- Live HTTPS headers: securityhound_audit_live\n' +
-  '- MCP/skill poisoning: securityhound_audit_mcp_config\n' +
-  '- Verify patch: securityhound_verify_fix\n' +
-  '- Coverage receipt: securityhound_receipt\n' +
+  'Security Hound audits code, deps, live HTTPS/DNS, MCP configs, local machines, and 2FA exposure with a coverage receipt.\n' +
+  '- Code/deps/live: securityhound_scan_repo, securityhound_audit_deps, securityhound_audit_live\n' +
+  '- AI/host/2FA: securityhound_audit_mcp_config, securityhound_audit_workstation, securityhound_audit_attack_surface\n' +
+  '- Fix/receipt: securityhound_verify_fix, securityhound_receipt\n' +
   'Not a formal penetration test or legal compliance certification. Never edits files or sends exploit traffic.';
 
 export const TOOLS = [
@@ -414,6 +413,109 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: 'securityhound_audit_workstation',
+    title: 'Audit local workstation',
+    description:
+      'Checks this developer machine for plaintext credential files, loose permissions, unencrypted SSH keys, exposed local TCP ports, and OS hardening. ' +
+      'Reads file metadata locally without printing secret values. ' +
+      'To audit AI tool and MCP configs, use securityhound_audit_mcp_config.',
+    annotations: {
+      title: 'Audit local workstation',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        checkNetwork: {
+          type: 'boolean',
+          description: 'Optional flag to inspect listening TCP sockets for non-loopback bindings (example: true).',
+        },
+        checkOsPosture: {
+          type: 'boolean',
+          description: 'Optional flag to inspect OS disk encryption, firewall, and integrity posture (example: true).',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['verdict', 'summary', 'findings', 'checked', 'blind_spots'],
+      properties: {
+        platform: { type: 'string' },
+        elapsed_ms: { type: 'number' },
+        verdict: { type: 'string' },
+        summary: { type: 'object' },
+        os_posture: { type: 'object' },
+        exposed_listeners: { type: 'array', items: { type: 'object' } },
+        findings: { type: 'array', items: { type: 'object' } },
+        checked: { type: 'array', items: { type: 'string' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  {
+    name: 'securityhound_audit_attack_surface',
+    title: 'Map account 2FA risk',
+    description:
+      'Maps critical accounts by blast radius from service domains, 2FA or passkey signals, and optional local CLI checks. ' +
+      'Returns direct 2FA links and blind spots without passwords or mailbox access. ' +
+      'To inspect local keys and OS posture, use securityhound_audit_workstation.',
+    annotations: {
+      title: 'Map account 2FA risk',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        observedDomains: {
+          type: 'array',
+          maxItems: 200,
+          items: { type: 'string', minLength: 1, maxLength: 128 },
+          description: 'List of sender or service domains discovered in email headers or inventory (example: ["github.com", "cloudflare.com", "stripe.com"]).',
+        },
+        mfaEvidence: {
+          type: 'array',
+          maxItems: 200,
+          items: {
+            type: 'object',
+            properties: {
+              domain: { type: 'string', description: 'Service domain (example: "github.com").' },
+              service: { type: 'string', description: 'Optional catalog service id (example: "github").' },
+              status: { type: 'string', description: 'Evidence type: passkey, totp, sms, disabled_alert, suspicious_login, or unverified (example: "passkey").' },
+              date: { type: 'string', description: 'Optional ISO date of evidence (example: "2026-12-01").' },
+              detail: { type: 'string', description: 'Optional short non-sensitive note (example: "Passkey added confirmation").' },
+            },
+          },
+          description: 'Optional list of anonymized 2FA or security-alert signals matched from email subjects (example: [{"domain":"cloudflare.com","status":"totp"}]).',
+        },
+        runLocalCliChecks: {
+          type: 'boolean',
+          description: 'Optional flag to run read-only local CLI checks for GitHub, npm, and Tailscale (example: true).',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['verdict', 'summary', 'accounts', 'findings', 'blind_spots'],
+      properties: {
+        elapsed_ms: { type: 'number' },
+        verdict: { type: 'string' },
+        summary: { type: 'object' },
+        accounts: { type: 'array', items: { type: 'object' } },
+        uncataloged_domains: { type: 'array', items: { type: 'string' } },
+        findings: { type: 'array', items: { type: 'object' } },
+        blind_spots: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
 ];
 
 function normalizeArgs(name, rawArgs) {
@@ -601,6 +703,28 @@ function formatMarkdown(name, data) {
       : 'Next: include this verified isolation check inside `securityhound_receipt`.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_audit_workstation') {
+    const lines = [
+      `Verdict: ${data.verdict} — Workstation (${data.platform}, ${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+    ];
+    for (const f of (data.findings || []).slice(0, 20)) {
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.fix}`);
+    }
+    lines.push(data.findings.length
+      ? 'Next: tighten file permissions, protect unencrypted SSH keys, and bind wildcard listeners to 127.0.0.1.'
+      : 'Next: run `securityhound_audit_attack_surface` to verify 2FA/Passkey posture across your critical accounts.');
+    return lines.join('\n').slice(0, 7800);
+  }
+  if (name === 'securityhound_audit_attack_surface') {
+    const lines = [
+      `Verdict: ${data.verdict} — ${data.summary.accounts_mapped} critical accounts mapped (Tier-1 verified: ${data.summary.tier1_verified}, ${data.summary.active_findings} findings)`,
+    ];
+    for (const f of (data.findings || []).slice(0, 25)) {
+      lines.push(`- **[${f.severity}]** ${f.target} (\`${f.rule}\`): ${f.claim} — *Fix:* ${f.fix}`);
+    }
+    lines.push('Next: upgrade Tier-1 accounts to Passkeys/FIDO2 first to block both password theft and AiTM phishing.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -644,6 +768,17 @@ async function dispatchTool(name, args = {}) {
         tenantBResources: args.tenantBResources ?? [],
         tenantBCanaries: args.tenantBCanaries ?? [],
         oauthAuthorizePath: args.oauthAuthorizePath ?? null,
+      });
+    case 'securityhound_audit_workstation':
+      return auditWorkstation({
+        checkNetwork: args.checkNetwork !== false,
+        checkOsPosture: args.checkOsPosture !== false,
+      });
+    case 'securityhound_audit_attack_surface':
+      return auditAttackSurface({
+        observedDomains: args.observedDomains ?? [],
+        mfaEvidence: args.mfaEvidence ?? [],
+        runLocalCliChecks: Boolean(args.runLocalCliChecks),
       });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;
