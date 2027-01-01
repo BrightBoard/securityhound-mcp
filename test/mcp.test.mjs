@@ -660,10 +660,14 @@ test('v0.12.1 wire discipline (<18KB), all-12-tool validation, upgradeOption, sh
   assert.equal(scanRes.result.isError, false);
   const sc = scanRes.result.structuredContent;
   assert.equal(sc.upgradeOption.dossier.url, 'https://auth.houndpack.dev/buy/security-dossier');
+  assert.equal(sc.upgradeOption.dossier.price, '$49 one-time');
   assert.equal(sc.upgradeOption.pro.url, 'https://auth.houndpack.dev/buy/security-pro');
+  assert.equal(sc.upgradeOption.pro.price, '$29/mo');
+  assert.equal(sc.upgradeOption.team.url, 'https://auth.houndpack.dev/buy/security-team');
   assert.match(sc.shareableWin, /Security Hound audited/i);
   assert.ok(Array.isArray(sc.relatedHounds) && sc.relatedHounds.length >= 2);
-  assert.match(scanRes.result.content[0].text, /auth\.houndpack\.dev\/buy\/security-dossier/);
+  assert.match(scanRes.result.content[0].text, /auth\.houndpack\.dev\/buy\/security-pro/);
+  assert.match(scanRes.result.content[0].text, /auth\.houndpack\.dev\/buy\/security-team/);
 
   // Validate previously-unwired tools pass JSON-RPC validation cleanly
   const pkgRes = await handleJsonRpc({

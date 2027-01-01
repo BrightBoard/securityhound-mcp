@@ -8,7 +8,7 @@
 <title>Trust &amp; Security | Security Hound</title>
 <meta name="description" content="Security Hound scans on your computer by default. Source code stays local unless you explicitly opt into a remote Judge endpoint.">
 <link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
-<link rel="stylesheet" href="./assets/site.css?v=0122">
+<link rel="stylesheet" href="./assets/site.css?v=0151">
 </head>
 <body>
 <header class="mast flex">
@@ -19,6 +19,7 @@
     </a>
     <nav class="flex" aria-label="Main">
       <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./pricing.html">Pricing</a>
       <a href="./trust.html" aria-current="page">Trust</a>
       <a href="./about.html">About</a>
     </nav>
@@ -65,6 +66,12 @@
           <td data-label="What leaves">Package name lookup (npm/PyPI) or read-only metadata queries using your existing local CLI sessions (GitHub, Cloudflare, AWS)</td>
           <td data-label="Destination">Public registry or your own cloud API</td>
           <td data-label="Can I opt out?">Yes, pass <code>offline: true</code> or run local code scans only</td>
+        </tr>
+        <tr>
+          <th scope="row">Anonymous Hive-Mind threat telemetry (opt-in locally)</th>
+          <td data-label="What leaves">Allowlisted rule IDs, CWE counts, exposure grade, and public unscoped malicious package names only (0 bytes of source code, file paths, repo names, secrets, or private <code>@org/</code> packages)</td>
+          <td data-label="Destination"><code>mcp.securityhound.dev/hivemind</code></td>
+          <td data-label="Can I opt out?">Off by default locally (enable with <code>SECHOUND_HIVEMIND=1</code>); anonymous rule-count aggregates only on hosted MCP</td>
         </tr>
       </tbody>
     </table>

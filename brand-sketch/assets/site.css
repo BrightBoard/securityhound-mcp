@@ -734,3 +734,111 @@ td strong { font: 500 1em var(--mono); letter-spacing: -.035em }
 .chart-card figcaption {
   margin-top: .75rem;
 }
+
+/* Pricing page */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 3.5rem;
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .025);
+}
+.plan-featured {
+  border-color: var(--accent);
+  background: radial-gradient(ellipse at top left, rgba(253, 85, 77, .12), transparent 62%), rgba(255, 255, 255, .035);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+.plan-moment {
+  color: var(--signal);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  margin-bottom: .65rem;
+}
+.plan h2 {
+  font-size: 1.5rem;
+  font-weight: 560;
+  letter-spacing: -.03em;
+}
+.plan-price {
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .95rem;
+}
+.plan-price strong {
+  font-family: var(--mono);
+  font-size: 1.65rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -.03em;
+}
+.plan-lead {
+  margin-top: .95rem;
+  color: var(--soft);
+  font-size: .97rem;
+  line-height: 1.55;
+}
+.plan-list {
+  margin: 1.25rem 0 1.75rem;
+  padding-left: 1.1rem;
+  color: var(--soft);
+  font-size: .94rem;
+  line-height: 1.6;
+  flex: 1;
+}
+.plan-list li + li {
+  margin-top: .45rem;
+}
+.plan-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+.plan-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: .65rem 1rem;
+  border-radius: 9px;
+  border: 1px solid #ffffff38;
+  background: #ffffff0a;
+  color: var(--ink);
+  font-weight: 560;
+  font-size: .95rem;
+  text-decoration: none;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.plan-cta:hover {
+  background: #ffffff16;
+  border-color: #ffffff66;
+}
+.plan-cta.primary {
+  background: #f3f4f7;
+  color: #0c0e13;
+  border-color: #fff;
+}
+.plan-cta.primary:hover {
+  background: #fff;
+  color: #0c0e13;
+}
+@media (max-width: 960px) {
+  .pricing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  html, body { overflow-x: clip; max-width: 100%; }
+  .mast .wrap { gap: .35rem .75rem; }
+  .mast nav { margin-left: 0; width: 100%; justify-content: flex-start; column-gap: 1rem; }
+  .mast nav a { min-width: auto; }
+  .pricing .intro h1 { font-size: clamp(1.9rem, 8.2vw, 3rem); margin-left: 0; }
+  .pricing-grid, .plan, .plan * { min-width: 0; max-width: 100%; }
+  .plan { padding: 1.25rem; }
+}

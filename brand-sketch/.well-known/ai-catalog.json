@@ -1,32 +1,25 @@
 {
   "schema_version": "1.0",
-  "id": "securityhound",
-  "name": "Security Hound",
-  "tagline": "Local-first code, IaC, MCP, and live cloud security auditor in 14 ms.",
-  "homepage": "https://securityhound.dev",
-  "repository": "https://github.com/BrightBoard/securityhound-mcp",
-  "mcp": {
-    "hosted_url": "https://mcp.securityhound.dev/mcp",
-    "hosted_transport": "streamable-http",
-    "hosted_tools_count": 5,
-    "local_transport": "stdio",
-    "local_command": "npx -y github:BrightBoard/securityhound-mcp",
-    "local_tools_count": 12
+  "updated_at": "2027-01-01",
+  "publisher": {
+    "name": "BrightBoard AS",
+    "location": "Oslo, Norway",
+    "org_number": "935 969 034",
+    "hub": "https://houndpack.dev",
+    "auth_hub": "https://auth.houndpack.dev",
+    "skills_install": "npx skills add BrightBoard/hound-skills"
   },
-  "pricing": {
-    "free_tier": "Unlimited local code, IaC, MCP, and cloud posture scans",
-    "dossier_usd": 19,
-    "pro_monthly_usd": 15,
-    "team_monthly_usd": 49,
-    "checkout_urls": {
-      "dossier": "https://auth.houndpack.dev/buy/security-dossier",
-      "pro": "https://auth.houndpack.dev/buy/security-pro",
-      "team": "https://auth.houndpack.dev/buy/security-team"
-    }
-  },
-  "trust": {
-    "privacy_url": "https://securityhound.dev/privacy",
-    "trust_url": "https://securityhound.dev/trust",
-    "benchmarks_url": "https://securityhound.dev/benchmarks"
+  "product": {
+    "id": "security",
+    "name": "Security Hound",
+    "website": "https://securityhound.dev/",
+    "mcp_endpoint": "https://mcp.securityhound.dev/mcp",
+    "transport": "streamable-http",
+    "summary": "Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.",
+    "proof": "21/25 2026 attacks \u00b7 15 ms",
+    "pricing": "$29/mo",
+    "llms_txt": "https://securityhound.dev/llms.txt",
+    "icon": "https://securityhound.dev/assets/icon.svg",
+    "claude_directory": "https://claude.ai/settings/connectors"
   }
 }

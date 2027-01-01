@@ -11,7 +11,7 @@ function lineOf(txt, pos) {
   return n;
 }
 
-const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user|Depends\s*\(\s*get_current_user|login_required|permission_required|IsAuthenticated|jwt_required|RequireAuth|AuthMiddleware)\b/i;
+const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user|Depends\s*\(\s*[a-zA-Z0-9_.]*(?:user|auth|admin|key|token|session|verify|permission|role)|login_required|permission_required|IsAuthenticated|jwt_required|RequireAuth|AuthMiddleware)\b/i;
 
 const SENSITIVE_OP_RE = /\b(delete|destroy|remove|drop|refund|payout|transfer|withdraw|charge|billing|subscription|invoice|role|isAdmin|password|apiKey|secret|token|export|updateMany|deleteMany)\b/i;
 
@@ -246,8 +246,10 @@ export function scanCrossFile(texts) {
     for (const rf of routeFiles) {
       if (rf.hasAuth || rf.isPublicAllow) continue;
       if (!SENSITIVE_OP_RE.test(rf.txt)) continue;
-      // Find first mutating route declaration line
-      const mRoute = /(?:export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b|\b(?:app|router)\.(?:post|put|patch|delete)\s*\(|@(?:app|router|bp|blueprint)\.(?:post|put|patch|delete)\s*\(|@api_view\s*\(|\.\s*(?:POST|PUT|PATCH|DELETE)\s*\(\s*["']\/)/i.exec(rf.txt);
+      // Strip Python triple-quoted docstrings before matching route registrations so docs like `app.post()` never trigger
+      const codeForRoute = rf.rel.endsWith('.py') ? rf.txt.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, m => m.replace(/[^\n]/g, ' ')) : rf.txt;
+      // Find first mutating route declaration line (must be actual code with non-empty path/handler, not backtick doc text)
+      const mRoute = /(?:^\s*export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b|^\s*(?:app|router)\.(?:post|put|patch|delete)\s*\(\s*["'`\/]|^\s*@(?:app|router|bp|blueprint)\.(?:post|put|patch|delete)\s*\(\s*["'\/]|^\s*@api_view\s*\(|\.\s*(?:POST|PUT|PATCH|DELETE)\s*\(\s*["']\/)/im.exec(codeForRoute);
       if (!mRoute) continue;
       const line = lineOf(rf.txt, mRoute.index);
       findings.push({

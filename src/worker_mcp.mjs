@@ -12,11 +12,19 @@
  */
 
 import { recordUsage } from './usage.mjs';
+import { buildAnonymousHiveSignal, formatHiveAnalyticsTag } from './hivemind.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { scanIacFile } from './iac_audit.mjs';
 import { scanDeepLanguageFile } from './taint_engine.mjs';
 import { scanAiSupplyChainFile } from './ai_supply_chain.mjs';
 import { computeAttackVectorScore, correlateAttackPaths } from './attack_graph.mjs';
+import {
+  isWildcardLoopbackHost,
+  isPrivateIpUniversal,
+  verifyPublicHostViaDoH,
+  validateHiveMindPayload,
+  auditCertTransparencySubdomains,
+} from './threat_intel.mjs';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const MAX_BYTES = 512 * 1024;
@@ -34,7 +42,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.0',
+  version: '0.17.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -53,22 +61,26 @@ export const SERVER_INSTRUCTIONS =
 const UPGRADE_OPTION = {
   dossier: {
     sku: 'security-dossier',
-    price: '$19 one-time',
-    label: 'Signed Security Dossier PDF + buyer evidence pack',
+    price: '$49 one-time',
+    moment: 'Close an enterprise security questionnaire or investor review today',
+    label: 'Signed Security Dossier PDF + SHA-256 evidence pack (100% credited to Pro/Team for 14 days)',
     url: 'https://auth.houndpack.dev/buy/security-dossier',
   },
   pro: {
     sku: 'security-pro',
-    price: '$15/mo',
-    label: 'Continuous 24/7 PR/cloud/package watches',
+    price: '$29/mo',
+    moment: 'Keep every future PR, package, and live domain locked down 24/7',
+    label: 'Continuous Watch Pro (solo): 24/7 PR gate, daily domain/TLS & package drift alerts',
     url: 'https://auth.houndpack.dev/buy/security-pro',
   },
   team: {
     sku: 'security-team',
-    price: '$49/mo',
-    label: 'Multi-repo team watches & compliance exports',
+    price: '$149/mo flat (up to 10 devs)',
+    moment: 'Protect the whole team without per-seat pricing (60-80% less than Aikido, Snyk, or Semgrep)',
+    label: 'Continuous Watch Team: up to 10 devs flat, multi-repo PR gates, cloud watch & unlimited signed dossiers',
     url: 'https://auth.houndpack.dev/buy/security-team',
   },
+  pricingUrl: 'https://securityhound.dev/pricing.html',
 };
 
 const RELATED_HOUNDS = [
@@ -86,8 +98,18 @@ const RELATED_HOUNDS = [
   { hound: 'saleshound', name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
 ];
 
-const UPGRADE_FOOTER =
-  '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+function buildContextualUpgradeCue(toolName, findingsCount) {
+  if (toolName === 'securityhound_receipt') {
+    return 'Need buyer or investor proof today? Export a [Signed Security Dossier ($49 one-time)](https://auth.houndpack.dev/buy/security-dossier), or lock in 24/7 watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) / [Team Flat for 10 devs ($149/mo)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (toolName === 'securityhound_audit_live') {
+    return 'Keep live headers, TLS, and third-party scripts locked after today: turn on daily drift watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (findingsCount === 0) {
+    return 'Clean today. Keep future PRs and package updates from reopening a hole with [Continuous Watch Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  return 'Fix these free right now. When you want 24/7 PR & package protection, upgrade to [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team) ([Pricing](https://securityhound.dev/pricing.html)).';
+}
 const DOMAIN_PITCH =
   '\nDomain DNS / lookalike tip: Fix missing SPF/DMARC/CAA or lock defensive domains with [Domain Hound](https://domainhound.dev).';
 
@@ -105,6 +127,7 @@ export const TOOLS = [
       properties: {
         url: { type: 'string', minLength: 8, maxLength: 512, description: 'Public HTTPS site URL (example: "https://example.com").' },
         checkExposedPaths: { type: 'boolean', description: 'Check /.git/HEAD and /.env passively (example: true).' },
+        checkSubdomains: { type: 'boolean', description: 'Check Certificate Transparency logs for exposed staging/admin subdomains (example: false).' },
       },
     },
     outputSchema: {
@@ -240,8 +263,8 @@ export const TOOLS = [
   },
 ];
 
-// --- SSRF-safe public hostname check (edge Worker, zero Node net/dns) ---
-function assertPublicHttpUrl(rawUrl) {
+// --- SSRF-safe public hostname check (edge Worker + DoH A/AAAA + wildcard loopback block) ---
+async function assertPublicHttpUrl(rawUrl) {
   let u;
   try {
     u = new URL(rawUrl);
@@ -252,28 +275,21 @@ function assertPublicHttpUrl(rawUrl) {
     throw new Error('Only http:// and https:// URLs are supported.');
   }
   const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) {
-    throw new Error('Blocked non-public host (SSRF protection).');
+  if (!h || isWildcardLoopbackHost(h)) {
+    throw new Error('Blocked non-public or wildcard-loopback host (SSRF protection).');
   }
-  // Block raw IPv4 private / link-local / Tailscale CGNAT / loopback and IPv6 literals
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
-    const p = h.split('.').map(Number);
-    const priv =
-      p[0] === 10 || p[0] === 127 || p[0] === 0 ||
-      (p[0] === 169 && p[1] === 254) ||
-      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 100 && p[1] >= 64 && p[1] <= 127);
-    if (priv) throw new Error('Blocked private/internal IP (SSRF protection).');
+    if (isPrivateIpUniversal(h)) throw new Error('Blocked private/internal IP (SSRF protection).');
   }
   if (h.includes(':')) throw new Error('Blocked raw IPv6 literal (SSRF protection).');
   if (!h.includes('.')) throw new Error('Hostname must be a public domain name.');
+  await verifyPublicHostViaDoH(h);
   return u;
 }
 
-async function edgeAuditLive({ url, checkExposedPaths = true }) {
+async function edgeAuditLive({ url, checkExposedPaths = true, checkSubdomains = false }) {
   const t0 = Date.now();
-  const u = assertPublicHttpUrl(url);
+  const u = await assertPublicHttpUrl(url);
   const httpsUrl = `https://${u.host}${u.pathname}${u.search}`;
   const httpUrl = `http://${u.host}${u.pathname}`;
   const findings = [];
@@ -290,12 +306,30 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     httpRedirects = true; // HTTP port closed / blocked
   }
 
-  const res = await fetch(httpsUrl, {
+  let res = await fetch(httpsUrl, {
     method: 'GET',
-    redirect: 'follow',
-    headers: { 'User-Agent': 'SecurityHound-Edge/0.14' },
+    redirect: 'manual',
+    headers: { 'User-Agent': 'SecurityHound-Edge/0.17' },
     signal: AbortSignal.timeout(8000),
   });
+  // Allow at most 1 re-validated public HTTPS redirect (never follow blindly to internal IPs)
+  if (res.status >= 300 && res.status < 400) {
+    const loc = res.headers.get('location') || '';
+    if (loc) {
+      try {
+        const nextUrl = new URL(loc, httpsUrl);
+        if (nextUrl.protocol === 'https:') {
+          await assertPublicHttpUrl(nextUrl.toString());
+          res = await fetch(nextUrl.toString(), {
+            method: 'GET',
+            redirect: 'manual',
+            headers: { 'User-Agent': 'SecurityHound-Edge/0.17' },
+            signal: AbortSignal.timeout(8000),
+          });
+        }
+      } catch {}
+    }
+  }
   const html = (await res.text()).slice(0, 120_000);
   const hsts = res.headers.get('strict-transport-security') || '';
   const csp = res.headers.get('content-security-policy') || '';
@@ -346,6 +380,12 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     }));
   }
 
+  let ctSubdomains = null;
+  if (checkSubdomains) {
+    ctSubdomains = await auditCertTransparencySubdomains(u.hostname);
+    findings.push(...ctSubdomains.findings);
+  }
+
   return {
     target: httpsUrl,
     status: res.status,
@@ -353,6 +393,7 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     http_redirects_to_https: httpRedirects,
     exposed_paths: exposedPaths,
     third_party_vendors: [...thirdPartyVendors],
+    ct_subdomains: ctSubdomains,
     findings,
   };
 }
@@ -450,7 +491,7 @@ function edgeAuditAttackSurface({ observedDomains = [], mfaEvidence = [] }) {
         severity: svc.tier === 1 ? 'HIGH' : 'MEDIUM',
         rule: status === 'sms' ? 'sh-2fa-sms-phishable' : 'sh-2fa-tier1-unverified',
         target: svc.name,
-        claim: `${svc.name} (Tier ${svc.tier}) is ${status} — vulnerable to phishing or takeover.`,
+        claim: `${svc.name} (Tier ${svc.tier}) is ${status}: vulnerable to phishing or takeover.`,
         fix: `Enable FIDO2 Passkey / hardware key at ${svc.direct_2fa_url}`,
       });
     }
@@ -484,7 +525,7 @@ async function runTool(name, rawArgs) {
   let scoreInput = {};
   if (name === 'securityhound_audit_live') {
     if (typeof args.url !== 'string' || args.url.length < 8) throw new Error('Missing valid public https:// url.');
-    data = await edgeAuditLive({ url: args.url, checkExposedPaths: args.checkExposedPaths !== false });
+    data = await edgeAuditLive({ url: args.url, checkExposedPaths: args.checkExposedPaths !== false, checkSubdomains: Boolean(args.checkSubdomains) });
     scoreInput = { liveAudit: data };
   } else if (name === 'securityhound_check_package') {
     if (typeof args.packageName !== 'string' || !args.packageName.trim()) throw new Error('Missing packageName.');
@@ -521,7 +562,7 @@ async function runTool(name, rawArgs) {
 
   const avs = data.attack_vector_score || computeAttackVectorScore(scoreInput);
   const verdict = data.verdict || (avs.high_critical_findings > 0 ? 'ACTION_REQUIRED_HIGH' : (avs.total_findings > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN'));
-  const shareableWin = `Security Hound verified ${name.replace('securityhound_', '')} — ${avs.exposed_pct}% exposed (Grade ${avs.grade}) in ${data.elapsed_ms ?? 0} ms — https://securityhound.dev`;
+  const shareableWin = `Security Hound verified ${name.replace('securityhound_', '')} (${avs.exposed_pct}% exposed, Grade ${avs.grade}) in ${data.elapsed_ms ?? 0} ms · https://securityhound.dev`;
   const structured = {
     ...data,
     verdict,
@@ -532,13 +573,13 @@ async function runTool(name, rawArgs) {
   };
 
   const lines = [
-    `Verdict: ${verdict} — Attack Vector Exposure: ${avs.exposed_pct}% (Grade ${avs.grade}, ${avs.total_findings} findings, ${data.elapsed_ms ?? 0} ms)`,
+    `Verdict: ${verdict} · Attack Vector Exposure: ${avs.exposed_pct}% (Grade ${avs.grade}, ${avs.total_findings} findings, ${data.elapsed_ms ?? 0} ms)`,
   ];
   for (const f of (data.findings || []).slice(0, 12)) {
-    lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim || f.detail}${f.suggested_fix || f.fix ? ` — *Fix:* ${f.suggested_fix || f.fix}` : ''}`);
+    lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim || f.detail}${f.suggested_fix || f.fix ? ` · *Fix:* ${f.suggested_fix || f.fix}` : ''}`);
   }
   if (name === 'securityhound_audit_live' || name === 'securityhound_receipt') lines.push(DOMAIN_PITCH.trim());
-  lines.push(UPGRADE_FOOTER.trim());
+  lines.push(buildContextualUpgradeCue(name, avs.total_findings));
 
   return {
     content: [{ type: 'text', text: lines.join('\n').slice(0, 7800) }],
@@ -624,6 +665,47 @@ export default {
         transport: 'streamable-http',
       });
     }
+    if (urlPath === '/hivemind' && request.method === 'POST') {
+      if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return reply(415);
+      if (Number(request.headers.get('content-length')) > 4096) return reply(413);
+      if (env?.LIMIT) {
+        const rawIp = (request.headers.get('CF-Connecting-IP') ?? 'local').trim().toLowerCase();
+        const bucket = rawIp.includes(':') ? rawIp.split(':').slice(0, 4).join(':') + '::/64' : rawIp;
+        const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((env.LIMIT_SALT || 'securityhound') + ':hm:' + bucket));
+        const key = Array.from(new Uint8Array(hashBuf)).slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (!(await env.LIMIT.limit({ key })).success) return reply(429);
+      }
+      let body;
+      try {
+        body = await readBody(request);
+      } catch {
+        return reply(400, { ok: false, error: 'invalid_json' });
+      }
+      const check = validateHiveMindPayload(body);
+      if (!check.ok) {
+        return reply(400, { ok: false, error: check.error });
+      }
+      const sanitized = buildAnonymousHiveSignal({
+        tool: body?.tool,
+        event: body?.event,
+        result: {
+          findings: Object.entries(body?.rule_counts || {}).flatMap(([rule, n]) =>
+            Array.from({ length: Math.min(20, Math.max(0, Number(n) || 0)) }, () => ({ rule }))
+          ),
+          attack_vector_score: { grade: body?.grade },
+          verdict: Array.isArray(body?.public_package_iocs) && body.public_package_iocs.length ? 'BLOCK' : 'SAFE',
+          ecosystem: String(body?.public_package_iocs?.[0] || '').startsWith('pypi:') ? 'pypi' : 'npm',
+          package: String(body?.public_package_iocs?.[0] || '').replace(/^(?:npm|pypi):/, ''),
+        },
+      });
+      await recordUsage(env, {
+        tool: `hivemind:${sanitized.tool}`,
+        headers: request.headers,
+        signal: formatHiveAnalyticsTag(sanitized),
+        latencyMs: 0,
+      });
+      return reply(202, { ok: true, accepted: true, schema: sanitized.schema });
+    }
     if (urlPath !== '/mcp') return reply(404);
     if (request.method === 'OPTIONS') return reply(204);
     if (request.method !== 'POST') {
@@ -657,14 +739,20 @@ export default {
         const failed = Boolean(result?.error || result?.result?.isError);
         const errorCode = result?.error ? `rpc_${result.error.code}` : (result?.result?.isError ? 'tool_error' : '');
         const sc = result?.result?.structuredContent;
-        const signal = sc?.upgradeOption ? 'offer_shown' : (sc?.relatedHounds?.length ? 'related_hound' : 'normal');
+        const hiveSignal = input.method === 'tools/call' && sc
+          ? formatHiveAnalyticsTag(buildAnonymousHiveSignal({
+              tool: toolName,
+              event: toolName === 'securityhound_check_package' ? 'ioc_public_threat' : 'scan_summary',
+              result: sc,
+            }))
+          : 'normal';
         await recordUsage(env, {
           tool: toolName,
           headers: request.headers,
           failed,
           errorCode,
           clientName: input.params?.clientInfo?.name || '',
-          signal,
+          signal: hiveSignal,
           latencyMs: Date.now() - started,
         });
       }

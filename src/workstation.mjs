@@ -237,6 +237,49 @@ export function auditWorkstation({
     checked.push('macOS host posture (FileVault, Application Firewall, Gatekeeper, SIP)');
   }
 
+  // 5. Infostealer dark-web target check: secrets pasted into shell history (NEVER prints or stores secret values)
+  const SHELL_SECRET_PATTERNS = [
+    { label: 'AWS Access Key', re: /\bAKIA[0-9A-Z]{16}\b/ },
+    { label: 'GitHub PAT', re: /\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{20,}\b/ },
+    { label: 'Stripe Live Key', re: /\bsk_live_[A-Za-z0-9]{16,}\b/ },
+    { label: 'AI API Key', re: /\bsk-(?:ant-|proj-)[A-Za-z0-9_-]{20,}\b/ },
+    { label: 'Slack Token', re: /\bxox[baprs]-[A-Za-z0-9-]{16,}\b/ },
+    { label: 'Inline Bearer Token', re: /Authorization:\s*Bearer\s+[A-Za-z0-9._-]{24,}/i },
+  ];
+  let historyLeaks = 0;
+  for (const histName of ['.zsh_history', '.bash_history']) {
+    const hp = path.join(homeDir, histName);
+    if (!fs.existsSync(hp)) continue;
+    try {
+      const raw = fs.readFileSync(hp, 'utf8');
+      const lines = raw.split('\n');
+      const matchedLabels = new Set();
+      let matchLines = 0;
+      for (const line of lines) {
+        if (!line || line.length > 4000) continue;
+        for (const p of SHELL_SECRET_PATTERNS) {
+          if (p.re.test(line)) {
+            matchLines++;
+            matchedLabels.add(p.label);
+            break;
+          }
+        }
+      }
+      if (matchLines > 0) {
+        historyLeaks += matchLines;
+        findings.push({
+          severity: 'MEDIUM',
+          rule: 'sh-ws-shell-history-secret-leak',
+          target: `~/${histName}`,
+          cwe: 'CWE-532',
+          claim: `~/${histName} contains ${matchLines} line(s) matching live-format secret patterns (${[...matchedLabels].join(', ')}) — prime infostealer target`,
+          fix: `Scrub secret lines from ~/${histName}, rotate any exposed tokens, and prefix sensitive shell commands with a leading space (setopt HIST_IGNORE_SPACE) or read from macOS Keychain.`,
+        });
+      }
+    } catch {}
+  }
+  checked.push(`Shell history infostealer leak check (${historyLeaks} secret-pattern line(s) detected, zero values printed)`);
+
   const bySeverity = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
   for (const f of findings) bySeverity[f.severity] = (bySeverity[f.severity] || 0) + 1;
 

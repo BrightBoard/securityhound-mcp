@@ -1,0 +1,367 @@
+{
+  "generated_at": "2027-01-01T18:04:19.010Z",
+  "environment": {
+    "cpu": "Apple M6",
+    "node": "v24.11.0",
+    "security_hound_version": "0.15.1",
+    "semgrep_version": "1.168.0",
+    "trivy_version": "Version: 0.77.0",
+    "gitleaks_version": "8.30.1"
+  },
+  "pillars": {
+    "owasp_juice_shop_routes": {
+      "repo": "juice-shop/juice-shop",
+      "commit": "2ce4a9b",
+      "subpath": "routes/",
+      "security_hound": {
+        "ms": 16,
+        "files_scanned": 63,
+        "findings": 25,
+        "high": 23,
+        "medium": 2,
+        "low": 0,
+        "unique_files_flagged": 17,
+        "errors": 0,
+        "sample_findings": [
+          {
+            "file": "address.ts",
+            "line": 18,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "captcha.ts",
+            "line": 22,
+            "severity": "HIGH",
+            "rule": "sh-dynamic-eval",
+            "claim": "Dynamic code execution sink (eval / new Function)"
+          },
+          {
+            "file": "captcha.ts",
+            "line": 37,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "chat.ts",
+            "line": 150,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Dynamic input interpolated into MongoDB $where operator (NoSQL injection)"
+          },
+          {
+            "file": "deluxe.ts",
+            "line": 19,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "deluxe.ts",
+            "line": 25,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "deluxe.ts",
+            "line": 35,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "fileUpload.ts",
+            "line": 114,
+            "severity": "HIGH",
+            "rule": "sh-js-cmd-or-vm-injection",
+            "claim": "Dynamic or request-derived input passed into shell exec or Node vm context"
+          },
+          {
+            "file": "login.ts",
+            "line": 34,
+            "severity": "HIGH",
+            "rule": "sh-ts-sqli-interpolation",
+            "claim": "Dynamic interpolation inside SQL template (`${req.body.email || ''}`)"
+          },
+          {
+            "file": "order.ts",
+            "line": 125,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "order.ts",
+            "line": 148,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          },
+          {
+            "file": "payment.ts",
+            "line": 41,
+            "severity": "HIGH",
+            "rule": "sh-nosql-injection",
+            "claim": "Unvalidated request object or $where passed directly into NoSQL query filter"
+          }
+        ]
+      },
+      "semgrep_oss": {
+        "ms": 2203,
+        "config": "p/default",
+        "findings": 13,
+        "unique_files_flagged": 12,
+        "errors": 0
+      },
+      "trivy_fs": {
+        "ms": 327,
+        "mode": "fs",
+        "findings": 0,
+        "unique_files_flagged": 0,
+        "errors": 0
+      },
+      "gitleaks": {
+        "ms": 30,
+        "findings": 1,
+        "unique_files_flagged": 1,
+        "errors": 0
+      }
+    },
+    "bridgecrew_terragoat_aws": {
+      "repo": "bridgecrewio/terragoat",
+      "commit": "729f8da",
+      "subpath": "terraform/aws/",
+      "security_hound": {
+        "ms": 3,
+        "files_scanned": 15,
+        "findings": 20,
+        "high": 8,
+        "medium": 12,
+        "low": 0,
+        "unique_files_flagged": 9,
+        "errors": 0,
+        "sample_findings": [
+          {
+            "file": "db-app.tf",
+            "line": 22,
+            "severity": "HIGH",
+            "rule": "sh-iac-tf-public-db",
+            "claim": "Terraform database instance is publicly accessible from the internet."
+          },
+          {
+            "file": "db-app.tf",
+            "line": 19,
+            "severity": "MEDIUM",
+            "rule": "sh-iac-tf-unencrypted-storage",
+            "claim": "Terraform disables encryption at rest (storage_encrypted = false)."
+          },
+          {
+            "file": "db-app.tf",
+            "line": 1,
+            "severity": "HIGH",
+            "rule": "sh-iac-tf-rds-unencrypted",
+            "claim": "Terraform RDS instance \"default\" does not set storage_encrypted = true."
+          },
+          {
+            "file": "db-app.tf",
+            "line": 206,
+            "severity": "HIGH",
+            "rule": "sh-iac-tf-iam-overprivileged",
+            "claim": "Terraform IAM policy grants broad wildcard service actions (e.g. s3:* / iam:* / *) on Resource \"*\"."
+          },
+          {
+            "file": "ec2.tf",
+            "line": 15,
+            "severity": "HIGH",
+            "rule": "sh-hardcoded-live-secret",
+            "claim": "Hardcoded live API secret or private key in source code"
+          },
+          {
+            "file": "ec2.tf",
+            "line": 37,
+            "severity": "MEDIUM",
+            "rule": "sh-iac-tf-unencrypted-storage",
+            "claim": "Terraform disables encryption at rest (encrypted = false)."
+          },
+          {
+            "file": "ec2.tf",
+            "line": 271,
+            "severity": "MEDIUM",
+            "rule": "sh-iac-tf-s3-no-public-block",
+            "claim": "Terraform S3 bucket \"flowbucket\" has force_destroy = true without an aws_s3_bucket_public_access_block."
+          },
+          {
+            "file": "es.tf",
+            "line": 1,
+            "severity": "HIGH",
+            "rule": "sh-iac-tf-es-unencrypted",
+            "claim": "Terraform Elasticsearch/OpenSearch domain \"monitoring-framework\" disables or omits encryption at rest / node-to-node TLS."
+          },
+          {
+            "file": "kms.tf",
+            "line": 1,
+            "severity": "MEDIUM",
+            "rule": "sh-iac-tf-kms-no-rotation",
+            "claim": "Terraform KMS key \"logs_key\" does not enable automatic annual key rotation."
+          },
+          {
+            "file": "lambda.tf",
+            "line": 45,
+            "severity": "HIGH",
+            "rule": "sh-hardcoded-live-secret",
+            "claim": "Hardcoded live API secret or private key in source code"
+          },
+          {
+            "file": "neptune.tf",
+            "line": 28,
+            "severity": "HIGH",
+            "rule": "sh-iac-tf-public-db",
+            "claim": "Terraform database instance is publicly accessible from the internet."
+          },
+          {
+            "file": "neptune.tf",
+            "line": 9,
+            "severity": "MEDIUM",
+            "rule": "sh-iac-tf-unencrypted-storage",
+            "claim": "Terraform disables encryption at rest (storage_encrypted = false)."
+          }
+        ]
+      },
+      "trivy_config": {
+        "ms": 353,
+        "mode": "config",
+        "findings": 115,
+        "unique_files_flagged": 13,
+        "errors": 0
+      },
+      "semgrep_terraform": {
+        "ms": 1453,
+        "config": "p/terraform",
+        "findings": 11,
+        "unique_files_flagged": 6,
+        "errors": 0
+      }
+    },
+    "clean_oss_noise_test": {
+      "hono": {
+        "repo": "honojs/hono",
+        "commit": "120a571",
+        "subpath": "src/",
+        "security_hound": {
+          "ms": 37,
+          "files_scanned": 157,
+          "findings": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unique_files_flagged": 0,
+          "errors": 0,
+          "sample_findings": []
+        },
+        "semgrep_oss": {
+          "ms": 7578,
+          "config": "p/default",
+          "findings": 70,
+          "unique_files_flagged": 11,
+          "errors": 10
+        },
+        "trivy_fs": {
+          "ms": 307,
+          "mode": "fs",
+          "findings": 0,
+          "unique_files_flagged": 0,
+          "errors": 0
+        },
+        "gitleaks": {
+          "ms": 309,
+          "findings": 46,
+          "unique_files_flagged": 2,
+          "errors": 0
+        }
+      },
+      "zod": {
+        "repo": "colinhacks/zod",
+        "commit": "43ef188",
+        "subpath": "packages/zod/src/",
+        "security_hound": {
+          "ms": 56,
+          "files_scanned": 136,
+          "findings": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unique_files_flagged": 0,
+          "errors": 0,
+          "sample_findings": []
+        },
+        "semgrep_oss": {
+          "ms": 4501,
+          "config": "p/default",
+          "findings": 28,
+          "unique_files_flagged": 7,
+          "errors": 4
+        },
+        "trivy_fs": {
+          "ms": 264,
+          "mode": "fs",
+          "findings": 0,
+          "unique_files_flagged": 0,
+          "errors": 0
+        },
+        "gitleaks": {
+          "ms": 191,
+          "findings": 3,
+          "unique_files_flagged": 2,
+          "errors": 0
+        }
+      },
+      "fastapi": {
+        "repo": "fastapi/fastapi",
+        "commit": "f36b866",
+        "subpath": "fastapi/",
+        "security_hound": {
+          "ms": 32,
+          "files_scanned": 55,
+          "findings": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unique_files_flagged": 0,
+          "errors": 0,
+          "sample_findings": []
+        },
+        "semgrep_oss": {
+          "ms": 3696,
+          "config": "p/default",
+          "findings": 0,
+          "unique_files_flagged": 0,
+          "errors": 0
+        },
+        "trivy_fs": {
+          "ms": 238,
+          "mode": "fs",
+          "findings": 0,
+          "unique_files_flagged": 0,
+          "errors": 0
+        },
+        "gitleaks": {
+          "ms": 143,
+          "findings": 0,
+          "unique_files_flagged": 0,
+          "errors": 0
+        }
+      }
+    },
+    "package_firewall": {
+      "ms": 1,
+      "attacks_caught": "10/10",
+      "attacks_caught_pct": 100,
+      "clean_false_positives": "0/10",
+      "missed": [],
+      "false_alarms": []
+    }
+  }
+}

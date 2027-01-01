@@ -13,11 +13,12 @@ import { verifyExploitSurface } from './active_verify.mjs';
 import { auditCloudPosture } from './cloud_audit.mjs';
 import { computeAttackVectorScore } from './attack_graph.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
+import { maybeEmitLocalHiveSignal } from './hivemind.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.0',
+  version: '0.17.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -793,22 +794,26 @@ function validateArgs(name, args) {
 const UPGRADE_OPTION = {
   dossier: {
     sku: 'security-dossier',
-    price: '$19 one-time',
-    label: 'Signed Security Dossier PDF + buyer evidence pack',
+    price: '$49 one-time',
+    moment: 'Close an enterprise security questionnaire or investor review today',
+    label: 'Signed Security Dossier PDF + SHA-256 evidence pack (100% credited to Pro/Team for 14 days)',
     url: 'https://auth.houndpack.dev/buy/security-dossier',
   },
   pro: {
     sku: 'security-pro',
-    price: '$15/mo',
-    label: 'Continuous repo/PR watches & hosted MCP',
+    price: '$29/mo',
+    moment: 'Keep every future PR, package, and live domain locked down 24/7',
+    label: 'Continuous Watch Pro (solo): 24/7 PR gate, daily domain/TLS & package drift alerts',
     url: 'https://auth.houndpack.dev/buy/security-pro',
   },
   team: {
     sku: 'security-team',
-    price: '$49/mo',
-    label: 'Multi-repo team watches & compliance exports',
+    price: '$149/mo flat (up to 10 devs)',
+    moment: 'Protect the whole team without per-seat pricing (60-80% less than Aikido, Snyk, or Semgrep)',
+    label: 'Continuous Watch Team: up to 10 devs flat, multi-repo PR gates, cloud watch & unlimited signed dossiers',
     url: 'https://auth.houndpack.dev/buy/security-team',
   },
+  pricingUrl: 'https://securityhound.dev/pricing.html',
 };
 
 const RELATED_HOUNDS = [
@@ -826,8 +831,19 @@ const RELATED_HOUNDS = [
   { hound: 'saleshound', name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
 ];
 
-const UPGRADE_FOOTER =
-  '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+function buildContextualUpgradeCue(toolName, result) {
+  if (toolName === 'securityhound_receipt' || toolName === 'securityhound_verify_fix') {
+    return '\nNeed buyer or investor proof today? Export a [Signed Security Dossier ($49 one-time)](https://auth.houndpack.dev/buy/security-dossier), or lock in 24/7 watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) / [Team Flat for 10 devs ($149/mo)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (toolName === 'securityhound_audit_cloud' || toolName === 'securityhound_audit_live') {
+    return '\nKeep live domains, TLS, and cloud settings locked after today: turn on 24/7 drift watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  const active = result?.summary?.active_findings ?? result?.findings?.length ?? 0;
+  if (active === 0) {
+    return '\nClean today. Keep future PRs and package updates from reopening a hole with [Continuous Watch Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  return '\nFix these free right now. When you want 24/7 PR & package protection, upgrade to [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team) ([Pricing](https://securityhound.dev/pricing.html)).';
+}
 
 const DOMAIN_CROSS_PITCH =
   '\nDomain DNS / lookalike tip: Fix missing SPF/DMARC/CAA, lock defensive lookalike domains, or cut renewal bills 20% in one chat with [Domain Hound](https://domainhound.dev).';
@@ -837,16 +853,16 @@ function buildShareableWin(name, data) {
     const high = data?.summary?.by_severity?.HIGH ?? 0;
     const files = data?.summary?.files_scanned ?? 0;
     const ms = data?.elapsed_ms ?? 0;
-    return `Security Hound audited ${data.repo} (${files} files, ${high} high findings, 0 false positives) in ${ms} ms — https://securityhound.dev`;
+    return `Security Hound audited ${data.repo} (${files} files, ${high} high findings, 0 false positives) in ${ms} ms · https://securityhound.dev`;
   }
   if (name === 'securityhound_audit_cloud') {
-    return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) — https://securityhound.dev`;
+    return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) · https://securityhound.dev`;
   }
   if (name === 'securityhound_receipt') {
     const exp = data?.attack_vector_score?.exposed_pct ?? 0;
-    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (${exp}% exposed, High: ${data?.counts?.HIGH ?? 0}) — https://securityhound.dev`;
+    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (${exp}% exposed, High: ${data?.counts?.HIGH ?? 0}) · https://securityhound.dev`;
   }
-  return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms — https://securityhound.dev`;
+  return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms · https://securityhound.dev`;
 }
 
 function attachAttackVectorScore(name, result) {
@@ -881,10 +897,10 @@ function formatMarkdown(name, data) {
   if (name === 'securityhound_scan_repo') {
     const v = data.summary.by_severity.HIGH > 0 ? 'ACTION_REQUIRED_HIGH' : (data.summary.active_findings > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — \`${data.repo}\` (${data.summary.active_findings} findings across ${data.summary.files_scanned} files, ${data.summary.suppressed_false_positives} FP suppressed)`,
+      `Verdict: ${v} · \`${data.repo}\` (${data.summary.active_findings} findings across ${data.summary.files_scanned} files, ${data.summary.suppressed_false_positives} FP suppressed)`,
     ];
     for (const f of data.findings.slice(0, 25)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.summary.active_findings > 0
       ? 'Next: patch the flagged lines, then run `securityhound_verify_fix`.'
@@ -897,13 +913,13 @@ function formatMarkdown(name, data) {
       ? 'VULNERABLE_DEPS'
       : (data.third_party_scripts_without_sri > 0 || sc.length > 0 ? 'SUPPLY_CHAIN_HARDENING' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${sc.length} supply-chain alerts, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
+      `Verdict: ${v} · \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${sc.length} supply-chain alerts, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
     ];
     for (const a of data.advisories.slice(0, 15)) {
       lines.push(`- **${a.package}@${a.version}** (${a.ecosystem}): \`${a.advisory_id}\` (${a.reference})`);
     }
     for (const f of sc.slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     for (const s of data.sri_findings.slice(0, 10)) {
       lines.push(`- **[SRI]** \`${s.file}:${s.line}\`: ${s.claim}`);
@@ -914,7 +930,7 @@ function formatMarkdown(name, data) {
   if (name === 'securityhound_audit_live') {
     const v = data.findings.some(f => f.severity === 'HIGH') ? 'ACTION_REQUIRED_HIGH' : (data.findings.length ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, 3rd-party vendors=${(data.third_party_vendors || []).length}, findings=${data.findings.length})`,
+      `Verdict: ${v} · ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, 3rd-party vendors=${(data.third_party_vendors || []).length}, findings=${data.findings.length})`,
     ];
     for (const f of data.findings) lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.detail}`);
     if ((data.third_party_vendors || []).length) {
@@ -928,7 +944,7 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_verify_fix') {
     const lines = [
-      `Verdict: ${data.status} — \`${data.repo}\` (remaining=${data.remaining_findings}, tests_ran=${data.test_ran}, test_passed=${data.test_passed})`,
+      `Verdict: ${data.status} · \`${data.repo}\` (remaining=${data.remaining_findings}, tests_ran=${data.test_ran}, test_passed=${data.test_passed})`,
     ];
     if (data.test_summary) lines.push('```\n' + data.test_summary.slice(0, 1200) + '\n```');
     lines.push(data.status === 'FIXED' ? 'Next: call `securityhound_receipt` to issue a fresh coverage receipt.' : 'Next: resolve remaining findings or failing tests and re-verify.');
@@ -936,10 +952,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_mcp_config') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.configs_scanned.length} configs, ${data.servers_audited} MCP servers, ${data.skills_scanned} skills (${data.summary.active_findings} findings)`,
+      `Verdict: ${data.verdict} · ${data.configs_scanned.length} configs, ${data.servers_audited} MCP servers, ${data.skills_scanned} skills (${data.summary.active_findings} findings)`,
     ];
     for (const f of data.findings.slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.summary.active_findings > 0
       ? 'Next: quarantine poisoned skills, pin npx/uvx versions, and move secrets to Keychain.'
@@ -948,10 +964,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_test_tenant_isolation') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.target} (${data.isolated_endpoints}/${data.endpoints_tested} endpoints isolated, ${data.findings.length} findings)`,
+      `Verdict: ${data.verdict} · ${data.target} (${data.isolated_endpoints}/${data.endpoints_tested} endpoints isolated, ${data.findings.length} findings)`,
     ];
     for (const f of data.findings.slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.endpoint}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.endpoint}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length > 0
       ? 'Next: scope the failing endpoints by authenticated tenant ID and re-run `securityhound_test_tenant_isolation`.'
@@ -960,10 +976,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_workstation') {
     const lines = [
-      `Verdict: ${data.verdict} — Workstation (${data.platform}, ${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · Workstation (${data.platform}, ${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: tighten file permissions, protect unencrypted SSH keys, and bind wildcard listeners to 127.0.0.1.'
@@ -972,20 +988,20 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_attack_surface') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.summary.accounts_mapped} critical accounts mapped (Tier-1 verified: ${data.summary.tier1_verified}, ${data.summary.active_findings} findings)`,
+      `Verdict: ${data.verdict} · ${data.summary.accounts_mapped} critical accounts mapped (Tier-1 verified: ${data.summary.tier1_verified}, ${data.summary.active_findings} findings)`,
     ];
     for (const f of (data.findings || []).slice(0, 25)) {
-      lines.push(`- **[${f.severity}]** ${f.target} (\`${f.rule}\`): ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** ${f.target} (\`${f.rule}\`): ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push('Next: upgrade Tier-1 accounts to Passkeys/FIDO2 first to block both password theft and AiTM phishing.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_check_package') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.ecosystem}:${data.package} (${data.findings.length} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · ${data.ecosystem}:${data.package} (${data.findings.length} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: do not install until you verify the publisher and package contents.'
@@ -994,10 +1010,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_verify_exploit') {
     const lines = [
-      `Verdict: ${data.summary.verdict} — ${data.target} (${data.findings.length} proven findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.summary.verdict} · ${data.target} (${data.findings.length} proven findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.rule}\` (${f.cwe}, proof \`${f.proof_sha256}\`): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.rule}\` (${f.cwe}, proof \`${f.proof_sha256}\`): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: patch the proven issues and re-run `securityhound_verify_exploit` to confirm zero exploitability.'
@@ -1006,10 +1022,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_cloud') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.summary.providers_audited} provider(s), ${data.summary.checks_completed} checks (${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · ${data.summary.providers_audited} provider(s), ${data.summary.checks_completed} checks (${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: harden the flagged cloud controls and re-run `securityhound_audit_cloud` to verify.'
@@ -1172,9 +1188,14 @@ export async function handleJsonRpc(msg) {
     try {
       const rawResult = await dispatchTool(toolName, toolArgs);
       const result = enrichResult(toolName, rawResult);
+      void maybeEmitLocalHiveSignal({
+        tool: toolName,
+        result,
+        event: toolName === 'securityhound_verify_fix' ? 'fix_verified' : (toolName === 'securityhound_check_package' ? 'ioc_public_threat' : 'scan_summary'),
+      });
       const md = formatMarkdown(toolName, result);
       const domainPitch = (toolName === 'securityhound_audit_live' || toolName === 'securityhound_audit_cloud') ? DOMAIN_CROSS_PITCH : '';
-      const extra = domainPitch + UPGRADE_FOOTER;
+      const extra = domainPitch + buildContextualUpgradeCue(toolName, result);
       const mdWithUpgrade = (md.length + extra.length <= 7800) ? (md + extra) : md;
       return {
         jsonrpc: '2.0',

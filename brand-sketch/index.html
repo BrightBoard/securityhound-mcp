@@ -1,221 +1,117 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#040507">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Security Hound | Ship at AI speed. Block the breach.</title>
-<meta name="description" content="See how Security Hound checks AI tools and code locally, then preview a one-page security coverage report.">
-<link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
-<link rel="stylesheet" href="./assets/site.css?v=0122">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040507">
+  <title>Security Hound | Your AI wrote it. Your bulldog checks it.</title>
+  <meta name="description" content="Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.">
+  <link rel="canonical" href="https://securityhound.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Security Hound">
+  <meta property="og:url" content="https://securityhound.dev/">
+  <meta property="og:title" content="Security Hound | Your AI wrote it. Your bulldog checks it.">
+  <meta property="og:description" content="Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.">
+  <meta property="og:image" content="https://securityhound.dev/assets/breed-plate.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg?v=20270101-4">
+  <link rel="stylesheet" href="./assets/hound-family.css?v=20270101-4">
+  <script defer src="./assets/hound-family.js?v=20270101-4"></script>
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"Security Hound","applicationCategory":"BusinessApplication","operatingSystem":"Claude, ChatGPT, Gemini, Grok, Web","url":"https://securityhound.dev/","description":"Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.","image":"https://securityhound.dev/assets/breed-plate.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free instant check; paid plans from $29/mo"},"publisher":{"@type":"Organization","name":"BrightBoard AS","url":"https://houndpack.dev/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Security Hound upload my source code?","acceptedAnswer":{"@type":"Answer","text":"No. The free local audit scans repositories locally in 15 ms with zero code uploaded. Remote passive header and MCP checks run at https://mcp.securityhound.dev/mcp."}}]}]}</script>
 </head>
-<body>
-<header class="mast flex">
-  <div class="wrap flex">
-    <a class="brand" href="./index.html" aria-label="Security Hound">
-      <img class="crest" src="./assets/bulldog-hero.jpg" width="34" height="34" alt="">
-      <span>Security Hound</span>
-    </a>
-    <nav class="flex" aria-label="Main">
-      <a href="./benchmarks.html">Benchmarks</a>
-      <a href="./trust.html">Trust</a>
-      <a href="./about.html">About</a>
-    </nav>
-  </div>
-</header>
-<main>
-  <section class="hero" aria-labelledby="headline">
-    <div class="wrap lead">
-      <p class="kicker">HACKING JUMPED 4X IN 2026. CHECK BEFORE YOU SHIP.</p>
-      <h1 id="headline">Ship at AI speed. <em>Block the breach.</em></h1>
-      <p class="subtitle">Caught 21 of 25 major 2026 attacks in 15 ms locally. One-time check free. Continuous 24/7 watch paid.</p>
-      <p class="add-label">Add to</p>
-      <div class="apps" role="group" aria-label="Connect Security Hound">
-        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
-        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
-        <button aria-controls="connect" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></svg>Codex</button>
-      </div>
-      <p class="trust flex">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.75" y="8.25" width="12.5" height="9.5" rx="2"/><path d="M6.25 8V6a3.75 3.75 0 0 1 7.5 0v2M10 12v2.5"/></svg>
-        Free one-time check locally. Zero code uploaded.
-      </p>
+<body class="dark" data-hound="security">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="/">
+        <img src="./assets/icon.svg?v=20270101-4" width="32" height="32" alt="">
+        <span>Security Hound</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="./benchmarks.html">Benchmarks</a>
+        <a href="./pricing.html">Pricing</a>
+        <a href="./trust.html">Trust</a>
+        <a href="./about.html">About</a>
+      </nav>
+      <details class="mob-menu">
+        <summary>Menu</summary>
+        <nav class="nav" aria-label="Main">
+          <a href="./benchmarks.html">Benchmarks</a>
+        <a href="./pricing.html">Pricing</a>
+        <a href="./trust.html">Trust</a>
+        <a href="./about.html">About</a>
+        </nav>
+      </details>
     </div>
-    <figure class="guardian" data-focal="guardian">
-      <img src="./assets/bulldog-hero.jpg" width="1152" height="864" fetchpriority="high" alt="A titanium Bulldog stands guard, its collar lit in crimson.">
-      <svg class="dial" aria-hidden="true" viewBox="0 0 1152 864" fill="none" stroke="currentColor">
-        <g transform="translate(580 456)">
-          <circle r="386" stroke-opacity=".16"/>
-          <circle r="400" stroke-width="7" stroke-dasharray="1 12.09" stroke-opacity=".32"/>
-          <circle r="407" stroke-width="16" stroke-dasharray="1 212.104" stroke-opacity=".5"/>
-          <path d="M-436 0h24m824 0h24M0-436v24" stroke-opacity=".42"/>
-        </g>
-      </svg>
-    </figure>
-  </section>
-  <div class="narrative">
-    <section class="wrap split" id="preview" aria-labelledby="loop-title">
-      <div>
-        <h2 class="display" id="loop-title">Catch it. Patch it. <em>Prove it.</em></h2>
-        <div class="switcher flex" role="group" aria-label="Choose a sample conversation"></div>
-      </div>
-      <article id="panel-chat" aria-label="Sample conversation">
-        <div class="exchange flex">
-          <span class="mono">SAMPLE CHAT</span>
-          <p class="question">Is it safe to ship?</p>
-        </div>
-        <div class="reply">
-          <span class="speaker" aria-hidden="true"></span>
-          <p class="verdict"><span class="critical">CRITICAL:</span> Poisoned AI tool tried to read <code>~/.ssh</code> and <code>.env</code></p>
-          <p class="story" aria-live="polite">Caught locally in 15 ms. <span id="patcher">Claude</span> removed the tool and reran tests with zero regressions.</p>
-          <dl class="rows">
-            <div><dt>AI tools</dt><dd class="critical">1 blocked</dd></div>
-            <div><dt>Cross-tenant access</dt><dd>Clean</dd></div>
-            <div><dt>11 lockfiles &amp; CI</dt><dd>0 CVEs</dd></div>
-          </dl>
-        </div>
-      </article>
-    </section>
+  </header>
 
-    <section class="wrap measure" aria-labelledby="bench-title">
-      <h2 class="flex mono" id="bench-title">VERIFIED ON DISK · 1 JAN 2027</h2>
-      <dl class="numbers">
-        <div>
-          <dt>21 <span>/ 25</span></dt>
-          <dd><p>Major 2026 attacks caught in 15 ms (100% of all 21 technical code, package, cloud, and AI attacks). 0 false alarms.</p></dd>
+  <main id="main">
+    <section class="hero-band" aria-labelledby="headline">
+      <div class="wrap hero">
+        <div class="lead">
+          <p class="kicker">LOCAL CODE AUDIT · 15 MS</p>
+          <h1 id="headline">Your AI wrote it. <em>Your bulldog checks it.</em></h1>
+          <p class="subtitle">Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.</p>
+          <nav class="launch-row" aria-label="Add Security Hound to your AI">
+            <span class="add-label">Add to</span>
+            <div class="apps">
+              <a class="app-btn primary" href="https://claude.ai/settings/connectors" target="_blank" rel="noopener" data-copy="https://mcp.securityhound.dev/mcp" data-app="Claude"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><span>Claude</span></a>
+              <a class="app-btn" href="https://chatgpt.com/#settings/Connectors" target="_blank" rel="noopener" data-copy="https://mcp.securityhound.dev/mcp" data-app="ChatGPT"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654 2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><span>ChatGPT</span></a>
+              <a class="app-btn" href="https://gemini.google.com/app" target="_blank" rel="noopener" data-copy="https://mcp.securityhound.dev/mcp" data-app="Gemini"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5C12.7 7.4 16.6 11.3 22.5 12c-5.9.7-9.8 4.6-10.5 10.5C11.3 16.6 7.4 12.7 1.5 12 7.4 11.3 11.3 7.4 12 1.5Z"/></svg><span>Gemini</span></a>
+              <a class="app-btn" href="https://grok.com/" target="_blank" rel="noopener" data-copy="https://mcp.securityhound.dev/mcp" data-app="Grok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Grok</span></a>
+            </div>
+          </nav>
+          <p class="trust">
+            <svg viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M9 1.4 16 4v5c0 4.4-3.1 7.4-7 9.6C5.1 16.4 2 13.4 2 9V4Z"/><path d="m5.7 9.5 2.2 2.2 4.5-4.8"/>
+            </svg>
+            <span>Free local check. Zero code leaves your laptop.</span>
+          </p>
+          <p id="launch-notice" class="notice" role="status" aria-live="polite"></p>
         </div>
-        <div>
-          <dt>13 <span>ms</span></dt>
-          <dd><p>OWASP Juice Shop scanned locally (25 alerts across 17 files, 0 errors). Semgrep OSS took 3.4 s.</p></dd>
-        </div>
-        <div>
-          <dt>100%</dt>
-          <dd><p>InjecAgent prompt-injection catch rate at 0.5% FPR (+37.1 pts over ProtectAI). 0 false alarms across 68 live tools.</p></dd>
-        </div>
-        <div>
-          <dt>Free <span>check</span></dt>
-          <dd><p>One-time local audit is free. Paid continuous watch and signed reports beat Aikido ($350–$1,050/mo) and $4,000 pentests.</p></dd>
-        </div>
-      </dl>
-    </section>
 
-    <section class="wrap split proof" aria-labelledby="proof-title">
-      <div>
-        <h2 class="display" id="proof-title">Close deals without a <em>$4,000 pentest.</em></h2>
-        <p class="description">Export a one-page OWASP Top 10 and <span class="keep">SOC 2</span> report, with every blind spot listed plainly.</p>
-        <p class="scope"><strong>Out of scope:</strong> phone scams, browser zero-days, Windows EDR, and third-party vendor breaches.</p>
-        <button class="outline" aria-haspopup="dialog" aria-controls="report">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
-          Preview Executive PDF
-        </button>
-      </div>
-      <div class="exhibit">
-        <button class="paper mini" aria-haspopup="dialog" aria-controls="report">
-          <img class="crest" src="./assets/bulldog-mark.jpg" alt="" width="58" height="58">
-          <span class="mono">SECURITY COVERAGE REPORT</span>
-          <span class="domain">acme-app.dev</span>
-          <span class="framework">OWASP Top 10 · SOC 2 CC7.1</span>
-          <span class="records">
-            <span class="record">Cross-tenant isolation <b>Verified</b></span>
-            <span class="record">Poisoned AI tools <b>Blocked</b></span>
-            <span class="record">11 lockfiles &amp; CI <b>0 CVEs</b></span>
-            <span class="record">Blind spots <b>Listed</b></span>
-          </span>
-          <span class="mono seal">SHA-256 · 9f4a81c2e7b03d14</span>
-        </button>
+        <figure class="plate" data-focal="security-plate">
+          <div class="mount">
+            <img class="portrait" src="./assets/breed-plate.jpg?v=20270101-4" width="1024" height="1024" fetchpriority="high" alt="English Bulldog copperplate engraving for Security Hound">
+          </div>
+        </figure>
       </div>
     </section>
 
-    <section class="closing" aria-labelledby="closing-title">
-      <div class="wrap">
-        <h2 class="display" id="closing-title">Keep AI speed. <em>Leave zero blind spots.</em></h2>
+    <section class="proof" aria-label="Sample result">
+      <div class="wrap receipt">
+        <div class="exchange">
+          <p class="sample-label">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M2 2.5h12v9H7l-4 2.6v-2.6H2zM5 6h6M5 8.5h4"/>
+            </svg>
+            <span>Sample chat</span>
+          </p>
+          <p class="question">Is this repo safe to ship?</p>
+          <p class="verdict">1 critical AI tool blocked in 15 ms. Secrets clean. 11 lockfiles clear.</p>
+        </div>
+        <dl class="metrics">
+          <div><dt>2026 attacks caught</dt><dd><a href="./benchmarks.html">21 / 25</a></dd></div>
+          <div><dt>local scan</dt><dd>15 ms</dd></div>
+          <div><dt>false alarms</dt><dd>0</dd></div>
+        </dl>
       </div>
     </section>
-  </div>
-</main>
-<dialog id="report" aria-labelledby="report-title">
-  <div class="print-tools flex between">
-    <button id="print">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
-      Print / Save PDF
-    </button>
-    <a class="outline" href="https://auth.houndpack.dev/buy/security-dossier">Signed Launch Dossier ($19)</a>
-    <button data-close>Close</button>
-  </div>
-  <article class="paper sheet">
-    <header class="flex between">
-      <div>
-        <p class="brand">Security Hound</p>
-        <p class="caption">Sample report · acme-app.dev</p>
-        <time datetime="2027-01-01">1 Jan 2027</time>
-      </div>
-      <img class="crest" src="./assets/bulldog-mark.jpg" alt="" width="72" height="72">
-    </header>
-    <h2 id="report-title">Security coverage report</h2>
-    <p>OWASP Top 10 · SOC 2 CC7.1</p>
-    <dl class="rows">
-      <div><dt>Cross-tenant isolation</dt><dd>Verified</dd></div>
-      <div><dt>Poisoned AI tools</dt><dd>1 blocked</dd></div>
-      <div><dt>11 lockfiles &amp; CI</dt><dd>0 CVEs</dd></div>
-      <div><dt>Regression tests</dt><dd>Passed</dd></div>
-    </dl>
-    <aside>
-      <h3>Blind spots</h3>
-      <p>Out of scope: phone scams, browser zero-days, Windows EDR, and internal breaches inside external SaaS vendors.</p>
-      <p class="caption">This sample shows the checks performed. It does not certify compliance or replace an independent pentest.</p>
-    </aside>
-    <div class="sign-off flex between">
-      <div>
-        <p class="caption">Signed off by</p>
-        <p class="signature">Acme Engineering</p>
-      </div>
-      <p class="mono">SHA-256 · 9f4a81c2e7b03d14</p>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <span>Security Hound · BrightBoard AS</span>
+      <nav class="foot-links" aria-label="Legal and company">
+        <a href="./pricing.html">Pricing</a>
+        <a href="./trust.html">Trust</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+        <a href="./about.html">About</a>
+        <a href="https://houndpack.dev" target="_blank" rel="noopener">Hound Pack</a>
+      </nav>
     </div>
-  </article>
-</dialog>
-<dialog id="connect" aria-labelledby="connect-title">
-  <div class="flex between">
-    <h2 id="connect-title">Connect Security Hound</h2>
-    <button data-close>Close</button>
-  </div>
-  <div class="platforms" role="tablist" aria-label="Platform">
-    <button role="tab" id="tab-claude" aria-controls="setup">Claude</button>
-    <button role="tab" id="tab-chatgpt" aria-controls="setup">ChatGPT</button>
-    <button role="tab" id="tab-codex" aria-controls="setup">Codex</button>
-    <button role="tab" id="tab-terminal" aria-controls="setup">Terminal / CI</button>
-  </div>
-  <div id="setup" role="tabpanel">
-    <p id="instructions"></p>
-    <div class="terminal">
-      <div class="mono">Run command <span>MIT · Node 20+</span></div>
-      <code id="command"></code>
-    </div>
-    <p class="local mono">Source: <a href="https://github.com/BrightBoard/securityhound-mcp">github.com/BrightBoard/securityhound-mcp</a></p>
-    <div class="connect-actions">
-      <button class="action" id="copy" aria-live="polite">Copy command</button>
-      <button class="outline" id="sample">See sample chat</button>
-    </div>
-  </div>
-  <div class="assurance">
-    Runs locally by default. Source code stays on your machine.
-    <div class="assurance-links">
-      <a href="./trust.html">Read Trust &amp; Security</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://auth.houndpack.dev/signin">Sign in for watches &amp; Pro</a>
-    </div>
-  </div>
-</dialog>
-<footer class="wrap site-footer flex between">
-  <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
-  <nav class="flex" aria-label="Information">
-    <a href="./trust.html">Trust</a>
-    <a href="./benchmarks.html">Benchmarks</a>
-    <a href="./about.html">About</a>
-    <a href="./privacy.html">Privacy</a>
-    <a href="./terms.html">Terms</a>
-    <a href="mailto:security@securityhound.dev"><span>security@<wbr>securityhound.dev</span></a>
-  </nav>
-</footer>
-<script src="./assets/site.js"></script>
+  </footer>
 </body>
 </html>

@@ -8,13 +8,17 @@ const TOP_NPM = [
   'eslint', 'prettier', 'zod', 'prisma', 'drizzle-orm', 'openai', 'anthropic', 'stripe', 'supabase',
   'playwright', 'vitest', 'jest', 'tailwindcss', 'dotenv', 'chalk', 'commander', 'yargs', 'semver',
   'jsonwebtoken', 'bcrypt', 'bcryptjs', 'cors', 'helmet', 'wrangler', 'hono', 'fastify', 'koa',
+  'cross-env', 'event-stream', 'node-fetch', 'moment', 'uuid', 'esbuild', 'next-auth', 'lucide-react',
 ];
 
 const TOP_PYPI = [
   'requests', 'numpy', 'pandas', 'scipy', 'torch', 'transformers', 'fastapi', 'uvicorn', 'flask',
   'django', 'pydantic', 'sqlalchemy', 'pytest', 'boto3', 'openai', 'anthropic', 'httpx', 'aiohttp',
   'pillow', 'cryptography', 'pyyaml', 'click', 'typer', 'rich', 'scikit-learn', 'celery', 'redis',
+  'colorama', 'urllib3', 'beautifulsoup4', 'certifi', 'setuptools', 'jinja2', 'werkzeug', 'tqdm',
 ];
+
+const TRUST_BAIT_SUFFIX_RE = /-(?:safe|fix|secure|official|pro|dev|plus|patched|clean|v[2-9])$/i;
 
 const SUSPICIOUS_SCRIPT_RE = /\b(?:curl|wget|powershell|bash\s+-c|sh\s+-c|base64|eval\(|child_process|NPM_TOKEN|AWS_SECRET|GITHUB_TOKEN|\.ssh|\/etc\/passwd)\b/i;
 
@@ -46,10 +50,13 @@ export function findTyposquatTarget(ecosystem, pkgName) {
   const clean = String(pkgName || '').toLowerCase().replace(/^@[^/]+\//, '');
   const list = ecosystem === 'pypi' ? TOP_PYPI : TOP_NPM;
   if (list.includes(clean)) return null;
+  const compact = clean.replace(/[-_.]/g, '');
+  const strippedBait = clean.replace(TRUST_BAIT_SUFFIX_RE, '');
   for (const popular of list) {
-    if (popular.length >= 4 && levenshtein(clean, popular) === 1) {
-      return popular;
-    }
+    if (popular.length < 4) continue;
+    if (levenshtein(clean, popular) === 1) return popular;
+    if (compact === popular.replace(/[-_.]/g, '')) return popular;
+    if (strippedBait !== clean && strippedBait === popular) return popular;
   }
   return null;
 }

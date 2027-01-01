@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fetchCisaKevCatalog, annotateAdvisoriesWithKevMap } from './threat_intel.mjs';
 
 function parsePackageLock(filePath) {
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -404,9 +405,16 @@ export async function auditDependencies({ repoPath, checkOsv = true, checkQuaran
 
   let osvStatus = checkOsv ? 'checked' : 'skipped';
   let advisories = [];
+  let kevMatches = 0;
   if (checkOsv && packages.length) {
     try {
       advisories = await queryOsvBatch(packages);
+      if (advisories.length) {
+        const kevMap = await fetchCisaKevCatalog();
+        const ann = annotateAdvisoriesWithKevMap(advisories, kevMap);
+        advisories = ann.advisories;
+        kevMatches = ann.kev_matches;
+      }
     } catch (err) {
       osvStatus = `error (${err.message})`;
     }
@@ -425,6 +433,7 @@ export async function auditDependencies({ repoPath, checkOsv = true, checkQuaran
     production_packages_checked: packages.length,
     osv_status: osvStatus,
     vulnerable_packages: advisories.length,
+    cisa_kev_actively_exploited: kevMatches,
     advisories,
     third_party_scripts_without_sri: sriFindings.length,
     sri_findings: sriFindings,

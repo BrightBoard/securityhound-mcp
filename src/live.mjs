@@ -1,21 +1,10 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { isPrivateIpUniversal, isWildcardLoopbackHost, auditCertTransparencySubdomains } from './threat_intel.mjs';
 
 function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const p = ip.split('.').map(Number);
-    if (p[0] === 10 || p[0] === 127 || p[0] === 0) return true;
-    if (p[0] === 169 && p[1] === 254) return true;
-    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
-    if (p[0] === 192 && p[1] === 168) return true;
-    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
-    return false;
-  }
-  if (net.isIPv6(ip)) {
-    const low = ip.toLowerCase();
-    return low === '::1' || low === '::' || low.startsWith('fc') || low.startsWith('fd') || low.startsWith('fe80') || low.startsWith('::ffff:127.') || low.startsWith('::ffff:10.') || low.startsWith('::ffff:192.168.');
-  }
-  return true;
+  if (!net.isIP(ip)) return true;
+  return isPrivateIpUniversal(ip);
 }
 
 async function assertPublicHttpsUrl(rawUrl) {
@@ -23,8 +12,8 @@ async function assertPublicHttpsUrl(rawUrl) {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') {
     throw new Error('Only http:// and https:// URLs are supported.');
   }
-  if (u.hostname === 'localhost' || u.hostname.endsWith('.local') || u.hostname.endsWith('.internal')) {
-    throw new Error('Refused non-public hostname (SSRF protection).');
+  if (isWildcardLoopbackHost(u.hostname)) {
+    throw new Error('Refused non-public or wildcard-loopback hostname (SSRF protection).');
   }
   const addrs = await dns.lookup(u.hostname, { all: true });
   if (!addrs.length || addrs.some(a => isPrivateIp(a.address))) {
@@ -151,7 +140,7 @@ export async function auditDomainDns(hostname) {
   return { apex, spf, dmarc, caa, findings: dnsFindings };
 }
 
-export async function auditLiveTarget({ url, checkExposedPaths = true, checkDns = true }) {
+export async function auditLiveTarget({ url, checkExposedPaths = true, checkDns = true, checkSubdomains = false }) {
   const parsed = await assertPublicHttpsUrl(url);
   const httpsBase = `https://${parsed.host}`;
   const findings = [];
@@ -284,6 +273,13 @@ export async function auditLiveTarget({ url, checkExposedPaths = true, checkDns 
     findings.push(...dnsPosture.findings);
   }
 
+  // 6. Optional passive Certificate Transparency (crt.sh) shadow-IT / forgotten subdomain exposure
+  let ctSubdomains = null;
+  if (checkSubdomains) {
+    ctSubdomains = await auditCertTransparencySubdomains(parsed.hostname);
+    findings.push(...ctSubdomains.findings);
+  }
+
   return {
     target: httpsBase,
     status: res.status,
@@ -304,6 +300,7 @@ export async function auditLiveTarget({ url, checkExposedPaths = true, checkDns 
       dmarc: dnsPosture.dmarc,
       caa: dnsPosture.caa,
     } : null,
+    ct_subdomains: ctSubdomains,
     exposed_paths: exposed,
     server_banner: serverBanner || null,
     third_party_vendors: thirdPartyVendors,
