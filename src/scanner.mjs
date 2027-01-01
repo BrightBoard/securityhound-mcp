@@ -131,7 +131,7 @@ function buildDataflowContext(txt, lineNo) {
   return parts.join('\n');
 }
 
-function scanFile(rel, ext, txt, repoAll) {
+export function scanFile(rel, ext, txt, repoAll = {}) {
   const hits = [];
   const lines = txt.split('\n');
 
@@ -149,8 +149,10 @@ function scanFile(rel, ext, txt, repoAll) {
     });
   };
 
-  // Universal: hardcoded live credentials / private keys (skip bare PEM header marker constants & docstrings with no real key body)
+  // Universal: hardcoded live credentials / private keys (skip bare PEM header marker constants, docstrings, and stub/mock test servers)
+  const isStubFixtureFile = /(?:^|\/)(?:stub|mock|fake|fixture|dummy)[_-]/i.test(rel);
   for (const m of txt.matchAll(/(sk_live_[0-9A-Za-z]{16,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/g)) {
+    if (isStubFixtureFile) continue;
     if (m[0].startsWith('-----BEGIN')) {
       const after = txt.slice(m.index + m[0].length, m.index + m[0].length + 220);
       // A real PEM private key always has a multi-char base64 payload (or END marker after key material), never just a docstring/constant citing the header string.

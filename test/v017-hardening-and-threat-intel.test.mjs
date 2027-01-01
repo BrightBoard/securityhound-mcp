@@ -168,3 +168,17 @@ test('v0.17 workstation detects shell history secret leaks without printing secr
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('v0.17.1 precision: ignores bluemonday-sanitized Go template.HTML and stub test-server PEM fixtures', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-v0171-prec-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'safe.go'), `package r\nimport "html/template"\nfunc f(buf []byte) template.HTML { return template.HTML(sanitizer.SanitizeBytes(buf)) }\n`);
+    const fakeKey = '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\n' + 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\n' + '-----END OPENSSH PRIVATE KEY-----\n';
+    fs.writeFileSync(path.join(tmp, 'stub_ssh_server.go'), `package ssh\nconst k = \`${fakeKey}\`\n`);
+    const res = await scanRepository({ repoPath: tmp, useLocalJudge: false });
+    assert.equal(res.findings.filter(f => f.rule === 'sh-go-template-xss').length, 0);
+    assert.equal(res.findings.filter(f => f.rule === 'sh-hardcoded-live-secret').length, 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
