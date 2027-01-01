@@ -9,7 +9,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { scanRepository } from '../src/scanner.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const fallbackRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const candidateRoot = fs.existsSync(path.join(process.cwd(), 'src', 'scanner.mjs'))
+  ? path.resolve(process.cwd())
+  : fallbackRoot;
+const { scanRepository } = await import(pathToFileURL(path.join(candidateRoot, 'src', 'scanner.mjs')).href);
 
 const t0 = Date.now();
 const hard500Path = path.join(os.homedir(), 'ops-docs/models/sechound_neon_insurance/sechound_hard_500.jsonl');
@@ -51,13 +57,13 @@ try {
     else pb++;
   }
 
-  // Self-scan FP gate on securityhound-mcp itself
-  const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-  const selfRes = await scanRepository({ repoPath: repoRoot, useLocalJudge: false });
+  // Self-scan FP gate on candidate checkout (process.cwd() when invoked inside a git worktree)
+  const selfRes = await scanRepository({ repoPath: candidateRoot, useLocalJudge: false });
   const mcpFpPct = Number((((selfRes.findings || []).length / Math.max(1, selfRes.summary?.files_scanned || 1)) * 100).toFixed(2));
 
   console.log(JSON.stringify({
     benchmark: 'SecHound-Hard-500-Lag0',
+    candidate_root: candidateRoot,
     n_pairs: valid,
     pair_correct_pct: Number(((pc / Math.max(1, valid)) * 100).toFixed(2)),
     reversals_pct: Number(((pr / Math.max(1, valid)) * 100).toFixed(2)),
