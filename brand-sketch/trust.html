@@ -29,7 +29,7 @@
     <header class="intro">
       <p class="kicker">TRUST &amp; SECURITY ARCHITECTURE</p>
       <h1>See exactly what <em>leaves your machine.</em></h1>
-      <p class="summary">Security Hound scans on your computer by default. Source code stays local unless you explicitly opt into a remote Judge endpoint.</p>
+      <p class="summary">Security Hound runs completely standalone on your computer by default. Source code stays local unless you explicitly opt into a remote Guard endpoint.</p>
     </header>
     <table>
       <caption>Data boundary</caption>
@@ -45,7 +45,7 @@
         <tr>
           <th scope="row">Local code, AI tool and config scan</th>
           <td data-label="What leaves"><strong>0 bytes</strong></td>
-          <td data-label="Destination">Nowhere (optional Judge model is enforced loopback-only on <code>127.0.0.1</code> unless you explicitly set <code>SECHOUND_<wbr>ALLOW_<wbr>REMOTE_<wbr>JUDGE=1</code>, which sends code context to your chosen URL)</td>
+          <td data-label="Destination">Nowhere (optional Guard model is enforced loopback-only on <code>127.0.0.1</code> unless you explicitly set <code>SECHOUND_<wbr>ALLOW_<wbr>REMOTE_<wbr>JUDGE=1</code>, which sends code context to your chosen URL)</td>
           <td data-label="Can I opt out?">Always local by default</td>
         </tr>
         <tr>
@@ -59,6 +59,12 @@
           <td data-label="What leaves">HTTP GET and HEAD requests checking headers, third-party script hosts, and common exposed paths like <code>/.env</code> and <code>/.git/HEAD</code></td>
           <td data-label="Destination">Only the host you enter</td>
           <td data-label="Can I opt out?">Yes, runs only when you ask</td>
+        </tr>
+        <tr>
+          <th scope="row">Pre-install package &amp; read-only cloud checks (optional)</th>
+          <td data-label="What leaves">Package name lookup (npm/PyPI) or read-only metadata queries using your existing local CLI sessions (GitHub, Cloudflare, AWS)</td>
+          <td data-label="Destination">Public registry or your own cloud API</td>
+          <td data-label="Can I opt out?">Yes, pass <code>offline: true</code> or run local code scans only</td>
         </tr>
       </tbody>
     </table>
@@ -76,7 +82,7 @@
     <section class="chapter">
       <h2>What Security Hound does not check</h2>
       <div>
-        <p>Cloud IAM roles, Kubernetes clusters, live databases and social engineering are outside its scope. Security Hound does not replace an independent pentest, and it does not certify SOC 2.</p>
+        <p>Phone scams (vishing), browser zero-days, enterprise Windows AD/OT endpoint EDR, agentless multi-cloud runtime graphs, and breaches inside external third-party SaaS vendors are outside its scope. Security Hound works standalone with no companion endpoint app required. It does not replace an independent pentest or certify SOC 2.</p>
       </div>
     </section>
     <section class="chapter">

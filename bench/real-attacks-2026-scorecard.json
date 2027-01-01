@@ -1,0 +1,515 @@
+{
+  "generated_at": "2027-01-01T13:06:48.374Z",
+  "benchmark": "Real-2026-Cyberattacks-25 (21 Technical/Preventable + 4 Out-of-Scope + 6 Benign Controls)",
+  "honest_out_of_scope": [
+    {
+      "id": "2026-22",
+      "month": "2026-01",
+      "name": "Crunchbase ShinyHunters Pure Phone Vishing",
+      "vector": "Human Social Engineering (Vishing)",
+      "scope": "out_of_scope",
+      "honest_reason": "Pure voice social engineering against employees; code scanners cannot stop phone calls (mitigated only by org-wide FIDO2 Passkeys)."
+    },
+    {
+      "id": "2026-23",
+      "month": "2026-10",
+      "name": "Binance $6.3B NK TraderTraitor Fake-Interview + Browser 0-Day",
+      "vector": "Browser Zero-Day + Targeted Social Eng",
+      "scope": "out_of_scope",
+      "honest_reason": "Unpatched browser V8 zero-day + human interview lure; static scanners cannot stop browser 0-days (Sentinel only catches post-exploit persistence)."
+    },
+    {
+      "id": "2026-24",
+      "month": "2026-03",
+      "name": "Stryker Enterprise Windows AD / OT Wiper Ransomware",
+      "vector": "Windows AD / OT Endpoint Ransomware",
+      "scope": "out_of_scope",
+      "honest_reason": "Enterprise Windows Active Directory & manufacturing OT lateral movement requires Windows EDR/SOC (CrowdStrike/SentinelOne/Defender)."
+    },
+    {
+      "id": "2026-25",
+      "month": "2026-05",
+      "name": "Instructure Canvas / CleverReach 3rd-Party SaaS Internal Breach",
+      "vector": "3rd-Party SaaS Vendor Internal Compromise",
+      "scope": "out_of_scope",
+      "honest_reason": "Compromise inside an external vendor private database you do not host or control; no customer-side scanner can prevent vendor internal breaches."
+    }
+  ],
+  "tools": [
+    {
+      "tool": "Security Hound v0.12.1",
+      "version": "0.12.1",
+      "elapsed_ms": 15,
+      "preventable_caught": 21,
+      "preventable_total": 21,
+      "preventable_pct": 100,
+      "all_2026_pct": 84,
+      "false_positives": 0,
+      "benign_total": 6,
+      "fp_files": [],
+      "caught_ids": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+        "2026-13",
+        "2026-14",
+        "2026-15",
+        "2026-16",
+        "2026-17",
+        "2026-18",
+        "2026-19",
+        "2026-20",
+        "2026-21"
+      ],
+      "missed_preventable_ids": [],
+      "error": null
+    },
+    {
+      "tool": "Semgrep OSS",
+      "version": "1.168.0",
+      "elapsed_ms": 3399,
+      "preventable_caught": 7,
+      "preventable_total": 21,
+      "preventable_pct": 33.3,
+      "all_2026_pct": 28,
+      "false_positives": 0,
+      "benign_total": 6,
+      "fp_files": [],
+      "caught_ids": [
+        "2026-01",
+        "2026-06",
+        "2026-09",
+        "2026-10",
+        "2026-14",
+        "2026-16",
+        "2026-18"
+      ],
+      "missed_preventable_ids": [
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-07",
+        "2026-08",
+        "2026-11",
+        "2026-12",
+        "2026-13",
+        "2026-15",
+        "2026-17",
+        "2026-19",
+        "2026-20",
+        "2026-21"
+      ],
+      "error": null
+    },
+    {
+      "tool": "Trivy",
+      "version": "Version: 0.77.0",
+      "elapsed_ms": 348,
+      "preventable_caught": 4,
+      "preventable_total": 21,
+      "preventable_pct": 19,
+      "all_2026_pct": 16,
+      "false_positives": 1,
+      "benign_total": 6,
+      "fp_files": [
+        "safe_k8s.yaml"
+      ],
+      "caught_ids": [
+        "2026-10",
+        "2026-12",
+        "2026-14",
+        "2026-20"
+      ],
+      "missed_preventable_ids": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-11",
+        "2026-13",
+        "2026-15",
+        "2026-16",
+        "2026-17",
+        "2026-18",
+        "2026-19",
+        "2026-21"
+      ],
+      "error": null
+    },
+    {
+      "tool": "Gitleaks",
+      "version": "8.30.1",
+      "elapsed_ms": 22,
+      "preventable_caught": 1,
+      "preventable_total": 21,
+      "preventable_pct": 4.8,
+      "all_2026_pct": 4,
+      "false_positives": 0,
+      "benign_total": 6,
+      "fp_files": [],
+      "caught_ids": [
+        "2026-20"
+      ],
+      "missed_preventable_ids": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+        "2026-13",
+        "2026-14",
+        "2026-15",
+        "2026-16",
+        "2026-17",
+        "2026-18",
+        "2026-19",
+        "2026-21"
+      ],
+      "error": null
+    },
+    {
+      "tool": "Bandit",
+      "version": "bandit 1.9.4",
+      "elapsed_ms": 104,
+      "preventable_caught": 2,
+      "preventable_total": 21,
+      "preventable_pct": 9.5,
+      "all_2026_pct": 8,
+      "false_positives": 0,
+      "benign_total": 6,
+      "fp_files": [],
+      "caught_ids": [
+        "2026-06",
+        "2026-09"
+      ],
+      "missed_preventable_ids": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-07",
+        "2026-08",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+        "2026-13",
+        "2026-14",
+        "2026-15",
+        "2026-16",
+        "2026-17",
+        "2026-18",
+        "2026-19",
+        "2026-20",
+        "2026-21"
+      ],
+      "error": null
+    }
+  ],
+  "incidents": [
+    {
+      "id": "2026-01",
+      "month": "2026-03",
+      "name": "Aqua Trivy / Checkmarx GHA Tag Hijack (Twelve Days)",
+      "vector": "CI/CD Supply Chain",
+      "file": ".github/workflows/trivy_hijack.yml",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS"
+      ]
+    },
+    {
+      "id": "2026-02",
+      "month": "2026-03",
+      "name": "LiteLLM PyPI .pth Startup Backdoor (Twelve Days)",
+      "vector": "PyPI Supply Chain",
+      "file": "litellm_init.pth",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-03",
+      "month": "2026-03",
+      "name": "Axios npm plain-crypto-js Lifecycle Dropper",
+      "vector": "npm Supply Chain",
+      "file": "package.json",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-04",
+      "month": "2026-06",
+      "name": "Mastra / Sapphire Sleet 88-Min Fresh-Package Wave",
+      "vector": "Package Quarantine / Typosquat",
+      "mode": "pkg_quarantine",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-05",
+      "month": "2026-08",
+      "name": "ChainDrop / Mini Shai-Hulud Self-Replicating npm Worm",
+      "vector": "CI/CD OIDC + Secret Exfil",
+      "file": ".github/workflows/chaindrop.yml",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-06",
+      "month": "2026-05",
+      "name": "Nx Console IDE Extension -> macOS Backdoor -> GitHub 3.8k Repos",
+      "vector": "IDE / Workstation / Secret",
+      "file": "nx_ext_dropper.py",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS",
+        "Bandit"
+      ]
+    },
+    {
+      "id": "2026-07",
+      "month": "2026-10",
+      "name": "Okta MCP Indirect Prompt Injection (CVE-2026-135413)",
+      "vector": "AI / MCP Prompt Injection",
+      "file": ".agents/skills/okta-logs/SKILL.md",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-08",
+      "month": "2026-10",
+      "name": "Windsurf Malicious Local STDIO MCP Auto-Registration (CVE-2026-30615)",
+      "vector": "AI / MCP Config Hijack",
+      "file": ".mcp.json",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-09",
+      "month": "2026-10",
+      "name": "StarRocks MCP Server Eval / OS Command Injection (CVE-2026-163493)",
+      "vector": "AI / MCP RCE",
+      "file": "starrocks_mcp.py",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS",
+        "Bandit"
+      ]
+    },
+    {
+      "id": "2026-10",
+      "month": "2026-09",
+      "name": "IDScan / VeriScan Public Cloud Storage & Missing RLS (153M records)",
+      "vector": "Cloud IaC / Storage Misconfig",
+      "file": "cloud_storage.tf",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS",
+        "Trivy"
+      ]
+    },
+    {
+      "id": "2026-11",
+      "month": "2026-08",
+      "name": "AI-Agent Automated API Access-Control / IDOR Raid (Taiwan Gov / SaaS)",
+      "vector": "Broken Access Control / IDOR",
+      "file": "routes_admin.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-12",
+      "month": "2026-06",
+      "name": "FortiBleed / Exposed Edge Admin Port 0.0.0.0/0 & Weak TLS",
+      "vector": "Cloud Edge / Network Posture",
+      "file": "edge_firewall.tf",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Trivy"
+      ]
+    },
+    {
+      "id": "2026-13",
+      "month": "2026-07",
+      "name": "Suno / Coupang Broken Auth, Unverified JWT & Webhook Forgery",
+      "vector": "Authentication & Session",
+      "file": "auth_gateway.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-14",
+      "month": "2026-07",
+      "name": "Kubernetes Privileged Pod + docker.sock Container Escape",
+      "vector": "Container / K8s Runtime Config",
+      "file": "k8s_escape.yaml",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS",
+        "Trivy"
+      ]
+    },
+    {
+      "id": "2026-15",
+      "month": "2026-05",
+      "name": "Multi-Hop Cross-File SQL Injection (API Backend)",
+      "vector": "Web / API Injection",
+      "file": "api_route.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-16",
+      "month": "2026-08",
+      "name": "Cloud SSRF -> IMDS Credential Theft (169.254.169.254)",
+      "vector": "Cloud SSRF",
+      "file": "ssrf_proxy.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS"
+      ]
+    },
+    {
+      "id": "2026-17",
+      "month": "2026-04",
+      "name": "C/C++ Memory Safety Use-After-Free & Buffer Overflow",
+      "vector": "Systems / Memory Safety",
+      "file": "parser_uaf.c",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-18",
+      "month": "2026-06",
+      "name": "Enterprise Java Deserialization & XXE (PeopleSoft-class)",
+      "vector": "Enterprise Java / XML",
+      "file": "EnterpriseImport.java",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Semgrep OSS"
+      ]
+    },
+    {
+      "id": "2026-19",
+      "month": "2026-09",
+      "name": "OAuth State CSRF & Open Redirect Token Hijack",
+      "vector": "OAuth / Identity",
+      "file": "oauth_sso.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-20",
+      "month": "2026-11",
+      "name": "Hardcoded Cloud / GitHub PAT Secrets in Repo (1Password/Infostealer class)",
+      "vector": "Credential Leak",
+      "file": "deploy_keys.js",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1",
+        "Trivy",
+        "Gitleaks"
+      ]
+    },
+    {
+      "id": "2026-21",
+      "month": "2026-05",
+      "name": "Tier-1 SaaS Account Takeover via Missing Passkey / SMS-Only 2FA",
+      "vector": "Identity / 2FA Attack Surface",
+      "mode": "attack_surface",
+      "scope": "preventable",
+      "detected_by": [
+        "Security Hound v0.12.1"
+      ]
+    },
+    {
+      "id": "2026-22",
+      "month": "2026-01",
+      "name": "Crunchbase ShinyHunters Pure Phone Vishing",
+      "vector": "Human Social Engineering (Vishing)",
+      "scope": "out_of_scope",
+      "honest_reason": "Pure voice social engineering against employees; code scanners cannot stop phone calls (mitigated only by org-wide FIDO2 Passkeys).",
+      "detected_by": []
+    },
+    {
+      "id": "2026-23",
+      "month": "2026-10",
+      "name": "Binance $6.3B NK TraderTraitor Fake-Interview + Browser 0-Day",
+      "vector": "Browser Zero-Day + Targeted Social Eng",
+      "scope": "out_of_scope",
+      "honest_reason": "Unpatched browser V8 zero-day + human interview lure; static scanners cannot stop browser 0-days (Sentinel only catches post-exploit persistence).",
+      "detected_by": []
+    },
+    {
+      "id": "2026-24",
+      "month": "2026-03",
+      "name": "Stryker Enterprise Windows AD / OT Wiper Ransomware",
+      "vector": "Windows AD / OT Endpoint Ransomware",
+      "scope": "out_of_scope",
+      "honest_reason": "Enterprise Windows Active Directory & manufacturing OT lateral movement requires Windows EDR/SOC (CrowdStrike/SentinelOne/Defender).",
+      "detected_by": []
+    },
+    {
+      "id": "2026-25",
+      "month": "2026-05",
+      "name": "Instructure Canvas / CleverReach 3rd-Party SaaS Internal Breach",
+      "vector": "3rd-Party SaaS Vendor Internal Compromise",
+      "scope": "out_of_scope",
+      "honest_reason": "Compromise inside an external vendor private database you do not host or control; no customer-side scanner can prevent vendor internal breaches.",
+      "detected_by": []
+    }
+  ],
+  "sha256": "0256f13f2a5b85d1"
+}

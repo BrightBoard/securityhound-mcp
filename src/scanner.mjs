@@ -277,7 +277,9 @@ function scanFile(rel, ext, txt, repoAll) {
     }
 
     for (const m of txt.matchAll(/findUnique\s*\(\s*\{\s*where\s*:\s*\{\s*id\s*:/g)) {
-      if (/route\.[tj]s$/.test(rel) && !/\b(orgId|tenantId|userId|accountId)\b/.test(txt.slice(m.index, m.index + 320))) {
+      const win = txt.slice(m.index, m.index + 320);
+      const isRouteOrReq = /route\.[tj]s$/.test(rel) || /\breq\.(?:params|query|body)\b/.test(win);
+      if (isRouteOrReq && !/\b(orgId|tenantId|userId|accountId)\b/.test(win)) {
         add('sh-unscoped-findunique', 'HIGH', 'CWE-639', m.index, 'API route looks up record by id without tenant/org ownership filter', 'Switch to `findFirst({ where: { id, orgId: session.orgId } })` to enforce tenant isolation.');
       }
     }
@@ -487,7 +489,7 @@ function scanFile(rel, ext, txt, repoAll) {
 
   // Python rules
   if (ext === '.py') {
-    for (const m of txt.matchAll(/subprocess\.(?:run|Popen|call|check_output|check_call)\s*\([^)]*shell\s*=\s*True/gs)) {
+    for (const m of txt.matchAll(/subprocess\.(?:run|Popen|call|check_output|check_call)\s*\((?:[^)(]|\([^)]*\))*shell\s*=\s*True/gs)) {
       add('sh-py-subprocess-shell-true', 'HIGH', 'CWE-78', m.index, 'Python subprocess executed with shell=True', 'Pass an explicit argument array with `shell=False`.');
     }
     for (const m of txt.matchAll(/\byaml\.load\s*\([^)]*\)/g)) {

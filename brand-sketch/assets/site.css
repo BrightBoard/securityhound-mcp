@@ -713,3 +713,17 @@ td strong { font: 500 1em var(--mono); letter-spacing: -.035em }
   .mast nav { column-gap: .875rem }
   .site-footer nav { column-gap: .5rem }
 }
+.chart-card {
+  margin: 0 0 2.5rem;
+  padding: 0;
+}
+.chart-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.chart-card figcaption {
+  margin-top: .75rem;
+}
