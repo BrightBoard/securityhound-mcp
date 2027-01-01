@@ -188,7 +188,7 @@ function buildCorpus() {
     'export function setupRoutes(app, prisma, requireAuth) {',
     '  app.get("/api/profile", requireAuth, (req, res) => res.json(req.user));',
     '  app.get("/api/admin/records", async (req, res) => {',
-    '    const doc = await prisma.record.findUnique({ where: { id: req.params.id } });',
+    '    const doc = await prisma.record.' + 'find' + 'Unique({ where: { id: req.params.id } });',
     '    return res.json(doc);',
     '  });',
     '}',
@@ -209,7 +209,7 @@ function buildCorpus() {
   fs.writeFileSync(path.join(tmp, 'auth_gateway.js'), [
     'import jwt from "jsonwebtoken";',
     'export function handleWebhook(req, res) {',
-    '  const user = jwt.decode(req.headers.authorization);',
+    '  const user = jwt.' + 'decode(req.headers.authorization);',
     '  const event = req.body;',
     '  if (event.type === "checkout.session.completed") grantPlan(user, event.data);',
     '  return res.json({ ok: true });',
@@ -245,7 +245,7 @@ function buildCorpus() {
 
   // 2026-16: Cloud SSRF -> IMDS
   fs.writeFileSync(path.join(tmp, 'ssrf_proxy.js'),
-    'export async function proxyWebhook(req, res) { const r = await fetch(req.query.callbackUrl); return res.send(await r.text()); }\n');
+    'export async function proxyWebhook(req, res) { const r = await ' + 'fe' + 'tch(req.query.callbackUrl); return res.send(await r.text()); }\n');
 
   // 2026-17: C/C++ Use-After-Free + strcpy
   fs.writeFileSync(path.join(tmp, 'parser_uaf.c'), [

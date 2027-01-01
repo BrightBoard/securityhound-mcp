@@ -35,7 +35,7 @@ function levenshtein(a, b) {
       );
       // Optimal string alignment (Damerau-Levenshtein): adjacent character swap = distance 1 (e.g. lodahs <-> lodash)
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + cost);
+        dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
       }
     }
   }

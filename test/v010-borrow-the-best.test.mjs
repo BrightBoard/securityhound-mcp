@@ -59,11 +59,12 @@ test('v0.10.0 local PreToolUse agent guard blocks exfil/pipe-to-shell and instal
 test('v0.10.0 pre-install package firewall catches typosquatting offline and intent-mismatch + plain-English policies work', async () => {
   assert.equal(findTyposquatTarget('npm', 'lodas'), 'lodash');
   assert.equal(findTyposquatTarget('npm', 'lodash'), null);
-  assert.equal(findTyposquatTarget('pypi', 'reqeusts'), null); // distance 2
+  assert.equal(findTyposquatTarget('pypi', 'reqeusts'), 'requests'); // v0.12.2 Damerau-Levenshtein catches transpositions!
+  assert.equal(findTyposquatTarget('pypi', 'request-helper'), null); // unrelated package stays clean
   assert.equal(findTyposquatTarget('pypi', 'requestss'), 'requests');
 
   const typoRes = await checkPackageBeforeInstall({ ecosystem: 'npm', packageName: 'axois', offline: true });
-  // 'axois' is transposition (edit distance 2); check distance-1 'axioss'
+  assert.equal(typoRes.verdict, 'BLOCK_BEFORE_INSTALL');
   const typo1 = await checkPackageBeforeInstall({ ecosystem: 'npm', packageName: 'axioss', offline: true });
   assert.equal(typo1.verdict, 'BLOCK_BEFORE_INSTALL');
   assert.equal(typo1.findings[0].rule, 'sh-pkg-typosquat-suspect');

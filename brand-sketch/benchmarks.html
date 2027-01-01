@@ -27,10 +27,56 @@
 <main class="document benchmarks">
   <div class="wrap">
     <header class="intro">
-      <p class="kicker">LIVE COMPETITOR LEADERBOARD · 1 JAN 2027</p>
+      <p class="kicker">2026 HACKING SURGE &amp; LIVE LEADERBOARD · 1 JAN 2027</p>
       <h1>Every number, <em>dated and repeatable.</em></h1>
-      <p class="summary">Measured live on disk against real security scanners and unseen CVEs, with every blind spot listed plainly.</p>
+      <p class="summary">Software attacks surged 4x in 2026, from 4,302 flaws in January to 17,226 in November. Nearly half of all breaches came through code, packages, and build pipelines.</p>
+      <p class="summary">We tested standalone Security Hound against the 25 biggest attacks of 2026. It caught 21 of 25 (84%) in 15 ms with zero false alarms and zero code uploaded. Across the 21 technical attacks a scanner can stop, it caught all 21.</p>
+      <p class="summary">No tool gives zero risk. Four of the 25 attacks sit outside any code or cloud scanner: phone scams, browser zero-days, Windows factory wipers, and external vendor breaches. Run a one-time audit free locally, then add paid continuous watch for every push.</p>
     </header>
+
+    <figure class="chart-card">
+      <img src="./assets/2026-attacks-chart.png" width="1440" height="580" alt="Chart showing 2026 monthly CVE surge from 4,302 in January to 17,226 in November alongside live eval results where standalone Security Hound caught 21 of 25 real 2026 attacks in 15 ms with 0 false positives." loading="eager">
+      <figcaption class="note">Left: Published CVEs per month in 2026 (CVE.org / NVD; 125,000+ total, +160% vs 2025). Right: Live local head-to-head eval across 25 real 2026 attacks + 6 safe control files (<code>node bench/eval-real-attacks-2026.mjs</code> · <code>sha256:f6680357721ed4d2</code>). Security Hound runs completely standalone with no companion endpoint app required.</figcaption>
+    </figure>
+
+    <table>
+      <caption>Live 2026 Real-Attack Prevention Eval · 25 major 2026 attacks (21 technical + 4 out-of-scope) + 6 safe controls (1 Jan 2027 · sha256: f6680357721ed4d2)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Rank &amp; Tool</th>
+          <th scope="col">Technical 2026 attacks (21)</th>
+          <th scope="col">All 25 major 2026 attacks &amp; speed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">#1 Security Hound v0.12.2 (standalone)</th>
+          <td data-label="Technical 2026 attacks (21)"><strong>21 / 21 (100.0%)</strong> · <strong>0 / 6 FPs</strong></td>
+          <td data-label="All 25 major 2026 attacks &amp; speed"><strong>21 / 25 (84.0%)</strong> · <strong>15 ms</strong> · 100% local, zero code uploaded.</td>
+        </tr>
+        <tr>
+          <th scope="row">#2 Semgrep OSS 1.168.0</th>
+          <td data-label="Technical 2026 attacks (21)">7 / 21 (33.3%) · 0 / 6 FPs</td>
+          <td data-label="All 25 major 2026 attacks &amp; speed">7 / 25 (28.0%) · 2,927 ms (195x slower).</td>
+        </tr>
+        <tr>
+          <th scope="row">#3 Trivy 0.77.0 (secret + misconfig)</th>
+          <td data-label="Technical 2026 attacks (21)">4 / 21 (19.0%) · 1 / 6 FP</td>
+          <td data-label="All 25 major 2026 attacks &amp; speed">4 / 25 (16.0%) · 293 ms (20x slower).</td>
+        </tr>
+        <tr>
+          <th scope="row">#4 Bandit 1.9.4</th>
+          <td data-label="Technical 2026 attacks (21)">2 / 21 (9.5%) · 0 / 6 FPs</td>
+          <td data-label="All 25 major 2026 attacks &amp; speed">2 / 25 (8.0%) · 80 ms (Python only).</td>
+        </tr>
+        <tr>
+          <th scope="row">#5 Gitleaks 8.30.1</th>
+          <td data-label="Technical 2026 attacks (21)">1 / 21 (4.8%) · 0 / 6 FPs</td>
+          <td data-label="All 25 major 2026 attacks &amp; speed">1 / 25 (4.0%) · 15 ms (secrets only).</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Honest 16% out-of-scope (4 of 25 attacks no code or cloud scanner can prevent alone): phone vishing against staff (Crunchbase), browser V8 zero-day + interview lure (Binance), enterprise Windows AD/OT wiper ransomware (Stryker), and breaches inside an external SaaS vendor database (Canvas / CleverReach).</p>
 
     <table>
       <caption>Live 6-tool local arena · 17 threats (code + Cloud IaC/K8s + C/Java/Go + AI/MCP) + 6 benign controls + OWASP Juice Shop (1 Jan 2027 · sha256: 70f13da2a0966807)</caption>
@@ -146,7 +192,7 @@
       <h2>How to read these numbers &amp; blind spots</h2>
       <div>
         <p>Each result lists the dataset, test size, model or tool version and run date. PrimeVul and GHSA pairs were unseen in training.</p>
-        <p>Real CVE pairs are hard for every tool. Out of scope for Security Hound: cloud IAM/CSPM dashboards, Kubernetes cluster auditing, compiled C++/Java semantic databases (CodeQL), and human social engineering. Treat C/C++ results as high-signal leads for engineering review.</p>
+        <p>Real CVE pairs are hard for every tool. Out of scope for standalone Security Hound: phone social engineering (vishing), browser zero-days, enterprise Windows AD/OT endpoint EDR, agentless multi-cloud eBPF runtime graphs, and internal breaches inside third-party SaaS vendors. Treat C/C++ results as high-signal leads for engineering review.</p>
         <p>Questions about a run: <a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></p>
       </div>
     </section>
