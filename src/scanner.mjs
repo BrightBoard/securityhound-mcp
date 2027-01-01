@@ -149,8 +149,14 @@ function scanFile(rel, ext, txt, repoAll) {
     });
   };
 
-  // Universal: hardcoded live credentials / private keys
+  // Universal: hardcoded live credentials / private keys (skip bare PEM header marker constants with no key body)
   for (const m of txt.matchAll(/(sk_live_[0-9A-Za-z]{16,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/g)) {
+    if (m[0].startsWith('-----BEGIN')) {
+      const lineStr = lines[lineOf(txt, m.index) - 1] || '';
+      const after = txt.slice(m.index + m[0].length, m.index + m[0].length + 120);
+      const isMarkerConst = /(?:HEADER|PREFIX|MARKER|PATTERN|REGEX|START)\s*[:=]/i.test(lineStr) && !/[A-Za-z0-9+/=]{24,}/.test(after);
+      if (isMarkerConst) continue;
+    }
     add('sh-hardcoded-live-secret', 'HIGH', 'CWE-798', m.index, 'Hardcoded live API secret or private key in source code', 'Move secret to environment variable / Keychain and rotate the exposed credential.');
   }
 
@@ -426,11 +432,12 @@ function scanFile(rel, ext, txt, repoAll) {
     if (/(?:oauth|auth\/callback|linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2)/i.test(txt)) {
       const noComments = txt.replace(/(?<!:)\/\/[^\n]*/g, m => ' '.repeat(m.length)).replace(/\/\*[\s\S]*?\*\//g, m => ' '.repeat(m.length));
       const mAuthUrl = /(?:linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2|\/oauth\/authorize|oauth\/callback)/i.exec(noComments);
+      const isPlaceholderExample = mAuthUrl && /placeholder\s*=\s*["'][^"']*example\.com/i.test(txt.slice(Math.max(0, mAuthUrl.index - 40), mAuthUrl.index + 60));
       const delegatesToOauthModule = /from\s+['"][^'"]*oauth[^'"]*['"]/i.test(txt) && /\b(?:code_verifier|code_challenge|pkce|state\s*=\s*random|verifyState|takeSocialFlow)\b/i.test(repoAll);
       const isServerBoundPostForm = mAuthUrl
         && /<form\b[^>]*action\s*=\s*['"]\/oauth\/authorize['"][^>]*>/i.test(txt.slice(Math.max(0, mAuthUrl.index - 80), mAuthUrl.index + 260))
         && /\b(?:name\s*=\s*['"](?:flow|csrf_token|csrf)['"]|flowId|csrfToken)\b/i.test(txt.slice(mAuthUrl.index, mAuthUrl.index + 320));
-      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt) && !delegatesToOauthModule && !isServerBoundPostForm) {
+      if (mAuthUrl && !isPlaceholderExample && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt) && !delegatesToOauthModule && !isServerBoundPostForm) {
         add('sh-oauth-missing-state', 'HIGH', 'CWE-352', mAuthUrl.index, 'OAuth authorization or callback flow lacks cryptographic `state` parameter validation (OAuth CSRF risk)', 'Generate a session-bound random `state` (and PKCE `code_challenge`) on authorize and verify it with `timingSafeEqual` on callback.');
       }
       for (const mRedir of txt.matchAll(/\bredirect_uri\s*[:=]\s*[^\n,;]*(?:req\.(?:query|body)|searchParams\.get)/gi)) {
@@ -495,7 +502,11 @@ function scanFile(rel, ext, txt, repoAll) {
     }
     for (const m of txt.matchAll(/\byaml\.load\s*\([^)]*\)/g)) {
       if (!/SafeLoader|CSafeLoader/.test(m[0])) {
-        add('sh-py-unsafe-yaml', 'HIGH', 'CWE-502', m.index, 'yaml.load() called without SafeLoader', 'Use `yaml.safe_load()` instead of `yaml.load()`.');
+        const loaderM = /Loader\s*=\s*([A-Za-z0-9_]+)/.exec(m[0]);
+        const isSafeSubclass = loaderM && new RegExp(`class\\s+${loaderM[1]}\\s*\\([^)]*(?:SafeLoader|CSafeLoader)[^)]*\\)`).test(txt);
+        if (!isSafeSubclass) {
+          add('sh-py-unsafe-yaml', 'HIGH', 'CWE-502', m.index, 'yaml.load() called without SafeLoader', 'Use `yaml.safe_load()` instead of `yaml.load()`.');
+        }
       }
     }
     for (const m of txt.matchAll(/(?:requests|httpx|urllib|session|client|aiohttp|http)[^\n]{0,120}\bverify\s*=\s*False\b|ssl\._create_unverified_context/gi)) {

@@ -34,7 +34,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.2',
+  version: '0.15.3',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {

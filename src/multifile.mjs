@@ -11,7 +11,7 @@ function lineOf(txt, pos) {
   return n;
 }
 
-const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user|Depends\s*\(\s*get_current_user|login_required|permission_required|IsAuthenticated|jwt_required|RequireAuth|AuthMiddleware)\b/i;
+const AUTH_SIGNAL_RE = /\b(requireAuth|requireAdmin|authenticate|isAuthenticated|verifyJwt|verifyToken|getSession|getServerSession|currentUser|authMiddleware|withAuth|checkAuth|verifyApiKey|verifyBearer|timingSafeEqual|constructEvent|assertAuthorized|ensureAuth|ctx\.auth|req\.user|session\.user|locals\.user|Depends\s*\(\s*[a-zA-Z0-9_.]*(?:user|auth|admin|key|token|session|verify|permission|role)|login_required|permission_required|IsAuthenticated|jwt_required|RequireAuth|AuthMiddleware)\b/i;
 
 const SENSITIVE_OP_RE = /\b(delete|destroy|remove|drop|refund|payout|transfer|withdraw|charge|billing|subscription|invoice|role|isAdmin|password|apiKey|secret|token|export|updateMany|deleteMany)\b/i;
 

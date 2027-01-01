@@ -272,9 +272,10 @@ function scanDockerfile(rel, txt) {
       }
     }
   }
-  // Plaintext secrets in ENV/ARG
-  for (const m of txt.matchAll(/^\s*(?:ENV|ARG)\s+([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*[=\s]\s*["']?([^\s"'$]{8,})/gim)) {
-    if (/^(?:changeme|example|placeholder|dummy|test)/i.test(m[2])) continue;
+  // Plaintext secrets in ENV/ARG (word-bounded so TIKTOKEN_CACHE_DIR / *_PATH / *_DIR never false-positive)
+  for (const m of txt.matchAll(/^\s*(?:ENV|ARG)\s+((?:[A-Z0-9_]+_)?(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)(?:_[A-Z0-9_]+)?)\s*[=\s]\s*["']?([^\s"'$]{8,})/gim)) {
+    if (/(?:_DIR|_PATH|_FILE|_URL|_HOST|_PORT|_NAME|_ENABLED|_MODE)$/i.test(m[1])) continue;
+    if (/^(?:changeme|example|placeholder|dummy|test|\/)/i.test(m[2])) continue;
     push('sh-iac-docker-secret-env', 'HIGH', 'CWE-798', m.index,
       `Dockerfile embeds secret value in build layer (${m[1]}).`,
       'Pass secrets at runtime via environment/secret mounts or BuildKit --mount=type=secret.');
