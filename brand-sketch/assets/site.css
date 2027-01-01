@@ -833,3 +833,12 @@ td strong { font: 500 1em var(--mono); letter-spacing: -.035em }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 600px) {
+  html, body { overflow-x: clip; max-width: 100%; }
+  .mast .wrap { gap: .35rem .75rem; }
+  .mast nav { margin-left: 0; width: 100%; justify-content: flex-start; column-gap: 1rem; }
+  .mast nav a { min-width: auto; }
+  .pricing .intro h1 { font-size: clamp(1.9rem, 8.2vw, 3rem); margin-left: 0; }
+  .pricing-grid, .plan, .plan * { min-width: 0; max-width: 100%; }
+  .plan { padding: 1.25rem; }
+}
