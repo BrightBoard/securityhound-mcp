@@ -5,7 +5,9 @@
     "name": "BrightBoard AS",
     "location": "Oslo, Norway",
     "org_number": "935 969 034",
-    "hub": "https://houndpack.dev"
+    "hub": "https://houndpack.dev",
+    "auth_hub": "https://auth.houndpack.dev",
+    "skills_install": "npx skills add BrightBoard/hound-skills"
   },
   "product": {
     "id": "security",
@@ -13,10 +15,9 @@
     "website": "https://securityhound.dev/",
     "mcp_endpoint": "https://mcp.securityhound.dev/mcp",
     "transport": "streamable-http",
-    "summary": "Catches code flaws, leaked secrets, and poisoned AI tools in 15 ms locally.",
+    "summary": "Catches code flaws, leaked secrets, and poisoned AI tools before you ship.",
     "proof": "21/25 2026 attacks \u00b7 15 ms",
-    "pricing": "Free local check; $49 Signed Dossier; $29/mo Pro; $149/mo Team (10 devs)",
-    "pricing_url": "https://securityhound.dev/pricing.html",
+    "pricing": "$29/mo",
     "llms_txt": "https://securityhound.dev/llms.txt",
     "icon": "https://securityhound.dev/assets/icon.svg",
     "claude_directory": "https://claude.ai/settings/connectors"
