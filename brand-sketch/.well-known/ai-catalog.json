@@ -19,7 +19,7 @@
     "proof": "21/25 2026 attacks \u00b7 15 ms",
     "pricing": "$29/mo",
     "llms_txt": "https://securityhound.dev/llms.txt",
-    "icon": "https://securityhound.dev/assets/icon.svg",
+    "icon": "https://securityhound.dev/assets/securityhound-icon-512.png",
     "claude_directory": "https://claude.ai/settings/connectors"
   }
 }
