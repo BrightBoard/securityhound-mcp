@@ -87,7 +87,7 @@ async function check(browser, base) {
           assert.equal(await dialog.getByRole('tab', { selected: true }).innerText(), platform);
           assert.equal(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth), true);
           assert.equal(await dialog.locator('.local a').getAttribute('href'), 'https://github.com/BrightBoard/securityhound-mcp');
-          assert.equal(await dialog.locator('.assurance a').getAttribute('href'), './trust.html');
+          assert.equal(await dialog.locator('.assurance a').first().getAttribute('href'), './trust.html');
           await dialog.getByText('Copy command', { exact: true }).click();
           await dialog.getByText('Copied', { exact: true }).waitFor();
           assert.equal(await page.evaluate(() => window.copied), command);
