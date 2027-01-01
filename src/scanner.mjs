@@ -243,7 +243,9 @@ export function scanFile(rel, ext, txt, repoAll = {}) {
         return false;
       };
       const isSafeInterp = e => {
-        if (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)|contactColumns\.join/.test(e)) return true;
+        if (/map\s*\([^;\n]*['"][(\s,?\d$)]+['"]|fill\s*\(\s*['"]\?['"]\s*\)|contactColumns\.join/.test(e)) return true;
+        // TypeScript/JS PascalCase enum constants (e.g. FetchStatus.Initial, PendingEventType.Seen)
+        if (/^[A-Z][A-Za-z0-9_]*\.[A-Z][A-Za-z0-9_]*$/.test(e)) return true;
         // Static ternary returning only literal strings/templates (no nested `${}` and no req.*)
         if (/^[^?]+\?\s*(?:['"][^'"]*['"]|`[^`$]*`)\s*:\s*(?:['"][^'"]*['"]|`[^`$]*`)$/.test(e) && !/\breq\./.test(e)) return true;
         // `constArr.join(', ')` where `constArr` is a module/local array of static strings
@@ -262,6 +264,10 @@ export function scanFile(rel, ext, txt, repoAll = {}) {
     }
 
     for (const m of txt.matchAll(/\b(?:eval\s*\(|new\s+Function\s*\()/g)) {
+      if (m[0].startsWith('eval') && m.index > 0 && txt[m.index - 1] === '.') continue;
+      const lineStart = txt.lastIndexOf('\n', m.index) + 1;
+      const linePre = txt.slice(lineStart, m.index);
+      if (/^\s*(?:\/\/|\*)/.test(linePre)) continue;
       add('sh-dynamic-eval', 'HIGH', 'CWE-95', m.index, 'Dynamic code execution sink (eval / new Function)', 'Replace dynamic evaluation with a safe parser or explicit allowlist.');
     }
 

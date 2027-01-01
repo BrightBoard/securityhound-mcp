@@ -182,3 +182,24 @@ test('v0.17.1 precision: ignores bluemonday-sanitized Go template.HTML and stub 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('v0.17.2 precision: ignores TS PascalCase enum SQL templates, multi-placeholder builders, comment evals, and redis.eval()', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-v0172-prec-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'safe.ts'), `
+      const q1 = db.prepare(\`SELECT id FROM items WHERE status IN (\${FetchStatus.Initial}, \${FetchStatus.Pending})\`);
+      const q2 = db.prepare(\`INSERT INTO kv VALUES \${batch.map(() => '(?, ?)').join(', ')}\`);
+      // 15 min per eval(s)
+      const r = await redisClient.eval(luaScript, 1, key);
+      const badSql = db.prepare(\`SELECT * FROM users WHERE email = '\${req.body.email}'\`);
+      const badEval = eval(userInput);
+    `);
+    const res = await scanRepository({ repoPath: tmp, useLocalJudge: false });
+    const sqli = res.findings.filter(f => f.rule === 'sh-ts-sqli-interpolation');
+    const ev = res.findings.filter(f => f.rule === 'sh-dynamic-eval');
+    assert.equal(sqli.length, 1, 'should catch only real req.body.email SQLi, ignoring enum + placeholder builders');
+    assert.equal(ev.length, 1, 'should catch only real eval(userInput), ignoring comment + redisClient.eval()');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
