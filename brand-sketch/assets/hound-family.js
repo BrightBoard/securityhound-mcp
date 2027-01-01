@@ -14,7 +14,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(endpoint).then(function () {
         if (notice) {
-          notice.textContent = 'Copied ' + endpoint + ' for ' + appName + '.';
+          notice.textContent = 'Copied for ' + appName + '. Paste it in and let the Hound loose.';
           timer = setTimeout(function () { notice.textContent = ''; }, 4000);
         }
       }).catch(function () {

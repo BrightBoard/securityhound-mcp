@@ -15,7 +15,7 @@
     "website": "https://securityhound.dev/",
     "mcp_endpoint": "https://mcp.securityhound.dev/mcp",
     "transport": "streamable-http",
-    "summary": "Catches code flaws, leaked secrets, and poisoned AI tools before you ship.",
+    "summary": "Sniffs out leaked keys, broken auth, and poisoned AI tools in 15 ms.",
     "proof": "21/25 2026 attacks \u00b7 15 ms",
     "pricing": "$29/mo",
     "llms_txt": "https://securityhound.dev/llms.txt",
