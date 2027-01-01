@@ -18,7 +18,7 @@ import { maybeEmitLocalHiveSignal } from './hivemind.mjs';
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.16.0',
+  version: '0.17.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {

@@ -18,6 +18,13 @@ import { scanIacFile } from './iac_audit.mjs';
 import { scanDeepLanguageFile } from './taint_engine.mjs';
 import { scanAiSupplyChainFile } from './ai_supply_chain.mjs';
 import { computeAttackVectorScore, correlateAttackPaths } from './attack_graph.mjs';
+import {
+  isWildcardLoopbackHost,
+  isPrivateIpUniversal,
+  verifyPublicHostViaDoH,
+  validateHiveMindPayload,
+  auditCertTransparencySubdomains,
+} from './threat_intel.mjs';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const MAX_BYTES = 512 * 1024;
@@ -35,7 +42,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.16.0',
+  version: '0.17.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -120,6 +127,7 @@ export const TOOLS = [
       properties: {
         url: { type: 'string', minLength: 8, maxLength: 512, description: 'Public HTTPS site URL (example: "https://example.com").' },
         checkExposedPaths: { type: 'boolean', description: 'Check /.git/HEAD and /.env passively (example: true).' },
+        checkSubdomains: { type: 'boolean', description: 'Check Certificate Transparency logs for exposed staging/admin subdomains (example: false).' },
       },
     },
     outputSchema: {
@@ -255,8 +263,8 @@ export const TOOLS = [
   },
 ];
 
-// --- SSRF-safe public hostname check (edge Worker, zero Node net/dns) ---
-function assertPublicHttpUrl(rawUrl) {
+// --- SSRF-safe public hostname check (edge Worker + DoH A/AAAA + wildcard loopback block) ---
+async function assertPublicHttpUrl(rawUrl) {
   let u;
   try {
     u = new URL(rawUrl);
@@ -267,28 +275,21 @@ function assertPublicHttpUrl(rawUrl) {
     throw new Error('Only http:// and https:// URLs are supported.');
   }
   const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) {
-    throw new Error('Blocked non-public host (SSRF protection).');
+  if (!h || isWildcardLoopbackHost(h)) {
+    throw new Error('Blocked non-public or wildcard-loopback host (SSRF protection).');
   }
-  // Block raw IPv4 private / link-local / Tailscale CGNAT / loopback and IPv6 literals
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
-    const p = h.split('.').map(Number);
-    const priv =
-      p[0] === 10 || p[0] === 127 || p[0] === 0 ||
-      (p[0] === 169 && p[1] === 254) ||
-      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 100 && p[1] >= 64 && p[1] <= 127);
-    if (priv) throw new Error('Blocked private/internal IP (SSRF protection).');
+    if (isPrivateIpUniversal(h)) throw new Error('Blocked private/internal IP (SSRF protection).');
   }
   if (h.includes(':')) throw new Error('Blocked raw IPv6 literal (SSRF protection).');
   if (!h.includes('.')) throw new Error('Hostname must be a public domain name.');
+  await verifyPublicHostViaDoH(h);
   return u;
 }
 
-async function edgeAuditLive({ url, checkExposedPaths = true }) {
+async function edgeAuditLive({ url, checkExposedPaths = true, checkSubdomains = false }) {
   const t0 = Date.now();
-  const u = assertPublicHttpUrl(url);
+  const u = await assertPublicHttpUrl(url);
   const httpsUrl = `https://${u.host}${u.pathname}${u.search}`;
   const httpUrl = `http://${u.host}${u.pathname}`;
   const findings = [];
@@ -305,12 +306,30 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     httpRedirects = true; // HTTP port closed / blocked
   }
 
-  const res = await fetch(httpsUrl, {
+  let res = await fetch(httpsUrl, {
     method: 'GET',
-    redirect: 'follow',
-    headers: { 'User-Agent': 'SecurityHound-Edge/0.14' },
+    redirect: 'manual',
+    headers: { 'User-Agent': 'SecurityHound-Edge/0.17' },
     signal: AbortSignal.timeout(8000),
   });
+  // Allow at most 1 re-validated public HTTPS redirect (never follow blindly to internal IPs)
+  if (res.status >= 300 && res.status < 400) {
+    const loc = res.headers.get('location') || '';
+    if (loc) {
+      try {
+        const nextUrl = new URL(loc, httpsUrl);
+        if (nextUrl.protocol === 'https:') {
+          await assertPublicHttpUrl(nextUrl.toString());
+          res = await fetch(nextUrl.toString(), {
+            method: 'GET',
+            redirect: 'manual',
+            headers: { 'User-Agent': 'SecurityHound-Edge/0.17' },
+            signal: AbortSignal.timeout(8000),
+          });
+        }
+      } catch {}
+    }
+  }
   const html = (await res.text()).slice(0, 120_000);
   const hsts = res.headers.get('strict-transport-security') || '';
   const csp = res.headers.get('content-security-policy') || '';
@@ -361,6 +380,12 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     }));
   }
 
+  let ctSubdomains = null;
+  if (checkSubdomains) {
+    ctSubdomains = await auditCertTransparencySubdomains(u.hostname);
+    findings.push(...ctSubdomains.findings);
+  }
+
   return {
     target: httpsUrl,
     status: res.status,
@@ -368,6 +393,7 @@ async function edgeAuditLive({ url, checkExposedPaths = true }) {
     http_redirects_to_https: httpRedirects,
     exposed_paths: exposedPaths,
     third_party_vendors: [...thirdPartyVendors],
+    ct_subdomains: ctSubdomains,
     findings,
   };
 }
@@ -499,7 +525,7 @@ async function runTool(name, rawArgs) {
   let scoreInput = {};
   if (name === 'securityhound_audit_live') {
     if (typeof args.url !== 'string' || args.url.length < 8) throw new Error('Missing valid public https:// url.');
-    data = await edgeAuditLive({ url: args.url, checkExposedPaths: args.checkExposedPaths !== false });
+    data = await edgeAuditLive({ url: args.url, checkExposedPaths: args.checkExposedPaths !== false, checkSubdomains: Boolean(args.checkSubdomains) });
     scoreInput = { liveAudit: data };
   } else if (name === 'securityhound_check_package') {
     if (typeof args.packageName !== 'string' || !args.packageName.trim()) throw new Error('Missing packageName.');
@@ -654,6 +680,10 @@ export default {
         body = await readBody(request);
       } catch {
         return reply(400, { ok: false, error: 'invalid_json' });
+      }
+      const check = validateHiveMindPayload(body);
+      if (!check.ok) {
+        return reply(400, { ok: false, error: check.error });
       }
       const sanitized = buildAnonymousHiveSignal({
         tool: body?.tool,
