@@ -599,7 +599,8 @@ a { color: inherit; text-underline-offset: .23em; text-decoration-color: #ffffff
 .connect-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-block: 1.5rem }
 .connect-actions button { padding-inline: .5rem; margin-inline: 0 }
 .assurance { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--soft); font-size: .9375rem }
-.assurance a { display: flex; width: fit-content; color: var(--ink) }
+.assurance-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .65rem; margin-top: .25rem }
+.assurance a { display: inline-flex; width: fit-content; color: var(--ink) }
 .copy-field { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px }
 
 /* Reference pages */
