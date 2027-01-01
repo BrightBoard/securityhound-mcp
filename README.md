@@ -1,11 +1,29 @@
 # Security Hound
 
-Local-first application security MCP server and standalone CLI. Stops poisoned AI tools, vulnerable dependencies, code bugs, domain spoofing, and unverified 2FA gaps before they turn into breaches.
+[![Tests](https://img.shields.io/badge/tests-47%2F47%20passing-brightgreen)](#)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime-blue)](#)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](#)
+[![MCP](https://img.shields.io/badge/MCP-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20ChatGPT-black)](https://securityhound.dev)
+
+Local-first application & AI security MCP server and standalone CLI. Stops code vulnerabilities, poisoned AI tools, malicious packages, exposed live sites, CISA KEV active exploits, and weak 2FA before they turn into breaches. **Zero source code leaves your machine.**
 
 - **Website:** https://securityhound.dev
-- **Trust & Data Flow:** https://securityhound.dev/trust.html
-- **Benchmarks:** https://securityhound.dev/benchmarks.html
-- **Zero dependencies:** Pure Node.js (`>= 20`), MIT licensed deterministic scanner. Source code stays on your machine.
+- **Independent Benchmarks:** https://securityhound.dev/benchmarks.html
+- **Pricing (`$0` Local Forever / `$49` Dossier / `$29/mo` Pro / `$149/mo` Team Flat):** https://securityhound.dev/pricing.html
+- **Trust & Zero-Upload Data Flow:** https://securityhound.dev/trust.html
+
+## Independent Third-Party Benchmarks (Reproducible)
+
+Run our unmodified public third-party benchmark suite yourself (`node bench/run-official-third-party-bench.mjs` · [public CI workflow](.github/workflows/public-benchmark.yml)):
+
+| Public Unmodified Suite | Security Hound `v0.17` | Semgrep OSS `1.168.0` | Gitleaks `8.30.1` |
+|---|---|---|---|
+| **Clean Prod OSS (`Hono`, `Zod`, `FastAPI` · 348 files)** | **`0` false alarms (`125 ms`, `126×` faster)** | `98` false alarms (`14` parse errors · `15,775 ms`) | `49` false alarms (`643 ms`) |
+| **OWASP Juice Shop (`routes/` · 63 files)** | **`25` alerts / `17` files (`16 ms`, `138×` faster)** | `13` alerts / `12` files (`2,203 ms`) | — |
+| **Bridgecrew TerraGoat AWS IaC (`15` files)** | **`20` CIS AWS alerts / `9` files (`3 ms`, `484×` faster)** | `11` alerts / `6` files (`1,453 ms`) | — |
+| **Package Supply-Chain Firewall (offline)** | **`10/10` typosquats blocked · `0/10` FPs (`1 ms`)** | — | — |
+
+> Complementary enterprise layers such as Wiz (multi-cloud runtime CNAPP) and CrowdStrike Falcon (kernel EDR) solve different layers and are not replaced by static/edge scanning.
 
 ## Quick start
 
