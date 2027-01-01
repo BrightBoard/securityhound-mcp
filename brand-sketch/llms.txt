@@ -1,0 +1,39 @@
+# Security Hound
+> Standalone local-first security auditor for code, dependencies, Cloud IaC/CSPM, AI/MCP configs, and live websites. Runs in 15 ms locally with zero code uploaded.
+
+## Quick Start (MCP & CLI)
+- Claude Code: `claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
+- Codex: `codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
+- Terminal / CI (no AI app needed): `npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high`
+- Official MCP Registry: `dev.securityhound/securityhound`
+- Source (MIT): https://github.com/BrightBoard/securityhound-mcp
+
+## 12 MCP Tools
+- `securityhound_scan_repo`: Code, secrets, 4-hop taint (JS/TS/Py/C/Java/Go), Terraform/K8s/Dockerfile IaC, GitHub Actions, and Supabase RLS.
+- `securityhound_audit_deps`: 11 lockfiles + OSV CVEs + npm `postinstall` & Python `.pth` supply-chain checks + missing script SRI.
+- `securityhound_check_package`: Pre-install npm/PyPI firewall (Damerau-Levenshtein typosquatting, 72h fresh-package quarantine, malicious install scripts).
+- `securityhound_audit_mcp_config`: Audits `.mcp.json`, Claude/Cursor/Codex configs, and `SKILL.md` for prompt injection, hidden Unicode, and YOLO permissions.
+- `securityhound_audit_live`: Passive HTTPS/TLS/HSTS/CSP/CORS/exposed `.git`/`.env` and third-party script audit.
+- `securityhound_audit_cloud`: Read-only live GitHub, Cloudflare, AWS, and Supabase RLS posture audit.
+- `securityhound_verify_exploit`: Safe read-only proof-of-exploit checks on localhost or explicitly authorized staging targets.
+- `securityhound_test_tenant_isolation`: Two-account staging IDOR and OAuth state/redirect_uri verification.
+- `securityhound_audit_workstation`: Local developer machine OS posture, plaintext keys, SSH encryption, and listening ports.
+- `securityhound_audit_attack_surface`: Blast-radius ranked Tier-1/2/3 account 2FA & Passkey exposure mapper.
+- `securityhound_verify_fix`: Re-scans patched files and optionally runs tests to prove closure.
+- `securityhound_receipt`: Plain-language OWASP Top 10 / SOC 2 coverage receipt with SHA-256 attestation and honest blind spots.
+
+## Verified Benchmarks (1 Jan 2027)
+- Real 2026 Cyberattack Eval (`node bench/eval-real-attacks-2026.mjs`, `sha256:f6680357721ed4d2`): Caught 21/25 major 2026 attacks (84%), including 21/21 (100%) preventable technical attacks in 15 ms with 0/6 false positives (vs Semgrep OSS 7/25 in 2,927 ms, Trivy 4/25 with 1 FP).
+- AI Indirect Prompt Injection (Guard model): 100.0% TPR at 0.5% FPR on InjecAgent (467 cases, +37.1 pp over ProtectAI) and 92.98% F1 on deepset-PI (+39.3 pp over ProtectAI).
+- Honest Blind Spots (16% out of scope): Phone social engineering (vishing), browser zero-days, enterprise Windows AD/OT EDR, agentless multi-cloud eBPF runtime graphs, and internal breaches inside third-party SaaS vendors.
+
+## Pricing & Links
+- Free: Unlimited one-time local audits (zero code uploaded).
+- Signed Security Dossier: https://auth.houndpack.dev/buy/security-dossier
+- Continuous Pro Watch: https://auth.houndpack.dev/buy/security-pro
+- Team Guard: https://auth.houndpack.dev/buy/security-team
+- Benchmarks: https://securityhound.dev/benchmarks
+- Trust & Data Boundary: https://securityhound.dev/trust
+- AI Catalog: https://securityhound.dev/.well-known/ai-catalog.json
+- Privacy: https://securityhound.dev/privacy
+- Terms: https://securityhound.dev/terms
