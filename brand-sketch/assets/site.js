@@ -16,7 +16,7 @@ function initHome() {
       release: 'claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp',
     },
     ChatGPT: {
-      description: 'Start Security Hound on your machine, then link it to ChatGPT through a local tool bridge. A hosted ChatGPT connector is planned next.',
+      description: 'Connect Hosted MCP at https://mcp.securityhound.dev/mcp for live URL, package, and snippet audits, or run locally for private repos:',
       release: 'npx -y github:BrightBoard/securityhound-mcp',
     },
     Codex: {

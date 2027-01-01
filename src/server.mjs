@@ -17,7 +17,7 @@ import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.13.0',
+  version: '0.14.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {

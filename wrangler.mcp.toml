@@ -1,0 +1,23 @@
+name = "securityhound-mcp"
+main = "src/worker_mcp.mjs"
+workers_dev = false
+preview_urls = false
+minify = true
+compatibility_date = "2026-12-31"
+
+# Keep request metadata out of application logs. Monitor /health externally.
+[observability]
+enabled = false
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1039"
+simple = { limit = 120, period = 60 }
+
+[[routes]]
+pattern = "mcp.securityhound.dev"
+custom_domain = true
+
+[[analytics_engine_datasets]]
+binding = "USAGE"
+dataset = "securityhound_mcp_usage"

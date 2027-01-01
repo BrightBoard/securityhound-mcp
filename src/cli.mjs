@@ -22,6 +22,7 @@ Usage:
   securityhound verify <url> [--i-own-this-target] [--auth-path /api/me] [--json]
   securityhound cloud [dir] [--providers github,cloudflare,aws,supabase] [--json]
   securityhound graph [dir] [--url <https-url>] [--cloud] [--offline] [--json]
+  securityhound ci-init [dir] [--json]   Install GitHub Actions PR gate + daily 24/7 watch
   securityhound ai-tools [--json]
   securityhound pin [dir] [--verify] [--json]
   securityhound guard <install|status|uninstall> [--dir path] [--json]
@@ -254,6 +255,42 @@ export async function runCli(argv) {
       printHumanSummary('Read-only cloud posture audit', `Verdict: ${res.verdict} · ${res.summary.providers_audited} provider(s) · ${res.summary.checks_completed} checks · ${res.elapsed_ms} ms`, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'ci-init') {
+    const repoPath = path.resolve(pos[0] || '.');
+    const wfDir = path.join(repoPath, '.github', 'workflows');
+    const wfPath = path.join(wfDir, 'securityhound-watch.yml');
+    fs.mkdirSync(wfDir, { recursive: true });
+    const yml = [
+      'name: Security Hound Continuous Watch',
+      'on:',
+      '  pull_request:',
+      '  push:',
+      '    branches: [main]',
+      '  schedule:',
+      '    - cron: "0 6 * * *"',
+      'permissions:',
+      '  contents: read',
+      'jobs:',
+      '  securityhound:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2',
+      '      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0',
+      '        with:',
+      '          node-version: 22',
+      '      - name: Run Security Hound code + IaC + supply-chain gate',
+      '        run: npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high',
+      '      - name: Run Security Hound Attack-Path Graph',
+      '        run: npx -y github:BrightBoard/securityhound-mcp graph . --offline --fail-on high',
+      '',
+    ].join('\n');
+    fs.writeFileSync(wfPath, yml, 'utf8');
+    const res = { ok: true, workflow: wfPath };
+    if (asJson) console.log(JSON.stringify(res, null, 2));
+    else console.log(`\nSecurity Hound · Installed PR gate + daily 24/7 watch at ${wfPath}\n`);
+    return { mode: 'cli', exitCode: 0, result: res };
   }
 
   if (cmd === 'graph') {
