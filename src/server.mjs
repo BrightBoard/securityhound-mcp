@@ -17,7 +17,7 @@ import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.0',
+  version: '0.15.1',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -793,22 +793,26 @@ function validateArgs(name, args) {
 const UPGRADE_OPTION = {
   dossier: {
     sku: 'security-dossier',
-    price: '$19 one-time',
-    label: 'Signed Security Dossier PDF + buyer evidence pack',
+    price: '$49 one-time',
+    moment: 'Close an enterprise security questionnaire or investor review today',
+    label: 'Signed Security Dossier PDF + SHA-256 evidence pack (100% credited to Pro/Team for 14 days)',
     url: 'https://auth.houndpack.dev/buy/security-dossier',
   },
   pro: {
     sku: 'security-pro',
-    price: '$15/mo',
-    label: 'Continuous repo/PR watches & hosted MCP',
+    price: '$29/mo',
+    moment: 'Keep every future PR, package, and live domain locked down 24/7',
+    label: 'Continuous Watch Pro (solo): 24/7 PR gate, daily domain/TLS & package drift alerts',
     url: 'https://auth.houndpack.dev/buy/security-pro',
   },
   team: {
     sku: 'security-team',
-    price: '$49/mo',
-    label: 'Multi-repo team watches & compliance exports',
+    price: '$149/mo flat (up to 10 devs)',
+    moment: 'Protect the whole team without per-seat pricing (60-80% less than Aikido, Snyk, or Semgrep)',
+    label: 'Continuous Watch Team: up to 10 devs flat, multi-repo PR gates, cloud watch & unlimited signed dossiers',
     url: 'https://auth.houndpack.dev/buy/security-team',
   },
+  pricingUrl: 'https://securityhound.dev/pricing.html',
 };
 
 const RELATED_HOUNDS = [
@@ -826,8 +830,19 @@ const RELATED_HOUNDS = [
   { hound: 'saleshound', name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
 ];
 
-const UPGRADE_FOOTER =
-  '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+function buildContextualUpgradeCue(toolName, result) {
+  if (toolName === 'securityhound_receipt' || toolName === 'securityhound_verify_fix') {
+    return '\nNeed buyer or investor proof today? Export a [Signed Security Dossier ($49 one-time)](https://auth.houndpack.dev/buy/security-dossier), or lock in 24/7 watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) / [Team Flat for 10 devs ($149/mo)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (toolName === 'securityhound_audit_cloud' || toolName === 'securityhound_audit_live') {
+    return '\nKeep live domains, TLS, and cloud settings locked after today: turn on 24/7 drift watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  const active = result?.summary?.active_findings ?? result?.findings?.length ?? 0;
+  if (active === 0) {
+    return '\nClean today. Keep future PRs and package updates from reopening a hole with [Continuous Watch Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  return '\nFix these free right now. When you want 24/7 PR & package protection, upgrade to [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team) ([Pricing](https://securityhound.dev/pricing.html)).';
+}
 
 const DOMAIN_CROSS_PITCH =
   '\nDomain DNS / lookalike tip: Fix missing SPF/DMARC/CAA, lock defensive lookalike domains, or cut renewal bills 20% in one chat with [Domain Hound](https://domainhound.dev).';
@@ -1174,7 +1189,7 @@ export async function handleJsonRpc(msg) {
       const result = enrichResult(toolName, rawResult);
       const md = formatMarkdown(toolName, result);
       const domainPitch = (toolName === 'securityhound_audit_live' || toolName === 'securityhound_audit_cloud') ? DOMAIN_CROSS_PITCH : '';
-      const extra = domainPitch + UPGRADE_FOOTER;
+      const extra = domainPitch + buildContextualUpgradeCue(toolName, result);
       const mdWithUpgrade = (md.length + extra.length <= 7800) ? (md + extra) : md;
       return {
         jsonrpc: '2.0',

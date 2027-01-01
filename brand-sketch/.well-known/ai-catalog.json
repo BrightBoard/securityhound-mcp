@@ -15,7 +15,8 @@
     "transport": "streamable-http",
     "summary": "Catches code flaws, leaked secrets, and poisoned AI tools in 15 ms locally.",
     "proof": "21/25 2026 attacks \u00b7 15 ms",
-    "pricing": "$19",
+    "pricing": "Free local check; $49 Signed Dossier; $29/mo Pro; $149/mo Team (10 devs)",
+    "pricing_url": "https://securityhound.dev/pricing.html",
     "llms_txt": "https://securityhound.dev/llms.txt",
     "icon": "https://securityhound.dev/assets/icon.svg",
     "claude_directory": "https://claude.ai/settings/connectors"

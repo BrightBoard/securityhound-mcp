@@ -3,9 +3,10 @@
 > Ship at AI speed. Block the breach. Catches code flaws, leaked secrets, and poisoned AI tools locally in 15 ms, plus live remote passive security checks via Streamable HTTP MCP. Built by BrightBoard AS (Oslo, Norway).
 
 ## MCP Endpoint & CLI
-- Streamable HTTP MCP (v0.14.0): https://mcp.securityhound.dev/mcp
-- Local CLI/MCP: `npx securityhound-mcp`
+- Streamable HTTP MCP (v0.15.1): https://mcp.securityhound.dev/mcp
+- Local CLI/MCP: `npx -y github:BrightBoard/securityhound-mcp`
 - Website: https://securityhound.dev
+- Pricing: https://securityhound.dev/pricing.html (Free local check forever · $49 one-time Signed Dossier · $29/mo Pro Watch · $149/mo Team Flat for up to 10 devs)
 - Benchmarks: https://securityhound.dev/benchmarks.html
 
 ## Capabilities

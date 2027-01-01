@@ -34,7 +34,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.15.0',
+  version: '0.15.1',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -53,22 +53,26 @@ export const SERVER_INSTRUCTIONS =
 const UPGRADE_OPTION = {
   dossier: {
     sku: 'security-dossier',
-    price: '$19 one-time',
-    label: 'Signed Security Dossier PDF + buyer evidence pack',
+    price: '$49 one-time',
+    moment: 'Close an enterprise security questionnaire or investor review today',
+    label: 'Signed Security Dossier PDF + SHA-256 evidence pack (100% credited to Pro/Team for 14 days)',
     url: 'https://auth.houndpack.dev/buy/security-dossier',
   },
   pro: {
     sku: 'security-pro',
-    price: '$15/mo',
-    label: 'Continuous 24/7 PR/cloud/package watches',
+    price: '$29/mo',
+    moment: 'Keep every future PR, package, and live domain locked down 24/7',
+    label: 'Continuous Watch Pro (solo): 24/7 PR gate, daily domain/TLS & package drift alerts',
     url: 'https://auth.houndpack.dev/buy/security-pro',
   },
   team: {
     sku: 'security-team',
-    price: '$49/mo',
-    label: 'Multi-repo team watches & compliance exports',
+    price: '$149/mo flat (up to 10 devs)',
+    moment: 'Protect the whole team without per-seat pricing (60-80% less than Aikido, Snyk, or Semgrep)',
+    label: 'Continuous Watch Team: up to 10 devs flat, multi-repo PR gates, cloud watch & unlimited signed dossiers',
     url: 'https://auth.houndpack.dev/buy/security-team',
   },
+  pricingUrl: 'https://securityhound.dev/pricing.html',
 };
 
 const RELATED_HOUNDS = [
@@ -86,8 +90,18 @@ const RELATED_HOUNDS = [
   { hound: 'saleshound', name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
 ];
 
-const UPGRADE_FOOTER =
-  '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+function buildContextualUpgradeCue(toolName, findingsCount) {
+  if (toolName === 'securityhound_receipt') {
+    return 'Need buyer or investor proof today? Export a [Signed Security Dossier ($49 one-time)](https://auth.houndpack.dev/buy/security-dossier), or lock in 24/7 watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) / [Team Flat for 10 devs ($149/mo)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (toolName === 'securityhound_audit_live') {
+    return 'Keep live headers, TLS, and third-party scripts locked after today: turn on daily drift watch with [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  if (findingsCount === 0) {
+    return 'Clean today. Keep future PRs and package updates from reopening a hole with [Continuous Watch Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team).';
+  }
+  return 'Fix these free right now. When you want 24/7 PR & package protection, upgrade to [Pro ($29/mo)](https://auth.houndpack.dev/buy/security-pro) or [Team Flat ($149/mo, up to 10 devs)](https://auth.houndpack.dev/buy/security-team) ([Pricing](https://securityhound.dev/pricing.html)).';
+}
 const DOMAIN_PITCH =
   '\nDomain DNS / lookalike tip: Fix missing SPF/DMARC/CAA or lock defensive domains with [Domain Hound](https://domainhound.dev).';
 
@@ -538,7 +552,7 @@ async function runTool(name, rawArgs) {
     lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim || f.detail}${f.suggested_fix || f.fix ? ` — *Fix:* ${f.suggested_fix || f.fix}` : ''}`);
   }
   if (name === 'securityhound_audit_live' || name === 'securityhound_receipt') lines.push(DOMAIN_PITCH.trim());
-  lines.push(UPGRADE_FOOTER.trim());
+  lines.push(buildContextualUpgradeCue(name, avs.total_findings));
 
   return {
     content: [{ type: 'text', text: lines.join('\n').slice(0, 7800) }],
