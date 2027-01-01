@@ -4,6 +4,8 @@ import { scanRepository } from './scanner.mjs';
 import { auditDependencies } from './deps.mjs';
 import { auditLiveTarget } from './live.mjs';
 import { auditMcpConfigs } from './mcp_audit.mjs';
+import { auditWorkstation } from './workstation.mjs';
+import { auditAttackSurface } from './attack_surface.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 
 const HELP = `Security Hound — Local-first security verification (works with or without AI/MCP)
@@ -13,6 +15,8 @@ Usage:
   securityhound deps [dir] [--offline] [--json]
   securityhound live <https-url> [--json]
   securityhound ai-tools [--json]
+  securityhound workstation [--json] [--fail-on critical|high|none]
+  securityhound accounts [--domains a.com,b.com] [--cli-checks] [--json]
   securityhound report [dir] [--url <https-url>] [--offline] [--out report.html] [--json]
   securityhound mcp               Start stdio MCP server (also default when run with no args)
   securityhound --help            Show this help
@@ -144,6 +148,29 @@ export async function runCli(argv) {
       console.log(JSON.stringify(res, null, 2));
     } else {
       printHumanSummary('AI tool & permission audit', res.summary, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'workstation') {
+    const res = auditWorkstation({ checkNetwork: !flags['no-network'], checkOsPosture: !flags['no-os'] });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary(`Workstation crown-jewels audit (${res.platform})`, res.summary, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'accounts') {
+    const domains = typeof flags.domains === 'string'
+      ? flags.domains.split(',').map(s => s.trim()).filter(Boolean)
+      : pos;
+    const res = auditAttackSurface({ observedDomains: domains, runLocalCliChecks: Boolean(flags['cli-checks']) });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary('Account attack-surface & 2FA map', res.summary, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
