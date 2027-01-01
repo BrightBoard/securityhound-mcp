@@ -21,6 +21,7 @@ Usage:
   securityhound live <https-url> [--json]
   securityhound verify <url> [--i-own-this-target] [--auth-path /api/me] [--json]
   securityhound cloud [dir] [--providers github,cloudflare,aws,supabase] [--json]
+  securityhound graph [dir] [--url <https-url>] [--cloud] [--offline] [--json]
   securityhound ai-tools [--json]
   securityhound pin [dir] [--verify] [--json]
   securityhound guard <install|status|uninstall> [--dir path] [--json]
@@ -255,17 +256,46 @@ export async function runCli(argv) {
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
 
+  if (cmd === 'graph') {
+    const repoPath = path.resolve(pos[0] || '.');
+    const repoScan = await scanRepository({ repoPath, useLocalJudge: false });
+    const depAudit = await auditDependencies({ repoPath, checkOsv });
+    const mcpAudit = auditMcpConfigs({ repoPath, includeUserHarnesses: false });
+    const liveAudit = flags.url ? await auditLiveTarget({ url: String(flags.url) }) : null;
+    const cloudAudit = flags.cloud ? await auditCloudPosture({ providers: ['github', 'cloudflare', 'aws', 'supabase'], repoPath }) : null;
+    const res = buildCoverageReceipt({ repoScan, depAudit, liveAudit, mcpAudit, cloudAudit });
+    if (asJson) {
+      console.log(JSON.stringify({
+        repo: repoScan.repo,
+        verdict: res.verdict,
+        attack_vector_score: res.attack_vector_score,
+        attack_paths: res.attack_paths,
+        counts: res.counts,
+        attestation_sha256: res.attestation_sha256,
+      }, null, 2));
+    } else {
+      console.log(`\nSecurity Hound · Code-to-Live Attack Graph (${repoScan.repo})`);
+      console.log(`Attack Vector Exposure: ${res.attack_vector_score.exposed_pct}% (Grade ${res.attack_vector_score.grade} · Hardened ${res.attack_vector_score.hardened_pct}% · Target 0.0%)`);
+      console.log(`Verdict: ${res.verdict} · High: ${res.counts.HIGH} · Medium: ${res.counts.MEDIUM} · Low: ${res.counts.LOW} · SHA-256: ${res.attestation_sha256}`);
+      if (res.attack_paths.length) {
+        console.log('\nPrioritized Attack Paths:');
+        for (const p of res.attack_paths) {
+          console.log(`  [${p.severity} · ${p.reachability}] ${p.title}`);
+          console.log(`    Chain: ${p.chain.join(' -> ')}`);
+        }
+      } else {
+        console.log('\n  0 reachable attack paths found across checked surfaces.\n');
+      }
+    }
+    return { mode: 'cli', exitCode: res.counts.HIGH > 0 && flags['fail-on'] !== 'none' ? 1 : 0, result: res };
+  }
+
   if (cmd === 'report') {
     const repoPath = path.resolve(pos[0] || '.');
-    const scanResult = await scanRepository({ repoPath, useLocalJudge: false });
-    const depsResult = await auditDependencies({ repoPath, checkOsv });
-    const liveResult = flags.url ? await auditLiveTarget({ url: String(flags.url) }) : null;
-    const res = buildCoverageReceipt({
-      scanResult,
-      depsResult,
-      liveResult,
-      targetName: path.basename(repoPath),
-    });
+    const repoScan = await scanRepository({ repoPath, useLocalJudge: false });
+    const depAudit = await auditDependencies({ repoPath, checkOsv });
+    const liveAudit = flags.url ? await auditLiveTarget({ url: String(flags.url) }) : null;
+    const res = buildCoverageReceipt({ repoScan, depAudit, liveAudit });
     if (flags.out) {
       const outPath = path.resolve(String(flags.out));
       fs.writeFileSync(outPath, res.executive_report_html || '', 'utf8');

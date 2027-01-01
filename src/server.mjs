@@ -11,12 +11,13 @@ import { auditAttackSurface } from './attack_surface.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { verifyExploitSurface } from './active_verify.mjs';
 import { auditCloudPosture } from './cloud_audit.mjs';
+import { computeAttackVectorScore } from './attack_graph.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.12.2',
+  version: '0.13.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -811,13 +812,25 @@ const UPGRADE_OPTION = {
 };
 
 const RELATED_HOUNDS = [
-  { name: 'Contract Hound', url: 'https://contracthound.dev', when: 'Audit SOC2, DPA, or enterprise MSA security clauses' },
-  { name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
-  { name: 'Domain Hound', url: 'https://domainhound.dev', when: 'Audit domain DNS posture, expiry, and lookalike risk' },
+  {
+    hound: 'domainhound',
+    name: 'Domain Hound',
+    site: 'https://domainhound.dev',
+    url: 'https://domainhound.dev',
+    mcp: 'https://mcp.domainhound.dev/mcp',
+    buyDirect: 'https://buy.domainhound.dev/start',
+    proBundle: 'https://auth.houndpack.dev/buy/houndpack-pro',
+    when: 'Fix missing SPF/DMARC/CAA, lock defensive lookalike domains, or cut renewal bills 20% in one chat',
+  },
+  { hound: 'contracthound', name: 'Contract Hound', url: 'https://contracthound.dev', when: 'Audit SOC2, DPA, or enterprise MSA security clauses' },
+  { hound: 'saleshound', name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
 ];
 
 const UPGRADE_FOOTER =
   '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+
+const DOMAIN_CROSS_PITCH =
+  '\nDomain DNS / lookalike tip: Fix missing SPF/DMARC/CAA, lock defensive lookalike domains, or cut renewal bills 20% in one chat with [Domain Hound](https://domainhound.dev).';
 
 function buildShareableWin(name, data) {
   if (name === 'securityhound_scan_repo') {
@@ -830,15 +843,30 @@ function buildShareableWin(name, data) {
     return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) — https://securityhound.dev`;
   }
   if (name === 'securityhound_receipt') {
-    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (High: ${data?.counts?.HIGH ?? 0}) — https://securityhound.dev`;
+    const exp = data?.attack_vector_score?.exposed_pct ?? 0;
+    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (${exp}% exposed, High: ${data?.counts?.HIGH ?? 0}) — https://securityhound.dev`;
   }
   return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms — https://securityhound.dev`;
 }
 
+function attachAttackVectorScore(name, result) {
+  if (result.attack_vector_score) return result.attack_vector_score;
+  if (name === 'securityhound_scan_repo') return computeAttackVectorScore({ repoScan: result });
+  if (name === 'securityhound_audit_deps') return computeAttackVectorScore({ depAudit: result });
+  if (name === 'securityhound_audit_live') return computeAttackVectorScore({ liveAudit: result });
+  if (name === 'securityhound_audit_mcp_config') return computeAttackVectorScore({ mcpAudit: result });
+  if (name === 'securityhound_audit_cloud') return computeAttackVectorScore({ cloudAudit: result });
+  if (name === 'securityhound_audit_workstation') return computeAttackVectorScore({ workstationAudit: result });
+  if (name === 'securityhound_audit_attack_surface') return computeAttackVectorScore({ attackSurface: result });
+  return null;
+}
+
 function enrichResult(name, result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return result;
+  const avs = attachAttackVectorScore(name, result);
   return {
     ...result,
+    ...(avs ? { attack_vector_score: avs } : {}),
     shareableWin: buildShareableWin(name, result),
     upgradeOption: UPGRADE_OPTION,
     relatedHounds: RELATED_HOUNDS,
@@ -1145,7 +1173,9 @@ export async function handleJsonRpc(msg) {
       const rawResult = await dispatchTool(toolName, toolArgs);
       const result = enrichResult(toolName, rawResult);
       const md = formatMarkdown(toolName, result);
-      const mdWithUpgrade = (md.length + UPGRADE_FOOTER.length <= 7800) ? (md + UPGRADE_FOOTER) : md;
+      const domainPitch = (toolName === 'securityhound_audit_live' || toolName === 'securityhound_audit_cloud') ? DOMAIN_CROSS_PITCH : '';
+      const extra = domainPitch + UPGRADE_FOOTER;
+      const mdWithUpgrade = (md.length + extra.length <= 7800) ? (md + extra) : md;
       return {
         jsonrpc: '2.0',
         id,

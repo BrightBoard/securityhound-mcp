@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { renderExecutiveReportHtml } from './ui.mjs';
+import { computeAttackVectorScore, correlateAttackPaths } from './attack_graph.mjs';
 
-export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, tenantIsolation = null, verifyResult = null }) {
+export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAudit = null, mcpAudit = null, cloudAudit = null, tenantIsolation = null, verifyResult = null }) {
   const checked = [];
   const blindSpots = [];
   let high = 0, medium = 0, low = 0;
@@ -57,6 +58,15 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     blindSpots.push(...(tenantIsolation.blind_spots || []));
   }
 
+  if (cloudAudit) {
+    checked.push(`Live cloud CSPM (${cloudAudit.summary.providers_audited} provider(s), ${cloudAudit.summary.checks_completed} checks): ${cloudAudit.summary.active_findings} findings`);
+    for (const f of cloudAudit.findings || []) {
+      if (f.severity === 'HIGH' || f.severity === 'CRITICAL') high++;
+      else if (f.severity === 'MEDIUM') medium++;
+      else low++;
+    }
+  }
+
   if (verifyResult) {
     checked.push(`Fix verification: ${verifyResult.status} (remaining findings=${verifyResult.remaining_findings}, test_passed=${verifyResult.test_passed})`);
   }
@@ -66,11 +76,13 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
   const generatedAt = new Date().toISOString();
   const verdict = high > 0 ? 'ACTION_REQUIRED_HIGH' : (medium > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN_FOR_CHECKED_SURFACES');
   const uniqueBlindSpots = [...new Set(blindSpots)];
+  const attackVectorScore = computeAttackVectorScore({ repoScan, depAudit, liveAudit, mcpAudit, cloudAudit, tenantIsolation });
+  const attackPaths = correlateAttackPaths({ repoScan, depAudit, liveAudit, mcpAudit, cloudAudit, tenantIsolation });
 
   // Deterministic content digest over checked scope + verdict (zero source code included)
   const attestationSha256 = crypto
     .createHash('sha256')
-    .update(JSON.stringify({ generatedAt, verdict, counts: { HIGH: high, MEDIUM: medium, LOW: low }, checked, blindSpots: uniqueBlindSpots }))
+    .update(JSON.stringify({ generatedAt, verdict, counts: { HIGH: high, MEDIUM: medium, LOW: low }, attack_vector_score: attackVectorScore.exposed_pct, checked, blindSpots: uniqueBlindSpots }))
     .digest('hex')
     .slice(0, 16);
 
@@ -78,8 +90,14 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     `# Security Hound Coverage Receipt`,
     `- **Generated:** ${generatedAt}`,
     `- **Verdict:** \`${verdict}\` (High: ${high}, Medium: ${medium}, Low: ${low})`,
+    `- **Attack Vector Exposure:** \`${attackVectorScore.exposed_pct}%\` exposed · Grade \`${attackVectorScore.grade}\` (target: \`0.0%\`, hardened: \`${attackVectorScore.hardened_pct}%\`)`,
     `- **Attestation Digest:** \`sha256:${attestationSha256}\``,
     '',
+    ...(attackPaths.length ? [
+      '## Prioritized Attack Paths (Code-to-Live Reachability)',
+      ...attackPaths.map(p => `- **[${p.severity} · ${p.reachability}]** ${p.title}: ${p.chain.join(' -> ')}`),
+      '',
+    ] : []),
     '## Verified Coverage (What Was Actually Checked)',
     ...checked.map(c => `- ${c}`),
     '',
@@ -92,7 +110,7 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
   // Compact 8-line shareable GitHub PR / customer trust block
   const prCommentMarkdown = [
     `### Security Hound Receipt — \`${verdict}\``,
-    `**Findings:** ${high} High · ${medium} Medium · ${low} Low | **Digest:** \`sha256:${attestationSha256}\` | **Local-only:** 0 source lines uploaded`,
+    `**Attack Vector Exposure:** \`${attackVectorScore.exposed_pct}%\` (Grade \`${attackVectorScore.grade}\`) | **Findings:** ${high} High · ${medium} Medium · ${low} Low | **Digest:** \`sha256:${attestationSha256}\``,
     `**Checked:** ${checked.join(' · ')}`,
     `**Honest Blind Spots:** ${uniqueBlindSpots.slice(0, 2).join(' · ')}`,
     `*Automated local check via Security Hound (not a formal penetration test).*`,
@@ -111,6 +129,8 @@ export function buildCoverageReceipt({ repoScan = null, depAudit = null, liveAud
     generated_at: generatedAt,
     verdict,
     attestation_sha256: attestationSha256,
+    attack_vector_score: attackVectorScore,
+    attack_paths: attackPaths,
     counts: { HIGH: high, MEDIUM: medium, LOW: low },
     checked,
     blind_spots: uniqueBlindSpots,
