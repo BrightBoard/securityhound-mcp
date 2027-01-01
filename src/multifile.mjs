@@ -69,11 +69,57 @@ function buildExportedSinkIndex(texts) {
         // 5. Unscoped DB lookup/delete by raw ID without tenant/owner filter
         if (new RegExp(`\\.(?:findUnique|findById|findByIdAndDelete|findByIdAndUpdate|delete)\\s*\\([^\\n;]*\\b${pEsc}\\b`).test(body)
           && !OWNERSHIP_FIELD_RE.test(body)) {
-          sinks.set(fnName, { file: rel, line, paramIndex: i, paramName: p, kind: 'unscoped-idor', cwe: 'CWE-639' });
+          sinks.set(fnName, { file: rel, line, paramIndex: i, paramName: p, kind: 'unscoped-idor', cwe: 'CWE-639', hops: 1 });
           break;
         }
       }
     }
+  }
+
+  // Multi-hop transitive taint propagation (up to 4 hops: A -> B -> C -> sink)
+  for (let hop = 2; hop <= 4; hop++) {
+    let added = 0;
+    for (const [rel, { ext, txt }] of texts.entries()) {
+      if (!JS_EXTS.has(ext)) continue;
+      const fnRe = /export\s+(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(([^)]{1,180})\)\s*\{/g;
+      for (const m of txt.matchAll(fnRe)) {
+        const fnName = m[1];
+        if (sinks.has(fnName) || fnName.length < 3) continue;
+        const params = m[2].split(',').map(p => p.trim().replace(/^\{|\}$/g, '').split(/[=:]/)[0].trim()).filter(Boolean);
+        const body = txt.slice(m.index + m[0].length, m.index + m[0].length + 1400);
+        const line = lineOf(txt, m.index);
+        for (const [sinkName, sink] of [...sinks.entries()]) {
+          if (sinkName === fnName || !body.includes(sinkName)) continue;
+          const callRe = new RegExp(`\\b${sinkName}\\s*\\(([^)\\n]{1,220})\\)`);
+          const cm = callRe.exec(body);
+          if (!cm) continue;
+          const callArgs = cm[1].split(',').map(a => a.trim());
+          const forwardedArg = callArgs[sink.paramIndex] || cm[1];
+          for (let i = 0; i < params.length; i++) {
+            const p = params[i];
+            if (!/^[A-Za-z_$][A-Za-z0-9_$]{1,}$/.test(p)) continue;
+            const pEsc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (new RegExp(`\\b${pEsc}\\b`).test(forwardedArg)) {
+              if (sink.kind === 'unscoped-idor' && OWNERSHIP_FIELD_RE.test(body)) continue;
+              sinks.set(fnName, {
+                file: sink.file,
+                line: sink.line,
+                via: `${rel}:${line}`,
+                paramIndex: i,
+                paramName: p,
+                kind: sink.kind,
+                cwe: sink.cwe,
+                hops: hop,
+              });
+              added++;
+              break;
+            }
+          }
+          if (sinks.has(fnName)) break;
+        }
+      }
+    }
+    if (added === 0) break;
   }
   return sinks;
 }

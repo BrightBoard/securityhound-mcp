@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scanMcpIntentMismatch, evaluateCustomPolicies } from './pin_and_guard.mjs';
 import { scanCrossFile } from './multifile.mjs';
+import { isIacYamlFile, scanIacFile } from './iac_audit.mjs';
+import { scanDeepLanguageFile } from './taint_engine.mjs';
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', 'dist', '.next', 'build', 'out', '.venv', 'venv', '__pycache__',
@@ -10,7 +12,9 @@ const SKIP_DIRS = new Set([
 ]);
 
 const CODE_EXTS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.sql', '.swift', '.sh', '.toml', '.plist', '.html', '.yml', '.yaml',
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.sql', '.swift', '.sh',
+  '.toml', '.plist', '.html', '.yml', '.yaml', '.tf', '.tfvars',
+  '.c', '.cc', '.cpp', '.h', '.hpp', '.java', '.kt',
 ]);
 
 function isInspectableSpecialFile(name) {
@@ -53,8 +57,14 @@ function collectFiles(root, subpaths = null) {
         const special = isInspectableSpecialFile(ent.name);
         if (!CODE_EXTS.has(ext) && !special) continue;
         const rel = path.relative(root, full).split(path.sep).join('/');
-        // Only scan YAML files inside .github/workflows to avoid noisy non-CI YAML docs
-        if ((ext === '.yml' || ext === '.yaml') && !/(?:^|\/)\.github\/workflows\//.test(rel)) continue;
+        // Scan YAML inside .github/workflows OR recognized IaC manifests (K8s, docker-compose, CloudFormation)
+        if (ext === '.yml' || ext === '.yaml') {
+          if (!/(?:^|\/)\.github\/workflows\//.test(rel)) {
+            let head = '';
+            try { head = fs.readFileSync(full, 'utf8').slice(0, 4096); } catch {}
+            if (!isIacYamlFile(rel, head)) continue;
+          }
+        }
         if (isTestPath(rel)) continue;
         try {
           if (fs.statSync(full).size <= 512_000) out.push({ full, rel, ext: special ? ent.name.toLowerCase() : ext });
@@ -627,6 +637,12 @@ export async function scanRepository({
     for (const h of scanFile(rel, ext, txt, repoAll)) {
       rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
     }
+    for (const h of scanIacFile(rel, ext, txt)) {
+      rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
+    }
+    for (const h of scanDeepLanguageFile(rel, ext, txt)) {
+      rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
+    }
   }
   // Cross-file analysis: exported taint sinks, cross-file IDOR, missing auth middleware on sibling routes, TOCTOU payment races
   const crossFile = scanCrossFile(texts);
@@ -707,7 +723,9 @@ export async function scanRepository({
         'GitHub Actions unpinned action tags, pull_request_target injection, remote script pipes, obfuscated base64 execution, secret exfiltration, and write-all permissions',
         'Cloudflare Worker security headers, raw IPv6 rate-limiting, workers_dev exposure',
         'Unsanitized dangerouslySetInnerHTML, dynamic eval, privileged client env vars',
-        'Cross-file exported-helper taint tracking (SQLi/CMDi/SSRF/path-traversal), cross-file IDOR, missing auth middleware on sibling routes, and TOCTOU balance/payment races',
+        'Cross-file multi-hop (up to 4 hops) exported-helper taint tracking (SQLi/CMDi/SSRF/path-traversal), cross-file IDOR, missing auth middleware on sibling routes, and TOCTOU balance/payment races',
+        'Cloud IaC & containers: Terraform (public S3, wildcard IAM, open 0.0.0.0/0 SGs, unencrypted/public DB), Kubernetes (privileged/hostNamespace/root/RBAC/hostPath), Dockerfile & docker-compose',
+        'Deep multi-language checks: C/C++ (use-after-free, unsafe copy, format string, alloc overflow, system), Java/Spring (JDBC SQLi, deserialization, XXE, Runtime.exec), Go (fmt.Sprintf SQLi, exec.Command, template.HTML, InsecureSkipVerify)',
         'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',
       ],
       cross_file_stats: {

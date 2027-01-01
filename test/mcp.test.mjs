@@ -96,7 +96,7 @@ test('stdio MCP server scans, verifies fix, audits deps/SRI, blocks SSRF, and bu
   assert.equal(init.result.serverInfo.name, 'securityhound-mcp');
 
   const list = await client.call('tools/list');
-  assert.equal(list.result.tools.length, 10);
+  assert.equal(list.result.tools.length, 11);
 
   // Scan vulnerable repo
   const scanRes = await client.call('tools/call', {

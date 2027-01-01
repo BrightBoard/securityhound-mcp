@@ -8,6 +8,7 @@ import { auditWorkstation } from './workstation.mjs';
 import { auditAttackSurface } from './attack_surface.mjs';
 import { pinMcpConfigs, manageAgentGuard } from './pin_and_guard.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
+import { verifyExploitSurface } from './active_verify.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 
 const HELP = `Security Hound — Local-first security verification (works with or without AI/MCP)
@@ -17,6 +18,7 @@ Usage:
   securityhound deps [dir] [--offline] [--json]
   securityhound check-pkg <npm|pypi> <package> [--offline] [--json]
   securityhound live <https-url> [--json]
+  securityhound verify <url> [--i-own-this-target] [--auth-path /api/me] [--json]
   securityhound ai-tools [--json]
   securityhound pin [dir] [--verify] [--json]
   securityhound guard <install|status|uninstall> [--dir path] [--json]
@@ -214,6 +216,25 @@ export async function runCli(argv) {
       console.log(JSON.stringify(res, null, 2));
     } else {
       printHumanSummary(`Pre-install package check (${res.ecosystem}:${res.package})`, `Verdict: ${res.verdict} · ${res.elapsed_ms} ms`, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'verify') {
+    const baseUrl = pos[0];
+    if (!baseUrl) {
+      console.error('Error: securityhound verify <url> [--i-own-this-target] requires a URL.');
+      return { mode: 'cli', exitCode: 2 };
+    }
+    const res = await verifyExploitSurface({
+      baseUrl,
+      authorized: Boolean(flags['i-own-this-target'] || flags.authorized),
+      authPath: typeof flags['auth-path'] === 'string' ? flags['auth-path'] : null,
+    });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary(`Safe proof-of-exploit check (${res.target})`, res.summary, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
