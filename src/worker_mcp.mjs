@@ -464,7 +464,7 @@ function edgeAuditAttackSurface({ observedDomains = [], mfaEvidence = [] }) {
         severity: svc.tier === 1 ? 'HIGH' : 'MEDIUM',
         rule: status === 'sms' ? 'sh-2fa-sms-phishable' : 'sh-2fa-tier1-unverified',
         target: svc.name,
-        claim: `${svc.name} (Tier ${svc.tier}) is ${status} — vulnerable to phishing or takeover.`,
+        claim: `${svc.name} (Tier ${svc.tier}) is ${status}: vulnerable to phishing or takeover.`,
         fix: `Enable FIDO2 Passkey / hardware key at ${svc.direct_2fa_url}`,
       });
     }
@@ -535,7 +535,7 @@ async function runTool(name, rawArgs) {
 
   const avs = data.attack_vector_score || computeAttackVectorScore(scoreInput);
   const verdict = data.verdict || (avs.high_critical_findings > 0 ? 'ACTION_REQUIRED_HIGH' : (avs.total_findings > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN'));
-  const shareableWin = `Security Hound verified ${name.replace('securityhound_', '')} — ${avs.exposed_pct}% exposed (Grade ${avs.grade}) in ${data.elapsed_ms ?? 0} ms — https://securityhound.dev`;
+  const shareableWin = `Security Hound verified ${name.replace('securityhound_', '')} (${avs.exposed_pct}% exposed, Grade ${avs.grade}) in ${data.elapsed_ms ?? 0} ms · https://securityhound.dev`;
   const structured = {
     ...data,
     verdict,
@@ -546,10 +546,10 @@ async function runTool(name, rawArgs) {
   };
 
   const lines = [
-    `Verdict: ${verdict} — Attack Vector Exposure: ${avs.exposed_pct}% (Grade ${avs.grade}, ${avs.total_findings} findings, ${data.elapsed_ms ?? 0} ms)`,
+    `Verdict: ${verdict} · Attack Vector Exposure: ${avs.exposed_pct}% (Grade ${avs.grade}, ${avs.total_findings} findings, ${data.elapsed_ms ?? 0} ms)`,
   ];
   for (const f of (data.findings || []).slice(0, 12)) {
-    lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim || f.detail}${f.suggested_fix || f.fix ? ` — *Fix:* ${f.suggested_fix || f.fix}` : ''}`);
+    lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim || f.detail}${f.suggested_fix || f.fix ? ` · *Fix:* ${f.suggested_fix || f.fix}` : ''}`);
   }
   if (name === 'securityhound_audit_live' || name === 'securityhound_receipt') lines.push(DOMAIN_PITCH.trim());
   lines.push(buildContextualUpgradeCue(name, avs.total_findings));

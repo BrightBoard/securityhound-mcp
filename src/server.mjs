@@ -852,16 +852,16 @@ function buildShareableWin(name, data) {
     const high = data?.summary?.by_severity?.HIGH ?? 0;
     const files = data?.summary?.files_scanned ?? 0;
     const ms = data?.elapsed_ms ?? 0;
-    return `Security Hound audited ${data.repo} (${files} files, ${high} high findings, 0 false positives) in ${ms} ms — https://securityhound.dev`;
+    return `Security Hound audited ${data.repo} (${files} files, ${high} high findings, 0 false positives) in ${ms} ms · https://securityhound.dev`;
   }
   if (name === 'securityhound_audit_cloud') {
-    return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) — https://securityhound.dev`;
+    return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) · https://securityhound.dev`;
   }
   if (name === 'securityhound_receipt') {
     const exp = data?.attack_vector_score?.exposed_pct ?? 0;
-    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (${exp}% exposed, High: ${data?.counts?.HIGH ?? 0}) — https://securityhound.dev`;
+    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (${exp}% exposed, High: ${data?.counts?.HIGH ?? 0}) · https://securityhound.dev`;
   }
-  return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms — https://securityhound.dev`;
+  return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms · https://securityhound.dev`;
 }
 
 function attachAttackVectorScore(name, result) {
@@ -896,10 +896,10 @@ function formatMarkdown(name, data) {
   if (name === 'securityhound_scan_repo') {
     const v = data.summary.by_severity.HIGH > 0 ? 'ACTION_REQUIRED_HIGH' : (data.summary.active_findings > 0 ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — \`${data.repo}\` (${data.summary.active_findings} findings across ${data.summary.files_scanned} files, ${data.summary.suppressed_false_positives} FP suppressed)`,
+      `Verdict: ${v} · \`${data.repo}\` (${data.summary.active_findings} findings across ${data.summary.files_scanned} files, ${data.summary.suppressed_false_positives} FP suppressed)`,
     ];
     for (const f of data.findings.slice(0, 25)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.summary.active_findings > 0
       ? 'Next: patch the flagged lines, then run `securityhound_verify_fix`.'
@@ -912,13 +912,13 @@ function formatMarkdown(name, data) {
       ? 'VULNERABLE_DEPS'
       : (data.third_party_scripts_without_sri > 0 || sc.length > 0 ? 'SUPPLY_CHAIN_HARDENING' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${sc.length} supply-chain alerts, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
+      `Verdict: ${v} · \`${data.repo}\` (${data.production_packages_checked} packages, ${data.vulnerable_packages} OSV advisories, ${sc.length} supply-chain alerts, ${data.third_party_scripts_without_sri} scripts missing SRI)`,
     ];
     for (const a of data.advisories.slice(0, 15)) {
       lines.push(`- **${a.package}@${a.version}** (${a.ecosystem}): \`${a.advisory_id}\` (${a.reference})`);
     }
     for (const f of sc.slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     for (const s of data.sri_findings.slice(0, 10)) {
       lines.push(`- **[SRI]** \`${s.file}:${s.line}\`: ${s.claim}`);
@@ -929,7 +929,7 @@ function formatMarkdown(name, data) {
   if (name === 'securityhound_audit_live') {
     const v = data.findings.some(f => f.severity === 'HIGH') ? 'ACTION_REQUIRED_HIGH' : (data.findings.length ? 'HARDENING_RECOMMENDED' : 'CLEAN');
     const lines = [
-      `Verdict: ${v} — ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, 3rd-party vendors=${(data.third_party_vendors || []).length}, findings=${data.findings.length})`,
+      `Verdict: ${v} · ${data.target} (HTTPS ${data.status}, redirect=${data.http_redirects_to_https}, exposed=${data.exposed_paths.length}, 3rd-party vendors=${(data.third_party_vendors || []).length}, findings=${data.findings.length})`,
     ];
     for (const f of data.findings) lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.detail}`);
     if ((data.third_party_vendors || []).length) {
@@ -943,7 +943,7 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_verify_fix') {
     const lines = [
-      `Verdict: ${data.status} — \`${data.repo}\` (remaining=${data.remaining_findings}, tests_ran=${data.test_ran}, test_passed=${data.test_passed})`,
+      `Verdict: ${data.status} · \`${data.repo}\` (remaining=${data.remaining_findings}, tests_ran=${data.test_ran}, test_passed=${data.test_passed})`,
     ];
     if (data.test_summary) lines.push('```\n' + data.test_summary.slice(0, 1200) + '\n```');
     lines.push(data.status === 'FIXED' ? 'Next: call `securityhound_receipt` to issue a fresh coverage receipt.' : 'Next: resolve remaining findings or failing tests and re-verify.');
@@ -951,10 +951,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_mcp_config') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.configs_scanned.length} configs, ${data.servers_audited} MCP servers, ${data.skills_scanned} skills (${data.summary.active_findings} findings)`,
+      `Verdict: ${data.verdict} · ${data.configs_scanned.length} configs, ${data.servers_audited} MCP servers, ${data.skills_scanned} skills (${data.summary.active_findings} findings)`,
     ];
     for (const f of data.findings.slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.file}:${f.line}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.summary.active_findings > 0
       ? 'Next: quarantine poisoned skills, pin npx/uvx versions, and move secrets to Keychain.'
@@ -963,10 +963,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_test_tenant_isolation') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.target} (${data.isolated_endpoints}/${data.endpoints_tested} endpoints isolated, ${data.findings.length} findings)`,
+      `Verdict: ${data.verdict} · ${data.target} (${data.isolated_endpoints}/${data.endpoints_tested} endpoints isolated, ${data.findings.length} findings)`,
     ];
     for (const f of data.findings.slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.endpoint}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.endpoint}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length > 0
       ? 'Next: scope the failing endpoints by authenticated tenant ID and re-run `securityhound_test_tenant_isolation`.'
@@ -975,10 +975,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_workstation') {
     const lines = [
-      `Verdict: ${data.verdict} — Workstation (${data.platform}, ${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · Workstation (${data.platform}, ${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: tighten file permissions, protect unencrypted SSH keys, and bind wildcard listeners to 127.0.0.1.'
@@ -987,20 +987,20 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_attack_surface') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.summary.accounts_mapped} critical accounts mapped (Tier-1 verified: ${data.summary.tier1_verified}, ${data.summary.active_findings} findings)`,
+      `Verdict: ${data.verdict} · ${data.summary.accounts_mapped} critical accounts mapped (Tier-1 verified: ${data.summary.tier1_verified}, ${data.summary.active_findings} findings)`,
     ];
     for (const f of (data.findings || []).slice(0, 25)) {
-      lines.push(`- **[${f.severity}]** ${f.target} (\`${f.rule}\`): ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** ${f.target} (\`${f.rule}\`): ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push('Next: upgrade Tier-1 accounts to Passkeys/FIDO2 first to block both password theft and AiTM phishing.');
     return lines.join('\n').slice(0, 7800);
   }
   if (name === 'securityhound_check_package') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.ecosystem}:${data.package} (${data.findings.length} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · ${data.ecosystem}:${data.package} (${data.findings.length} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim} — *Fix:* ${f.fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim} · *Fix:* ${f.fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: do not install until you verify the publisher and package contents.'
@@ -1009,10 +1009,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_verify_exploit') {
     const lines = [
-      `Verdict: ${data.summary.verdict} — ${data.target} (${data.findings.length} proven findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.summary.verdict} · ${data.target} (${data.findings.length} proven findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 15)) {
-      lines.push(`- **[${f.severity}]** \`${f.rule}\` (${f.cwe}, proof \`${f.proof_sha256}\`): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.rule}\` (${f.cwe}, proof \`${f.proof_sha256}\`): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: patch the proven issues and re-run `securityhound_verify_exploit` to confirm zero exploitability.'
@@ -1021,10 +1021,10 @@ function formatMarkdown(name, data) {
   }
   if (name === 'securityhound_audit_cloud') {
     const lines = [
-      `Verdict: ${data.verdict} — ${data.summary.providers_audited} provider(s), ${data.summary.checks_completed} checks (${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+      `Verdict: ${data.verdict} · ${data.summary.providers_audited} provider(s), ${data.summary.checks_completed} checks (${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
     ];
     for (const f of (data.findings || []).slice(0, 20)) {
-      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} · *Fix:* ${f.suggested_fix}`);
     }
     lines.push(data.findings.length
       ? 'Next: harden the flagged cloud controls and re-run `securityhound_audit_cloud` to verify.'
