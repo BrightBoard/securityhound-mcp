@@ -1,10 +1,12 @@
 # Security Hound
 > Standalone local-first security auditor for code, dependencies, Cloud IaC/CSPM, AI/MCP configs, and live websites. Runs in 15 ms locally with zero code uploaded.
 
-## Quick Start (MCP & CLI)
-- Claude Code: `claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
-- Codex: `codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
+## Quick Start (Hosted Zero-Install MCP + Local Stdio MCP & CLI)
+- Hosted MCP (Claude web/mobile, ChatGPT, Gemini, Grok — zero install): `https://mcp.securityhound.dev/mcp`
+- Claude Code (local private repo scans, zero code uploaded): `claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
+- Codex (local private repo scans): `codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp`
 - Terminal / CI (no AI app needed): `npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high`
+- Continuous 24/7 Watch setup: `npx -y github:BrightBoard/securityhound-mcp ci-init`
 - Official MCP Registry: `dev.securityhound/securityhound`
 - Source (MIT): https://github.com/BrightBoard/securityhound-mcp
 

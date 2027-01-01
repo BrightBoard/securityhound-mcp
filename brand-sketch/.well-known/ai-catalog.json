@@ -6,9 +6,12 @@
   "homepage": "https://securityhound.dev",
   "repository": "https://github.com/BrightBoard/securityhound-mcp",
   "mcp": {
-    "transport": "stdio",
-    "command": "npx -y github:BrightBoard/securityhound-mcp",
-    "tools_count": 12
+    "hosted_url": "https://mcp.securityhound.dev/mcp",
+    "hosted_transport": "streamable-http",
+    "hosted_tools_count": 5,
+    "local_transport": "stdio",
+    "local_command": "npx -y github:BrightBoard/securityhound-mcp",
+    "local_tools_count": 12
   },
   "pricing": {
     "free_tier": "Unlimited local code, IaC, MCP, and cloud posture scans",
