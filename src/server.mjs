@@ -10,12 +10,13 @@ import { auditWorkstation } from './workstation.mjs';
 import { auditAttackSurface } from './attack_surface.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { verifyExploitSurface } from './active_verify.mjs';
+import { auditCloudPosture } from './cloud_audit.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.11.0',
+  version: '0.12.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -613,6 +614,48 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: 'securityhound_audit_cloud',
+    title: 'Audit cloud posture read-only',
+    description:
+      'Runs read-only local checks against authenticated GitHub, Cloudflare, AWS, and Supabase SQL configs for org 2FA, branch protection, weak TLS, public S3, open security groups, and missing RLS.',
+    annotations: {
+      title: 'Audit cloud posture read-only',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        providers: {
+          type: 'array',
+          maxItems: 8,
+          items: { type: 'string', enum: ['github', 'cloudflare', 'aws', 'supabase'] },
+          description: 'Optional list of cloud providers to inspect read-only (example: ["github", "cloudflare"]).',
+        },
+        repoPath: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 512,
+          description: 'Optional local repository path for Supabase SQL RLS migration checks (example: "/Users/me/app").',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['verdict', 'providers', 'summary', 'findings'],
+      properties: {
+        elapsed_ms: { type: 'number' },
+        verdict: { type: 'string' },
+        providers: { type: 'array', items: { type: 'object' } },
+        summary: { type: 'object' },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
 ];
 
 function normalizeArgs(name, rawArgs) {
@@ -846,6 +889,18 @@ function formatMarkdown(name, data) {
       : 'Next: include this verified check alongside `securityhound_scan_repo` in `securityhound_receipt`.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_audit_cloud') {
+    const lines = [
+      `Verdict: ${data.verdict} — ${data.summary.providers_audited} provider(s), ${data.summary.checks_completed} checks (${data.summary.active_findings} findings, ${data.elapsed_ms} ms)`,
+    ];
+    for (const f of (data.findings || []).slice(0, 20)) {
+      lines.push(`- **[${f.severity}]** \`${f.target}\` (\`${f.rule}\`, ${f.cwe}): ${f.claim} — *Fix:* ${f.suggested_fix}`);
+    }
+    lines.push(data.findings.length
+      ? 'Next: harden the flagged cloud controls and re-run `securityhound_audit_cloud` to verify.'
+      : 'Next: pair with `securityhound_scan_repo` and `securityhound_audit_live` for full-chain proof.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -912,6 +967,11 @@ async function dispatchTool(name, args = {}) {
         baseUrl: args.baseUrl,
         authorized: Boolean(args.authorized),
         authPath: args.authPath ?? null,
+      });
+    case 'securityhound_audit_cloud':
+      return await auditCloudPosture({
+        providers: args.providers ?? ['github', 'cloudflare', 'aws', 'supabase'],
+        repoPath: args.repoPath ?? null,
       });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;

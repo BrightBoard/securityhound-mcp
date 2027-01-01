@@ -9,6 +9,7 @@ import { auditAttackSurface } from './attack_surface.mjs';
 import { pinMcpConfigs, manageAgentGuard } from './pin_and_guard.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { verifyExploitSurface } from './active_verify.mjs';
+import { auditCloudPosture } from './cloud_audit.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 
 const HELP = `Security Hound — Local-first security verification (works with or without AI/MCP)
@@ -19,6 +20,7 @@ Usage:
   securityhound check-pkg <npm|pypi> <package> [--offline] [--json]
   securityhound live <https-url> [--json]
   securityhound verify <url> [--i-own-this-target] [--auth-path /api/me] [--json]
+  securityhound cloud [dir] [--providers github,cloudflare,aws,supabase] [--json]
   securityhound ai-tools [--json]
   securityhound pin [dir] [--verify] [--json]
   securityhound guard <install|status|uninstall> [--dir path] [--json]
@@ -235,6 +237,20 @@ export async function runCli(argv) {
       console.log(JSON.stringify(res, null, 2));
     } else {
       printHumanSummary(`Safe proof-of-exploit check (${res.target})`, res.summary, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'cloud') {
+    const repoPath = pos[0] ? path.resolve(pos[0]) : null;
+    const providers = typeof flags.providers === 'string'
+      ? flags.providers.split(',').map(s => s.trim()).filter(Boolean)
+      : ['github', 'cloudflare', 'aws', 'supabase'];
+    const res = await auditCloudPosture({ providers, repoPath });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary('Read-only cloud posture audit', `Verdict: ${res.verdict} · ${res.summary.providers_audited} provider(s) · ${res.summary.checks_completed} checks · ${res.elapsed_ms} ms`, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }
