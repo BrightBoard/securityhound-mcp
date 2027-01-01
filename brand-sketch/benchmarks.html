@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#040507">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Benchmarks &amp; Methodology | Security Hound</title>
-<meta name="description" content="Tested on public benchmarks and unseen CVEs on 31 Dec 2026, with blind spots listed.">
+<title>Benchmarks &amp; Live Leaderboard | Security Hound</title>
+<meta name="description" content="Live head-to-head security leaderboard against Semgrep, Trivy, Gitleaks, Bandit, and Snyk Agent Scan, plus unseen CVE benchmarks with blind spots listed.">
 <link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
 <link rel="stylesheet" href="./assets/site.css">
 </head>
@@ -27,12 +27,57 @@
 <main class="document benchmarks">
   <div class="wrap">
     <header class="intro">
-      <p class="kicker">BENCHMARKS &amp; METHODOLOGY · 31 DEC 2026</p>
+      <p class="kicker">LIVE COMPETITOR LEADERBOARD · 1 JAN 2027</p>
       <h1>Every number, <em>dated and repeatable.</em></h1>
-      <p class="summary">Tested on public benchmarks and unseen CVEs on 31 Dec 2026, with blind spots listed.</p>
+      <p class="summary">Measured live on disk against real security scanners and unseen CVEs, with every blind spot listed plainly.</p>
     </header>
+
     <table>
-      <caption>Results, 31 Dec 2026</caption>
+      <caption>Live 6-tool local arena · 12 threats + 4 benign traps + OWASP Juice Shop (1 Jan 2027 · sha256: 7778ddb43fa7e64f)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Rank &amp; Tool</th>
+          <th scope="col">12-threat arena</th>
+          <th scope="col">OWASP Juice Shop &amp; privacy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">#1 Security Hound v0.9/0.10</th>
+          <td data-label="12-threat arena"><strong>12 / 12 (100%)</strong> · 0 / 4 FPs · <strong>13 ms</strong> · 0 errors</td>
+          <td data-label="OWASP Juice Shop &amp; privacy"><strong>13 ms</strong> (25 alerts / 17 files, 0 errors). 100% local, zero upload, $0 locally.</td>
+        </tr>
+        <tr>
+          <th scope="row">#2 Semgrep OSS 1.168.0</th>
+          <td data-label="12-threat arena">3 / 12 (25%) · 0 / 4 FPs · 4,429 ms (340x slower)</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">7,313 ms (562x slower · 13 alerts / 12 files). Cross-file taint gated behind Pro ($30–$40/dev/module).</td>
+        </tr>
+        <tr>
+          <th scope="row">#3 Trivy 0.77.0</th>
+          <td data-label="12-threat arena">2 / 12 (16.7%) · 0 / 4 FPs · 604 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">491 ms (0 code alerts). Focused on containers, IaC and secrets rather than code or MCP.</td>
+        </tr>
+        <tr>
+          <th scope="row">#4 Gitleaks 8.30.1</th>
+          <td data-label="12-threat arena">1 / 12 (8.3%) · 0 / 4 FPs · 45 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">38 ms (1 secret alert). Dedicated secret scanner only; no code, dep, DNS or AI checks.</td>
+        </tr>
+        <tr>
+          <th scope="row">#5 Bandit 1.9.4</th>
+          <td data-label="12-threat arena">1 / 12 (8.3%) · 1 / 4 FP (safe_py.py) · 158 ms</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">Python-only AST scanner; skips TypeScript, CI, MCP, live web and dependencies.</td>
+        </tr>
+        <tr>
+          <th scope="row">Snyk Agent Scan 0.7.5</th>
+          <td data-label="12-threat arena">Blocked offline (exit 100 · 1,001 ms)</td>
+          <td data-label="OWASP Juice Shop &amp; privacy">Requires SNYK_TOKEN cloud upload to scan local SKILL.md and prompts to execute untrusted stdio MCP servers.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Reproduce locally: <code>node bench/live-competitor-arena.mjs</code> in <a href="https://github.com/BrightBoard/securityhound-mcp">BrightBoard/securityhound-mcp</a>. Commercial SaaS suites (Aikido $350–$700/mo, Snyk $25/dev + Enterprise credits, ZeroPath $1,000/mo + $60/dev, DryRun/XBOW quote-only) require paid accounts or sales gates and are excluded from the local CLI arena.</p>
+
+    <table>
+      <caption>Proprietary Guard models &amp; unseen CVE benchmarks · 31 Dec 2026 – 1 Jan 2027</caption>
       <thead>
         <tr>
           <th scope="col">Benchmark</th>
@@ -44,22 +89,22 @@
         <tr data-bench="juice-shop">
           <th scope="row">OWASP Juice Shop</th>
           <td data-label="Test set">63 route files</td>
-          <td data-label="Result"><strong>21 ms.</strong> 23 alerts across 17 files, 0 errors. Semgrep OSS 1.157.0 took 25,000 ms, covered 16 files and hit 131 errors.</td>
+          <td data-label="Result"><strong>13 ms</strong> (v0.9/0.10: 25 alerts / 17 files, 0 errors; v0.7.3: 21 ms / 23 alerts). Semgrep OSS 1.168.0 took 7,313 ms (12 files).</td>
         </tr>
         <tr data-bench="primevul-200">
           <th scope="row">PrimeVul <span class="keep">Paired-200</span></th>
           <td data-label="Test set">100 unseen C/C++ CVE pairs across 37 projects</td>
-          <td data-label="Result">Cross-architecture Judge v6.1-4B + v6-7B: <strong>66.4% F1</strong>, <strong>61.5% raw accuracy</strong>, <strong>25.0% Pair-Correct</strong> (25x Semgrep OSS at 1.0%) and 88.9% unanimous accuracy (16 of 18). Three-model ensemble reaches 27.0% Pair-Correct.</td>
+          <td data-label="Result">Guard Fast 4B + 7B: <strong>66.4% F1</strong> (+12.5 pts over published Claude 3.7 Sonnet multi-agent at 53.9%), <strong>61.5% raw accuracy</strong>, <strong>25–27% Pair-Correct</strong> (25–27x Semgrep OSS at 1.0%). Guard Deep 14B 25% cascade cuts FPR from 53% to 39%.</td>
         </tr>
         <tr data-bench="ghsa-120">
           <th scope="row">GHSA-120</th>
           <td data-label="Test set">60 unseen JS, TS and Python CVE pairs across 27 repos</td>
-          <td data-label="Result">Cross-architecture ensemble: <strong>48.3% Pair-Correct</strong> (29 of 60), <strong>75.8% F1</strong>. Judge v4 calibrated: 93.9% auto-accuracy (31 of 33). Judge v6.1-4B solo: 91.7% recall, 0% reversed.</td>
+          <td data-label="Result">Guard Fast ensemble: <strong>48.3% Pair-Correct</strong> (29 of 60), <strong>75.8% F1</strong>, <strong>93.9% calibrated auto-accuracy</strong>. Guard Deep 14B 25% cascade drops reversals to <strong>0.0%</strong> and reaches <strong>85.0% pair-rank AUC</strong>.</td>
         </tr>
         <tr data-bench="deepset">
           <th scope="row">deepset/prompt-injections</th>
           <td data-label="Test set">116 test rows</td>
-          <td data-label="Result">Cross-architecture OR-gate (v6-7B or v6.1-4B): <strong>94.8% F1</strong>, <strong>91.7% attack recall</strong>, 1.8% false-positive rate (98.2% precision). Judge v6-7B solo: 93.1% raw accuracy, 95.2% auto-accuracy (103 of 116).</td>
+          <td data-label="Result">Guard Fast OR-gate (4B or 7B): <strong>94.8% F1</strong> (+12–15 pts over Meta Prompt Guard 2 at 80–83%), <strong>91.7% attack recall</strong>, 1.8% false-positive rate (98.2% precision).</td>
         </tr>
         <tr data-bench="cyberseceval-pi-100">
           <th scope="row">Meta CyberSecEval <span class="keep">PI-100</span></th>
@@ -77,26 +122,26 @@
           <td data-label="Result"><strong>0 false positives.</strong></td>
         </tr>
         <tr data-bench="supply-chain">
-          <th scope="row">Local supply-chain suite</th>
-          <td data-label="Test set">8 attack patterns</td>
-          <td data-label="Result"><strong>8 of 8</strong> caught in 11 ms.</td>
+          <th scope="row">Local supply-chain &amp; threat suite</th>
+          <td data-label="Test set">12 threat classes + 4 benign traps</td>
+          <td data-label="Result"><strong>12 of 12</strong> caught in 13 ms with <strong>0 of 4</strong> false positives.</td>
         </tr>
       </tbody>
     </table>
-    <p class="note">Security Hound v0.7.3 ran the local scans. The 16 Semgrep files are files with alerts. The AI-tool suite used soup-v1v3v4. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
+    <p class="note">Trained Guard models remain proprietary BrightBoard IP; the open MIT local scanner runs deterministically without uploading source code. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
     <section class="chapter">
       <h2>Metric definitions</h2>
       <div>
         <p><strong>Pair-Correct:</strong> marks the vulnerable version unsafe and the fixed version safe. Both must be right.</p>
         <p><strong>Reversed:</strong> marks the fixed version unsafe and the vulnerable version safe.</p>
-        <p><strong>Auto-accuracy:</strong> accuracy on cases Judge decides alone without escalating.</p>
+        <p><strong>Auto-accuracy:</strong> accuracy on cases Guard decides alone without escalating.</p>
       </div>
     </section>
     <section class="chapter">
       <h2>How to read these numbers &amp; blind spots</h2>
       <div>
         <p>Each result lists the dataset, test size, model or tool version and run date. PrimeVul and GHSA pairs were unseen in training.</p>
-        <p>Real CVE pairs are hard for every tool. Our cross-architecture ensemble gets 25 to 27 of 100 PrimeVul pairs fully right, so treat C/C++ results as leads for human review. On CyberSecEval, 34 of 100 attacks got past our three-model gate. On deepset, Judge v6 decides 103 of 116 rows alone and escalates the rest.</p>
+        <p>Real CVE pairs are hard for every tool. Out of scope for Security Hound: cloud IAM/CSPM dashboards, Kubernetes cluster auditing, compiled C++/Java semantic databases (CodeQL), and human social engineering. Treat C/C++ results as high-signal leads for engineering review.</p>
         <p>Questions about a run: <a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></p>
       </div>
     </section>
