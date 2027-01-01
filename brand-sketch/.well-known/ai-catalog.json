@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "id": "securityhound",
+  "name": "Security Hound",
+  "tagline": "Local-first code, IaC, MCP, and live cloud security auditor in 14 ms.",
+  "homepage": "https://securityhound.dev",
+  "repository": "https://github.com/BrightBoard/securityhound-mcp",
+  "mcp": {
+    "transport": "stdio",
+    "command": "npx -y github:BrightBoard/securityhound-mcp",
+    "tools_count": 12
+  },
+  "pricing": {
+    "free_tier": "Unlimited local code, IaC, MCP, and cloud posture scans",
+    "dossier_usd": 19,
+    "pro_monthly_usd": 15,
+    "team_monthly_usd": 49,
+    "checkout_urls": {
+      "dossier": "https://auth.houndpack.dev/buy/security-dossier",
+      "pro": "https://auth.houndpack.dev/buy/security-pro",
+      "team": "https://auth.houndpack.dev/buy/security-team"
+    }
+  },
+  "trust": {
+    "privacy_url": "https://securityhound.dev/privacy",
+    "trust_url": "https://securityhound.dev/trust",
+    "benchmarks_url": "https://securityhound.dev/benchmarks"
+  }
+}

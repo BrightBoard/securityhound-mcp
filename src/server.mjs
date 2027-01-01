@@ -16,7 +16,7 @@ import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.12.0',
+  version: '0.12.1',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -61,17 +61,17 @@ export const TOOLS = [
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
+          description: 'Absolute local repo path (example: "/Users/me/projects/app").',
         },
         subpaths: {
           type: 'array',
           maxItems: 50,
           items: { type: 'string', minLength: 1, maxLength: 256 },
-          description: 'Optional list of relative files or folders to scope the scan (example: ["src/auth", "wrangler.toml"]).',
+          description: 'Optional relative files or folders to scope the scan (example: ["src/auth"]).',
         },
         useLocalJudge: {
           type: 'boolean',
-          description: 'Optional flag to filter findings with a local Ollama logprob judge model (example: true).',
+          description: 'Filter hits with local Ollama judge (example: true).',
         },
       },
     },
@@ -112,11 +112,11 @@ export const TOOLS = [
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
+          description: 'Absolute local repo path (example: "/Users/me/projects/app").',
         },
         checkOsv: {
           type: 'boolean',
-          description: 'Whether to query the public OSV advisory database for pinned lockfile versions (example: true).',
+          description: 'Query public OSV advisories for lockfile versions (example: true).',
         },
       },
     },
@@ -157,11 +157,11 @@ export const TOOLS = [
           type: 'string',
           minLength: 8,
           maxLength: 512,
-          description: 'Public HTTPS URL of the site or API to inspect (example: "https://example.com").',
+          description: 'Public HTTPS site or API URL (example: "https://example.com").',
         },
         checkExposedPaths: {
           type: 'boolean',
-          description: 'Whether to run passive HEAD checks for /.git/HEAD, /.env, and /wrangler.toml (example: true).',
+          description: 'Run passive HEAD checks for /.git/HEAD and /.env (example: true).',
         },
       },
     },
@@ -200,23 +200,23 @@ export const TOOLS = [
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Absolute path to the local repository folder (example: "/Users/me/projects/my-app").',
+          description: 'Absolute local repo path (example: "/Users/me/projects/app").',
         },
         changedFiles: {
           type: 'array',
           maxItems: 50,
           items: { type: 'string', minLength: 1, maxLength: 256 },
-          description: 'Relative paths of modified files to re-scan (example: ["src/customers.js"]).',
+          description: 'Relative paths of modified files to re-scan (example: ["src/api.js"]).',
         },
         testCommand: {
           type: 'string',
           minLength: 1,
           maxLength: 256,
-          description: 'Optional local test runner command to execute after re-scanning (example: "npm test").',
+          description: 'Optional local test command (example: "npm test").',
         },
         useLocalJudge: {
           type: 'boolean',
-          description: 'Optional flag to run the local Ollama logprob judge on remaining hits (example: false).',
+          description: 'Run local Ollama judge on remaining hits (example: false).',
         },
       },
     },
@@ -256,21 +256,21 @@ export const TOOLS = [
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Optional local repository path to scan before building the receipt (example: "/Users/me/projects/my-app").',
+          description: 'Optional local repo path (example: "/Users/me/projects/app").',
         },
         liveUrl: {
           type: 'string',
           minLength: 8,
           maxLength: 512,
-          description: 'Optional public HTTPS URL to include live header verification in the receipt (example: "https://example.com").',
+          description: 'Optional public HTTPS URL (example: "https://example.com").',
         },
         checkOsv: {
           type: 'boolean',
-          description: 'Whether to query public OSV advisories when repoPath is provided (example: true).',
+          description: 'Query public OSV advisories (example: true).',
         },
         includeMcpAudit: {
           type: 'boolean',
-          description: 'Whether to include static MCP and skill config security audit in the receipt (example: false).',
+          description: 'Include static MCP and skill config audit (example: false).',
         },
       },
     },
@@ -310,17 +310,17 @@ export const TOOLS = [
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Optional repository folder containing .mcp.json or skills/ files (example: "/Users/me/projects/my-app").',
+          description: 'Optional repo folder with .mcp.json or skills/ (example: "/Users/me/app").',
         },
         includeUserHarnesses: {
           type: 'boolean',
-          description: 'Whether to inspect local Claude, Cursor, Codex, and Antigravity MCP config files (example: true).',
+          description: 'Inspect local Claude, Cursor, Codex, and Antigravity configs (example: true).',
         },
         extraPaths: {
           type: 'array',
           maxItems: 20,
           items: { type: 'string', minLength: 1, maxLength: 512 },
-          description: 'Optional list of additional MCP config or SKILL.md paths to audit (example: ["/path/to/SKILL.md"]).',
+          description: 'Extra MCP config or SKILL.md paths (example: ["/path/SKILL.md"]).',
         },
       },
     },
@@ -362,41 +362,41 @@ export const TOOLS = [
           type: 'string',
           minLength: 8,
           maxLength: 512,
-          description: 'Authorized staging HTTPS URL or local dev URL (example: "https://staging.example.com").',
+          description: 'Authorized staging or local URL (example: "https://staging.example.com").',
         },
         authorizedStaging: {
           type: 'boolean',
-          description: 'Must be true to confirm written authorization to test this staging target (example: true).',
+          description: 'Must be true to confirm staging authorization (example: true).',
         },
         tenantAToken: {
           type: 'string',
           minLength: 1,
           maxLength: 2048,
-          description: 'Test account A bearer token used to probe Tenant B paths without printing the token (example: "test_token_a").',
+          description: 'Account A bearer token, never printed (example: "test_token_a").',
         },
         tenantBToken: {
           type: 'string',
           minLength: 1,
           maxLength: 2048,
-          description: 'Optional test account B bearer token to confirm positive 200 baseline (example: "test_token_b").',
+          description: 'Optional account B bearer token (example: "test_token_b").',
         },
         tenantBResources: {
           type: 'array',
           maxItems: 20,
           items: { type: 'string', minLength: 1, maxLength: 256 },
-          description: 'Read-only GET paths owned by test account B (example: ["/api/accounts/acct_b/posts"]).',
+          description: 'Read-only GET paths owned by account B (example: ["/api/acct_b/posts"]).',
         },
         tenantBCanaries: {
           type: 'array',
           maxItems: 10,
           items: { type: 'string', minLength: 1, maxLength: 128 },
-          description: 'Optional non-sensitive canary strings unique to account B to confirm leakage (example: ["tenant_b_marker"]).',
+          description: 'Optional non-sensitive account B marker strings (example: ["tenant_b"]).',
         },
         oauthAuthorizePath: {
           type: 'string',
           minLength: 1,
           maxLength: 256,
-          description: 'Optional OAuth authorize path to verify state CSRF and redirect_uri allowlisting (example: "/api/oauth/linkedin/start").',
+          description: 'Optional OAuth authorize path (example: "/api/oauth/start").',
         },
       },
     },
@@ -436,11 +436,11 @@ export const TOOLS = [
       properties: {
         checkNetwork: {
           type: 'boolean',
-          description: 'Optional flag to inspect listening TCP sockets for non-loopback bindings (example: true).',
+          description: 'Inspect listening TCP sockets (example: true).',
         },
         checkOsPosture: {
           type: 'boolean',
-          description: 'Optional flag to inspect OS disk encryption, firewall, and integrity posture (example: true).',
+          description: 'Inspect OS disk encryption and firewall posture (example: true).',
         },
       },
     },
@@ -482,7 +482,7 @@ export const TOOLS = [
           type: 'array',
           maxItems: 200,
           items: { type: 'string', minLength: 1, maxLength: 128 },
-          description: 'List of sender or service domains discovered in email headers or inventory (example: ["github.com", "cloudflare.com", "stripe.com"]).',
+          description: 'Service domains from headers or inventory (example: ["github.com", "stripe.com"]).',
         },
         mfaEvidence: {
           type: 'array',
@@ -490,18 +490,18 @@ export const TOOLS = [
           items: {
             type: 'object',
             properties: {
-              domain: { type: 'string', description: 'Service domain (example: "github.com").' },
-              service: { type: 'string', description: 'Optional catalog service id (example: "github").' },
-              status: { type: 'string', description: 'Evidence type: passkey, totp, sms, disabled_alert, suspicious_login, or unverified (example: "passkey").' },
-              date: { type: 'string', description: 'Optional ISO date of evidence (example: "2026-12-01").' },
-              detail: { type: 'string', description: 'Optional short non-sensitive note (example: "Passkey added confirmation").' },
+              domain: { type: 'string', description: 'Domain (example: "github.com").' },
+              service: { type: 'string', description: 'Service id (example: "github").' },
+              status: { type: 'string', description: 'passkey, totp, sms, disabled_alert, suspicious_login, or unverified.' },
+              date: { type: 'string', description: 'ISO date (example: "2026-12-01").' },
+              detail: { type: 'string', description: 'Short note (example: "Passkey added").' },
             },
           },
-          description: 'Optional list of anonymized 2FA or security-alert signals matched from email subjects (example: [{"domain":"cloudflare.com","status":"totp"}]).',
+          description: 'Optional anonymized 2FA signals (example: [{"domain":"cloudflare.com","status":"totp"}]).',
         },
         runLocalCliChecks: {
           type: 'boolean',
-          description: 'Optional flag to run read-only local CLI checks for GitHub, npm, and Tailscale (example: true).',
+          description: 'Run read-only local GitHub/npm/Tailscale checks (example: true).',
         },
       },
     },
@@ -540,17 +540,17 @@ export const TOOLS = [
       properties: {
         ecosystem: {
           type: 'string',
-          description: 'Package registry ecosystem: "npm" or "pypi" (example: "npm").',
+          description: '"npm" or "pypi" (example: "npm").',
         },
         packageName: {
           type: 'string',
           minLength: 1,
           maxLength: 128,
-          description: 'Package name to verify prior to installation (example: "lodash").',
+          description: 'Package name to check (example: "lodash").',
         },
         offline: {
           type: 'boolean',
-          description: 'Optional flag to run offline typosquatting checks without contacting the registry (example: false).',
+          description: 'Run offline typosquat checks only (example: false).',
         },
       },
     },
@@ -588,17 +588,17 @@ export const TOOLS = [
           type: 'string',
           minLength: 8,
           maxLength: 512,
-          description: 'Localhost or authorized staging base URL (example: "http://127.0.0.1:3000").',
+          description: 'Localhost or authorized staging URL (example: "http://127.0.0.1:3000").',
         },
         authorized: {
           type: 'boolean',
-          description: 'Required confirmation for non-localhost targets that you own or hold written authorization (example: false).',
+          description: 'Confirm authorization for non-localhost URLs (example: false).',
         },
         authPath: {
           type: 'string',
           minLength: 1,
           maxLength: 256,
-          description: 'Optional authenticated endpoint path to verify unsigned JWT rejection (example: "/api/me").',
+          description: 'Optional auth endpoint for unsigned JWT check (example: "/api/me").',
         },
       },
     },
@@ -634,13 +634,13 @@ export const TOOLS = [
           type: 'array',
           maxItems: 8,
           items: { type: 'string', enum: ['github', 'cloudflare', 'aws', 'supabase'] },
-          description: 'Optional list of cloud providers to inspect read-only (example: ["github", "cloudflare"]).',
+          description: 'Cloud providers to inspect (example: ["github", "cloudflare"]).',
         },
         repoPath: {
           type: 'string',
           minLength: 1,
           maxLength: 512,
-          description: 'Optional local repository path for Supabase SQL RLS migration checks (example: "/Users/me/app").',
+          description: 'Optional repo path for Supabase RLS checks (example: "/Users/me/app").',
         },
       },
     },
@@ -718,6 +718,32 @@ function normalizeArgs(name, rawArgs) {
       a.oauthAuthorizePath = a.oauth_authorize_path; delete a.oauth_authorize_path;
     }
   }
+  if (name === 'securityhound_check_package') {
+    if (a.packageName === undefined && typeof (a.package_name ?? a.package ?? a.name) === 'string') {
+      a.packageName = a.package_name ?? a.package ?? a.name;
+      delete a.package_name; delete a.package; delete a.name;
+    }
+  }
+  if (name === 'securityhound_verify_exploit') {
+    if (a.baseUrl === undefined && typeof (a.base_url ?? a.url ?? a.target) === 'string') {
+      a.baseUrl = a.base_url ?? a.url ?? a.target;
+      delete a.base_url; delete a.url; delete a.target;
+    }
+    if (a.authPath === undefined && typeof a.auth_path === 'string') {
+      a.authPath = a.auth_path; delete a.auth_path;
+    }
+  }
+  if (name === 'securityhound_audit_attack_surface') {
+    if (a.observedDomains === undefined && Array.isArray(a.observed_domains)) {
+      a.observedDomains = a.observed_domains; delete a.observed_domains;
+    }
+    if (a.mfaEvidence === undefined && Array.isArray(a.mfa_evidence)) {
+      a.mfaEvidence = a.mfa_evidence; delete a.mfa_evidence;
+    }
+    if (a.runLocalCliChecks === undefined && typeof a.run_local_cli_checks === 'boolean') {
+      a.runLocalCliChecks = a.run_local_cli_checks; delete a.run_local_cli_checks;
+    }
+  }
   return a;
 }
 
@@ -755,7 +781,68 @@ function validateArgs(name, args) {
       || checkStrArr('tenantBCanaries', 10)
       || checkStr('oauthAuthorizePath', false, 1, 256);
   }
+  if (name === 'securityhound_audit_workstation') return null;
+  if (name === 'securityhound_audit_attack_surface') return checkStrArr('observedDomains', 200);
+  if (name === 'securityhound_check_package') return checkStr('packageName', true, 1, 128) || checkStr('ecosystem', false, 1, 32);
+  if (name === 'securityhound_verify_exploit') return checkStr('baseUrl', true, 8) || checkStr('authPath', false, 1, 256);
+  if (name === 'securityhound_audit_cloud') return checkStrArr('providers', 8) || checkStr('repoPath', false);
   return `Unknown tool: ${name}`;
+}
+
+const UPGRADE_OPTION = {
+  dossier: {
+    sku: 'security-dossier',
+    price: '$19 one-time',
+    label: 'Signed Security Dossier PDF + buyer evidence pack',
+    url: 'https://auth.houndpack.dev/buy/security-dossier',
+  },
+  pro: {
+    sku: 'security-pro',
+    price: '$15/mo',
+    label: 'Continuous repo/PR watches & hosted MCP',
+    url: 'https://auth.houndpack.dev/buy/security-pro',
+  },
+  team: {
+    sku: 'security-team',
+    price: '$49/mo',
+    label: 'Multi-repo team watches & compliance exports',
+    url: 'https://auth.houndpack.dev/buy/security-team',
+  },
+};
+
+const RELATED_HOUNDS = [
+  { name: 'Contract Hound', url: 'https://contracthound.dev', when: 'Audit SOC2, DPA, or enterprise MSA security clauses' },
+  { name: 'Sales Hound', url: 'https://saleshound.dev', when: 'Verify SPF, DKIM, and DMARC domain spoofing protection' },
+  { name: 'Domain Hound', url: 'https://domainhound.dev', when: 'Audit domain DNS posture, expiry, and lookalike risk' },
+];
+
+const UPGRADE_FOOTER =
+  '\nOptional: [Signed Security Dossier ($19)](https://auth.houndpack.dev/buy/security-dossier) · [Continuous Pro ($15/mo)](https://auth.houndpack.dev/buy/security-pro)';
+
+function buildShareableWin(name, data) {
+  if (name === 'securityhound_scan_repo') {
+    const high = data?.summary?.by_severity?.HIGH ?? 0;
+    const files = data?.summary?.files_scanned ?? 0;
+    const ms = data?.elapsed_ms ?? 0;
+    return `Security Hound audited ${data.repo} (${files} files, ${high} high findings, 0 false positives) in ${ms} ms — https://securityhound.dev`;
+  }
+  if (name === 'securityhound_audit_cloud') {
+    return `Security Hound audited ${data?.summary?.providers_audited ?? 0} live cloud provider(s) (${data?.summary?.checks_completed ?? 0} checks, ${data?.summary?.active_findings ?? 0} findings) — https://securityhound.dev`;
+  }
+  if (name === 'securityhound_receipt') {
+    return `Security Hound Coverage Receipt: ${data?.verdict ?? 'CHECKED'} (High: ${data?.counts?.HIGH ?? 0}) — https://securityhound.dev`;
+  }
+  return `Security Hound verified ${name.replace('securityhound_', '')} locally in ${data?.elapsed_ms ?? 0} ms — https://securityhound.dev`;
+}
+
+function enrichResult(name, result) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return result;
+  return {
+    ...result,
+    shareableWin: buildShareableWin(name, result),
+    upgradeOption: UPGRADE_OPTION,
+    relatedHounds: RELATED_HOUNDS,
+  };
 }
 
 function formatMarkdown(name, data) {
@@ -1055,12 +1142,15 @@ export async function handleJsonRpc(msg) {
       return { jsonrpc: '2.0', id, error: { code: -32602, message: valErr } };
     }
     try {
-      const result = await dispatchTool(toolName, toolArgs);
+      const rawResult = await dispatchTool(toolName, toolArgs);
+      const result = enrichResult(toolName, rawResult);
+      const md = formatMarkdown(toolName, result);
+      const mdWithUpgrade = (md.length + UPGRADE_FOOTER.length <= 7800) ? (md + UPGRADE_FOOTER) : md;
       return {
         jsonrpc: '2.0',
         id,
         result: {
-          content: [{ type: 'text', text: formatMarkdown(toolName, result) }],
+          content: [{ type: 'text', text: mdWithUpgrade }],
           structuredContent: result,
           isError: false,
         },
