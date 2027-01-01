@@ -23,9 +23,9 @@ jobs:
 
       - name: Run Security Hound code & dependency check
         run: |
-          npx -y github:lars-hv/securityhound-mcp scan . --fail-on high
-          npx -y github:lars-hv/securityhound-mcp deps . --fail-on high
-          npx -y github:lars-hv/securityhound-mcp report . --out security-coverage-report.html
+          npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high
+          npx -y github:BrightBoard/securityhound-mcp deps . --fail-on high
+          npx -y github:BrightBoard/securityhound-mcp report . --out security-coverage-report.html
 
       - name: Upload 1-page Executive Coverage Report
         if: always()

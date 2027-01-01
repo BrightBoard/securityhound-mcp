@@ -5,10 +5,10 @@
   "homepage": "https://securityhound.dev",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lars-hv/securityhound-mcp.git"
+    "url": "https://github.com/BrightBoard/securityhound-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/lars-hv/securityhound-mcp/issues"
+    "url": "https://github.com/BrightBoard/securityhound-mcp/issues"
   },
   "type": "module",
   "license": "MIT",

@@ -20,9 +20,9 @@ const server = createServer(async (req, res) => {
 });
 const pages = ['index', 'benchmarks', 'trust', 'about', 'privacy', 'terms'];
 const commands = {
-  Claude: 'claude mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp',
-  ChatGPT: 'npx -y github:lars-hv/securityhound-mcp',
-  Codex: 'codex mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp',
+  Claude: 'claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp',
+  ChatGPT: 'npx -y github:BrightBoard/securityhound-mcp',
+  Codex: 'codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp',
 };
 const policy = "default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'";
 
@@ -86,7 +86,7 @@ async function check(browser, base) {
           const dialog = page.locator('#connect[open]');
           assert.equal(await dialog.getByRole('tab', { selected: true }).innerText(), platform);
           assert.equal(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth), true);
-          assert.equal(await dialog.locator('.local a').getAttribute('href'), 'https://github.com/lars-hv/securityhound-mcp');
+          assert.equal(await dialog.locator('.local a').getAttribute('href'), 'https://github.com/BrightBoard/securityhound-mcp');
           assert.equal(await dialog.locator('.assurance a').getAttribute('href'), './trust.html');
           await dialog.getByText('Copy command', { exact: true }).click();
           await dialog.getByText('Copied', { exact: true }).waitFor();
@@ -102,7 +102,7 @@ async function check(browser, base) {
       await page.keyboard.press('ArrowRight');
       assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'ChatGPT');
       await page.getByRole('tab', { name: 'Terminal / CI' }).click();
-      assert.equal(await page.locator('#command').textContent(), 'npx -y github:lars-hv/securityhound-mcp scan . --fail-on high');
+      assert.equal(await page.locator('#command').textContent(), 'npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high');
       await page.getByRole('tab', { name: 'Codex' }).click();
       await page.evaluate(() => {
         navigator.clipboard.writeText = async () => { throw Error('denied'); };

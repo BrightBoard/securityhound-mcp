@@ -11,21 +11,21 @@ Local-first application security MCP server and standalone CLI. Stops poisoned A
 
 ### Claude Code
 ```bash
-claude mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp
+claude mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp
 ```
 
 ### Codex
 ```bash
-codex mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp
+codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp
 ```
 
 ### Terminal or CI (no MCP needed)
 ```bash
-npx -y github:lars-hv/securityhound-mcp scan . --fail-on high
-npx -y github:lars-hv/securityhound-mcp deps . --offline
-npx -y github:lars-hv/securityhound-mcp live https://example.com
-npx -y github:lars-hv/securityhound-mcp ai-tools .
-npx -y github:lars-hv/securityhound-mcp report . --out security-report.html
+npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high
+npx -y github:BrightBoard/securityhound-mcp deps . --offline
+npx -y github:BrightBoard/securityhound-mcp live https://example.com
+npx -y github:BrightBoard/securityhound-mcp ai-tools .
+npx -y github:BrightBoard/securityhound-mcp report . --out security-report.html
 ```
 
 See [examples/github-action.yml](./examples/github-action.yml) for a copy-paste GitHub Actions workflow.
