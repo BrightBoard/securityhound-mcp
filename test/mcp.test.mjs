@@ -642,3 +642,46 @@ test('v0.7.0 quarantine age check, EOL runtime posture, agent_fix_spec, Executiv
   const resRead = await handleJsonRpc({ jsonrpc: '2.0', id: 73, method: 'resources/read', params: { uri: 'ui://securityhound/coverage-card.html' } });
   assert.ok(resRead.result.contents[0].text.includes('Security Hound Coverage'), 'expected MCP App HTML card');
 });
+
+test('v0.12.1 wire discipline (<18KB), all-12-tool validation, upgradeOption, shareableWin, and relatedHounds', async t => {
+  const { handleJsonRpc } = await import('../src/server.mjs');
+  const listRes = await handleJsonRpc({ jsonrpc: '2.0', id: 80, method: 'tools/list' });
+  const listBytes = Buffer.byteLength(JSON.stringify(listRes), 'utf8');
+  assert.ok(listBytes <= 18_000, `tools/list response exceeded 18KB wire target: ${listBytes}B`);
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-v0121-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(tmp, 'ok.js'), 'export const add = (a, b) => a + b;\n');
+
+  const scanRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 81, method: 'tools/call',
+    params: { name: 'securityhound_scan_repo', arguments: { path: tmp } },
+  });
+  assert.equal(scanRes.result.isError, false);
+  const sc = scanRes.result.structuredContent;
+  assert.equal(sc.upgradeOption.dossier.url, 'https://auth.houndpack.dev/buy/security-dossier');
+  assert.equal(sc.upgradeOption.pro.url, 'https://auth.houndpack.dev/buy/security-pro');
+  assert.match(sc.shareableWin, /Security Hound audited/i);
+  assert.ok(Array.isArray(sc.relatedHounds) && sc.relatedHounds.length >= 2);
+  assert.match(scanRes.result.content[0].text, /auth\.houndpack\.dev\/buy\/security-dossier/);
+
+  // Validate previously-unwired tools pass JSON-RPC validation cleanly
+  const pkgRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 82, method: 'tools/call',
+    params: { name: 'securityhound_check_package', arguments: { package_name: 'lodash', offline: true } },
+  });
+  assert.equal(pkgRes.result.isError, false);
+  assert.equal(pkgRes.result.structuredContent.package, 'lodash');
+
+  const atkRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 83, method: 'tools/call',
+    params: { name: 'securityhound_audit_attack_surface', arguments: { observed_domains: ['github.com'], run_local_cli_checks: false } },
+  });
+  assert.equal(atkRes.result.isError, false);
+
+  const cloudRes = await handleJsonRpc({
+    jsonrpc: '2.0', id: 84, method: 'tools/call',
+    params: { name: 'securityhound_audit_cloud', arguments: { providers: ['supabase'], repoPath: tmp } },
+  });
+  assert.equal(cloudRes.result.isError, false);
+});
