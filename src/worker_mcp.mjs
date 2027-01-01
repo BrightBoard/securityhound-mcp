@@ -15,6 +15,7 @@ import { recordUsage } from './usage.mjs';
 import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { scanIacFile } from './iac_audit.mjs';
 import { scanDeepLanguageFile } from './taint_engine.mjs';
+import { scanAiSupplyChainFile } from './ai_supply_chain.mjs';
 import { computeAttackVectorScore, correlateAttackPaths } from './attack_graph.mjs';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -33,7 +34,7 @@ const ALLOWED_ORIGINS = new Set([
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.14.0',
+  version: '0.15.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -367,9 +368,10 @@ function edgeScanSnippet({ filename = 'snippet.js', content = '' }) {
     findings.push({ rule, severity, cwe, file: rel, line: lineOf(idx), claim, suggested_fix });
   };
 
-  // Reuse pure-JS IaC & Deep Taint engines directly!
+  // Reuse pure-JS IaC, Deep Taint, and CaMeL/Z-PEFT AI Supply-Chain engines directly!
   findings.push(...scanIacFile(rel, ext, txt));
   findings.push(...scanDeepLanguageFile(rel, ext, txt));
+  findings.push(...scanAiSupplyChainFile(rel, ext, txt));
 
   // Core cross-language patterns (SQLi, secrets, SSRF, JWT, GHA, MCP poisoning, Python shell/yaml, RLS)
   for (const m of txt.matchAll(/(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|sk_live_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/g)) {

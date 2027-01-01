@@ -4,6 +4,7 @@ import { scanMcpIntentMismatch, evaluateCustomPolicies } from './pin_and_guard.m
 import { scanCrossFile } from './multifile.mjs';
 import { isIacYamlFile, scanIacFile } from './iac_audit.mjs';
 import { scanDeepLanguageFile } from './taint_engine.mjs';
+import { scanAiSupplyChainFile } from './ai_supply_chain.mjs';
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', 'dist', '.next', 'build', 'out', '.venv', 'venv', '__pycache__',
@@ -18,7 +19,7 @@ const CODE_EXTS = new Set([
 ]);
 
 function isInspectableSpecialFile(name) {
-  return name === 'Dockerfile' || name.startsWith('Dockerfile.') || name === 'package.json';
+  return name === 'Dockerfile' || name.startsWith('Dockerfile.') || name === 'package.json' || name === 'adapter_config.json';
 }
 
 const SYSTEM_PROMPT_VHF =
@@ -645,6 +646,9 @@ export async function scanRepository({
     for (const h of scanDeepLanguageFile(rel, ext, txt)) {
       rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
     }
+    for (const h of scanAiSupplyChainFile(rel, ext, txt)) {
+      rawFindings.push({ ...h, context: buildDataflowContext(txt, h.line) });
+    }
   }
   // Cross-file analysis: exported taint sinks, cross-file IDOR, missing auth middleware on sibling routes, TOCTOU payment races
   const crossFile = scanCrossFile(texts);
@@ -728,6 +732,7 @@ export async function scanRepository({
         'Cross-file multi-hop (up to 4 hops) exported-helper taint tracking (SQLi/CMDi/SSRF/path-traversal), cross-file IDOR, missing auth middleware on sibling routes, and TOCTOU balance/payment races',
         'Cloud IaC & containers: Terraform (public S3, wildcard IAM, open 0.0.0.0/0 SGs, unencrypted/public DB), Kubernetes (privileged/hostNamespace/root/RBAC/hostPath), Dockerfile & docker-compose',
         'Deep multi-language checks: C/C++ (use-after-free, unsafe copy, format string, alloc overflow, system), Java/Spring (JDBC SQLi, deserialization, XXE, Runtime.exec), Go (fmt.Sprintf SQLi, exec.Command, template.HTML, InsecureSkipVerify)',
+        'Enterprise AI agent & model supply chain: CaMeL untrusted-to-privileged sink boundaries, Z-PEFT LoRA adapter_config anomalies, unsafe torch.load/pickle RCE, unpinned trust_remote_code, and hidden Unicode tag/bidi stealth',
         'CSV formula exemptions, Python shell=True / unsafe YAML / disabled TLS, curl-pipe-shell, iOS ATS',
       ],
       cross_file_stats: {
