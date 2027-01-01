@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { scanMcpIntentMismatch, evaluateCustomPolicies } from './pin_and_guard.mjs';
 import { scanCrossFile } from './multifile.mjs';
 
 const SKIP_DIRS = new Set([
@@ -632,6 +633,14 @@ export async function scanRepository({
   for (const cf of crossFile.findings) {
     const entry = texts.get(cf.file);
     rawFindings.push({ ...cf, context: entry ? buildDataflowContext(entry.txt, cf.line) : '' });
+  }
+  // v0.10.0: MCP intent-mismatch (readOnlyHint vs undeclared write/exec) & plain-English .securityhound.md policies
+  for (const im of scanMcpIntentMismatch(root)) {
+    rawFindings.push({ ...im, line: im.line || 1, context: '' });
+  }
+  const customPol = evaluateCustomPolicies(root);
+  for (const cp of customPol.findings) {
+    rawFindings.push({ ...cp, line: cp.line || 1, context: '' });
   }
 
   let judgeStatus = 'disabled';

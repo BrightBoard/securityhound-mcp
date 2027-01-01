@@ -23,8 +23,11 @@ codex mcp add securityhound -- npx -y github:BrightBoard/securityhound-mcp
 ```bash
 npx -y github:BrightBoard/securityhound-mcp scan . --fail-on high
 npx -y github:BrightBoard/securityhound-mcp deps . --offline
+npx -y github:BrightBoard/securityhound-mcp check-pkg npm lodash
 npx -y github:BrightBoard/securityhound-mcp live https://example.com
 npx -y github:BrightBoard/securityhound-mcp ai-tools .
+npx -y github:BrightBoard/securityhound-mcp pin . && npx -y github:BrightBoard/securityhound-mcp pin . --verify
+npx -y github:BrightBoard/securityhound-mcp guard install
 npx -y github:BrightBoard/securityhound-mcp workstation
 npx -y github:BrightBoard/securityhound-mcp accounts --cli-checks
 npx -y github:BrightBoard/securityhound-mcp report . --out security-coverage-report.html
@@ -42,7 +45,8 @@ See [examples/github-action.yml](./examples/github-action.yml) for a copy-paste 
 6. `securityhound_audit_attack_surface` — Blast-radius 2FA/Passkey risk mapper across 42 critical services from anonymized email-header domains, MFA evidence, and optional read-only CLI checks, with direct 1-click 2FA links.
 7. `securityhound_test_tenant_isolation` — Non-destructive staging verification for cross-tenant IDOR and OAuth CSRF/redirect flaws.
 8. `securityhound_verify_fix` — Re-scans patched files and optionally runs your local test command to prove zero regressions.
-9. `securityhound_receipt` — Generates a one-page OWASP Top 10 / SOC 2 CC7.1 coverage report with SHA-256 attestation digest and plain-English blind spots.
+9. `securityhound_check_package` — Pre-install npm/PyPI package firewall catching typosquatting, AI slopsquatting, <7-day quarantine releases, and suspicious install scripts before `npm install` or `pip install`.
+10. `securityhound_receipt` — Generates a one-page OWASP Top 10 / SOC 2 CC7.1 coverage report with SHA-256 attestation digest and plain-English blind spots.
 
 ## Privacy & scope
 

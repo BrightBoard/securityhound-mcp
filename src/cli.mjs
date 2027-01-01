@@ -6,6 +6,8 @@ import { auditLiveTarget } from './live.mjs';
 import { auditMcpConfigs } from './mcp_audit.mjs';
 import { auditWorkstation } from './workstation.mjs';
 import { auditAttackSurface } from './attack_surface.mjs';
+import { pinMcpConfigs, manageAgentGuard } from './pin_and_guard.mjs';
+import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { buildCoverageReceipt } from './receipt.mjs';
 
 const HELP = `Security Hound — Local-first security verification (works with or without AI/MCP)
@@ -13,8 +15,11 @@ const HELP = `Security Hound — Local-first security verification (works with o
 Usage:
   securityhound scan [dir] [--json] [--fail-on critical|high|none]
   securityhound deps [dir] [--offline] [--json]
+  securityhound check-pkg <npm|pypi> <package> [--offline] [--json]
   securityhound live <https-url> [--json]
   securityhound ai-tools [--json]
+  securityhound pin [dir] [--verify] [--json]
+  securityhound guard <install|status|uninstall> [--dir path] [--json]
   securityhound workstation [--json] [--fail-on critical|high|none]
   securityhound accounts [--domains a.com,b.com] [--cli-checks] [--json]
   securityhound report [dir] [--url <https-url>] [--offline] [--out report.html] [--json]
@@ -171,6 +176,44 @@ export async function runCli(argv) {
       console.log(JSON.stringify(res, null, 2));
     } else {
       printHumanSummary('Account attack-surface & 2FA map', res.summary, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'pin') {
+    const repoPath = path.resolve(pos[0] || '.');
+    const res = pinMcpConfigs({ repoPath, verifyOnly: Boolean(flags.verify) });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary(`MCP & skill pin (${res.mode})`, `Verdict: ${res.verdict}`, res.findings || [], res);
+    }
+    return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
+  }
+
+  if (cmd === 'guard') {
+    const action = pos[0] || 'status';
+    const res = manageAgentGuard({ action, targetDir: flags.dir ? String(flags.dir) : null });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`\nSecurity Hound · Local PreToolUse Guard (${res.action})\nInstalled: ${res.installed} · Hook: ${res.hook_script}\n`);
+    }
+    return { mode: 'cli', exitCode: 0, result: res };
+  }
+
+  if (cmd === 'check-pkg') {
+    const ecosystem = pos[1] ? pos[0] : 'npm';
+    const packageName = pos[1] || pos[0];
+    if (!packageName) {
+      console.error('Error: securityhound check-pkg [npm|pypi] <package> requires a package name.');
+      return { mode: 'cli', exitCode: 2 };
+    }
+    const res = await checkPackageBeforeInstall({ ecosystem, packageName, offline: Boolean(flags.offline) });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      printHumanSummary(`Pre-install package check (${res.ecosystem}:${res.package})`, `Verdict: ${res.verdict} · ${res.elapsed_ms} ms`, res.findings || [], res);
     }
     return { mode: 'cli', exitCode: shouldFail(res.findings || [], flags['fail-on']) ? 1 : 0, result: res };
   }

@@ -8,12 +8,13 @@ import { auditMcpConfigs } from './mcp_audit.mjs';
 import { testTenantIsolation } from './tenant_isolation.mjs';
 import { auditWorkstation } from './workstation.mjs';
 import { auditAttackSurface } from './attack_surface.mjs';
+import { checkPackageBeforeInstall } from './check_pkg.mjs';
 import { COVERAGE_CARD_APP_URI, COVERAGE_CARD_APP_HTML } from './ui.mjs';
 
 export const SERVER_INFO = {
   name: 'securityhound-mcp',
   title: 'Security Hound',
-  version: '0.9.0',
+  version: '0.10.0',
   websiteUrl: 'https://securityhound.dev',
   icons: [
     {
@@ -516,6 +517,54 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: 'securityhound_check_package',
+    title: 'Check package before install',
+    description:
+      'Checks an npm or PyPI package for typosquatting, slopsquatting, fresh-release quarantine risk, and malicious install scripts prior to installation. ' +
+      'Queries public registry metadata only unless offline is true. ' +
+      'To audit lockfiles already installed, use securityhound_audit_deps.',
+    annotations: {
+      title: 'Check package before install',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['packageName'],
+      properties: {
+        ecosystem: {
+          type: 'string',
+          description: 'Package registry ecosystem: "npm" or "pypi" (example: "npm").',
+        },
+        packageName: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'Package name to verify prior to installation (example: "lodash").',
+        },
+        offline: {
+          type: 'boolean',
+          description: 'Optional flag to run offline typosquatting checks without contacting the registry (example: false).',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['ecosystem', 'package', 'verdict', 'findings'],
+      properties: {
+        ecosystem: { type: 'string' },
+        package: { type: 'string' },
+        elapsed_ms: { type: 'number' },
+        verdict: { type: 'string' },
+        registry: { type: ['object', 'null'] },
+        findings: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
 ];
 
 function normalizeArgs(name, rawArgs) {
@@ -725,6 +774,18 @@ function formatMarkdown(name, data) {
     lines.push('Next: upgrade Tier-1 accounts to Passkeys/FIDO2 first to block both password theft and AiTM phishing.');
     return lines.join('\n').slice(0, 7800);
   }
+  if (name === 'securityhound_check_package') {
+    const lines = [
+      `Verdict: ${data.verdict} — ${data.ecosystem}:${data.package} (${data.findings.length} findings, ${data.elapsed_ms} ms)`,
+    ];
+    for (const f of (data.findings || []).slice(0, 15)) {
+      lines.push(`- **[${f.severity}]** \`${f.rule}\`: ${f.claim} — *Fix:* ${f.fix}`);
+    }
+    lines.push(data.findings.length
+      ? 'Next: do not install until you verify the publisher and package contents.'
+      : 'Next: safe to install; run `securityhound_audit_deps` after updating lockfiles.');
+    return lines.join('\n').slice(0, 7800);
+  }
   return JSON.stringify(data, null, 2).slice(0, 7800);
 }
 
@@ -779,6 +840,12 @@ async function dispatchTool(name, args = {}) {
         observedDomains: args.observedDomains ?? [],
         mfaEvidence: args.mfaEvidence ?? [],
         runLocalCliChecks: Boolean(args.runLocalCliChecks),
+      });
+    case 'securityhound_check_package':
+      return await checkPackageBeforeInstall({
+        ecosystem: args.ecosystem || 'npm',
+        packageName: args.packageName,
+        offline: Boolean(args.offline),
       });
     case 'securityhound_receipt': {
       const repoScan = args.repoPath ? await scanRepository({ repoPath: args.repoPath, useLocalJudge: false }) : null;
