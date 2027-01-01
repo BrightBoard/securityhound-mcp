@@ -1,7 +1,15 @@
 {
   "name": "securityhound-mcp",
-  "version": "0.7.3",
-  "description": "Local-first application security MCP server with deterministic code-graph scanning, dependency CVE auditing, passive live header checks, fix verification, and transparent coverage receipts.",
+  "version": "0.8.0",
+  "description": "Local-first application security MCP server and CLI with deterministic code-graph scanning, dependency CVE auditing, passive live header checks, fix verification, and transparent coverage receipts.",
+  "homepage": "https://securityhound.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lars-hv/securityhound-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lars-hv/securityhound-mcp/issues"
+  },
   "type": "module",
   "license": "MIT",
   "engines": {

@@ -1,0 +1,49 @@
+# Security Hound
+
+Local-first application security MCP server and standalone CLI. Stops poisoned AI tools, vulnerable dependencies, and code bugs before they ship.
+
+- **Website:** https://securityhound.dev
+- **Trust & Data Flow:** https://securityhound.dev/trust.html
+- **Benchmarks:** https://securityhound.dev/benchmarks.html
+- **Zero dependencies:** Pure Node.js (`>= 20`), MIT licensed deterministic scanner. Source code stays on your machine.
+
+## Quick start
+
+### Claude Code
+```bash
+claude mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp
+```
+
+### Codex
+```bash
+codex mcp add securityhound -- npx -y github:lars-hv/securityhound-mcp
+```
+
+### Terminal or CI (no MCP needed)
+```bash
+npx -y github:lars-hv/securityhound-mcp scan . --fail-on high
+npx -y github:lars-hv/securityhound-mcp deps . --offline
+npx -y github:lars-hv/securityhound-mcp live https://example.com
+npx -y github:lars-hv/securityhound-mcp ai-tools .
+npx -y github:lars-hv/securityhound-mcp report . --out security-report.html
+```
+
+See [examples/github-action.yml](./examples/github-action.yml) for a copy-paste GitHub Actions workflow.
+
+## MCP tools
+
+1. `securityhound_scan_repo` — Cross-file static code security audit with low-noise false-positive filtering and coverage receipt.
+2. `securityhound_audit_deps` — Audits 11 lockfile ecosystems (npm, pnpm, yarn, Python, Go, Rust, PHP, Java) via OSV (opt-out with `checkOsv: false`), plus supply-chain `.pth`/lifecycle hooks and script SRI.
+3. `securityhound_audit_live` — Passive HTTPS/TLS, security headers, CORS, and exposed-file check (blocks private/loopback SSRF targets).
+4. `securityhound_audit_mcp_config` — Detects poisoned MCP configs, prompt-injection descriptions, overbroad agent permissions, and dangerous local skill hooks.
+5. `securityhound_test_tenant_isolation` — Non-destructive staging verification for cross-tenant IDOR and OAuth CSRF/redirect flaws.
+6. `securityhound_verify_fix` — Re-scans patched files and optionally runs your local test command to prove zero regressions.
+7. `securityhound_receipt` — Generates a one-page OWASP Top 10 / SOC 2 CC7.1 coverage report with SHA-256 attestation digest and plain-English blind spots.
+
+## Privacy & scope
+
+- **Source code never leaves your machine.** All static scanning and MCP config auditing run locally over stdio.
+- **No silent remote uploads.** `securityhound_audit_deps` queries `api.osv.dev` with public package names and versions only (disable with `checkOsv: false` or `--offline`). Optional local Judge model verification is enforced loopback-only (`127.0.0.1`) unless explicitly overridden.
+- **Honest scope:** Security Hound is an automated local security scanner and coverage reporter, not a formal penetration test or legal compliance certification.
+
+Built by BrightBoard AS (Org. no. 935 969 034 · Oslo, Norway). Security contact: `security@securityhound.dev`.

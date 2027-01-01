@@ -191,20 +191,47 @@ function scanFile(rel, ext, txt, repoAll) {
 
     for (const m of txt.matchAll(/\.(?:prepare|query|exec)\s*\(\s*`([^`]*\$\{[^}]+\}[^`]*)`/gs)) {
       const tpl = m[1];
-      const pre = txt.slice(Math.max(0, m.index - 400), m.index);
+      const before = txt.slice(0, m.index);
       const interps = [...tpl.matchAll(/\$\{([^}]+)\}/g)].map(x => x[1].trim());
+      const isStaticConstDef = name => {
+        const defRe = new RegExp(`\\b(?:const|let)\\s+${name}\\s*=\\s*([^;]+)`, 'g');
+        let last = null;
+        for (const dm of before.matchAll(defRe)) last = dm[1].trim();
+        if (!last) return false;
+        // Static numeric literal, static single/double-quoted string, or static array of string literals
+        if (/^(?:\d+(?:\.\d+)?|'[A-Za-z0-9_.,:\s()=<>-]+'|"[A-Za-z0-9_.,:\s()=<>'-]+"|\[\s*(?:['"][A-Za-z0-9_.,:\s()-]+['"]\s*,?\s*)+\])$/.test(last)) return true;
+        // Parameterized `?` placeholders (`x.map(() => '?').join(', ')` or `Array(n).fill('?').join(',')`)
+        if (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)/.test(last)) return true;
+        // Static ternary between constant strings/template literals (no nested interpolation)
+        if (/\?\s*(?:['"][^'"\n]+['"]|`[^`$]*`)\s*:\s*(?:['"][^'"\n]*['"]|`[^`$]*`)/.test(last)) return true;
+        return false;
+      };
+      const isStaticHelperParam = name => {
+        if (!/^(?:table|tbl|col|column)$/i.test(name)) return false;
+        const lineStart = before.lastIndexOf('\n') + 1;
+        const linePre = before.slice(lineStart);
+        // `const fn = table => db.prepare(...)` where every call in the file passes a literal string
+        const fnM = /\bconst\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*=>/.exec(linePre);
+        if (fnM && fnM[2] === name) {
+          const fnName = fnM[1];
+          const calls = [...txt.matchAll(new RegExp(`\\b${fnName}\\s*\\(([^)\\n]+)\\)`, 'g'))];
+          if (calls.length > 0 && calls.every(c => /^['"][A-Za-z0-9_]+['"]$/.test(c[1].trim()))) return true;
+        }
+        // `for (const [table, ...] of [['filings', ...], ...])` hardcoded literal tuple loop
+        const loopWin = before.slice(Math.max(0, before.length - 600));
+        if (new RegExp(`for\\s*\\(\\s*const\\s*\\[\\s*${name}\\b[\\s\\S]{0,200}\\bof\\s*\\[\\s*\\[\\s*['"][A-Za-z0-9_]+['"]`).test(loopWin)) return true;
+        return false;
+      };
       const isSafeInterp = e => {
         if (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)|contactColumns\.join/.test(e)) return true;
-        // Hardcoded ternary allowlist of static column/table identifiers: `x === 'a' ? 'col_a' : 'col_b'`
-        if (/===\s*['"][^'"]+['"]\s*\?\s*['"][A-Za-z0-9_.,\s]+['"]\s*:\s*['"][A-Za-z0-9_.,\s]+['"]/.test(e)) return true;
-        // Local identifier assigned strictly from `?` placeholders or constant string/ternary allowlist
+        // Static ternary returning only literal strings/templates (no nested `${}` and no req.*)
+        if (/^[^?]+\?\s*(?:['"][^'"]*['"]|`[^`$]*`)\s*:\s*(?:['"][^'"]*['"]|`[^`$]*`)$/.test(e) && !/\breq\./.test(e)) return true;
+        // `constArr.join(', ')` where `constArr` is a module/local array of static strings
+        const joinM = /^([A-Za-z_$][A-Za-z0-9_$]*)\.join\(\s*['"][,\s]+['"]\s*\)$/.exec(e);
+        if (joinM && isStaticConstDef(joinM[1])) return true;
+        // Local/module identifier proven to be a static constant, `?` placeholder, or literal-only helper param
         if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(e)) {
-          const defRe = new RegExp(`\\b(?:const|let)\\s+${e}\\s*=\\s*([^;\\n]+)`);
-          const dm = defRe.exec(pre);
-          if (dm && (/map\s*\([^;\n]*['"]\?['"]|fill\s*\(\s*['"]\?['"]\s*\)|^['"][A-Za-z0-9_.,\s]+['"]$/.test(dm[1].trim())
-            || /===\s*['"][^'"]+['"]\s*\?\s*['"][A-Za-z0-9_.,\s]+['"]\s*:\s*['"][A-Za-z0-9_.,\s]+['"]/.test(dm[1]))) {
-            return true;
-          }
+          if (isStaticConstDef(e) || isStaticHelperParam(e)) return true;
         }
         return false;
       };
@@ -219,8 +246,10 @@ function scanFile(rel, ext, txt, repoAll) {
     }
 
     for (const m of txt.matchAll(/dangerouslySetInnerHTML/g)) {
+      if (m.index > 0 && txt[m.index - 1] === '/') continue;
       const win = txt.slice(Math.max(0, m.index - 120), m.index + 200);
-      if (!/DOMPurify|sanitize/i.test(win)) {
+      const isStaticIconMap = /dangerouslySetInnerHTML\s*=\s*\$?\{\{\s*__html\s*:\s*(?:logos|icons|svgs)\[[A-Za-z_$][A-Za-z0-9_$]*\]\s*\}\}/.test(win);
+      if (!/DOMPurify|sanitize/i.test(win) && !isStaticIconMap) {
         add('sh-xss-raw-html', 'HIGH', 'CWE-79', m.index, 'Unsanitized HTML rendered via dangerouslySetInnerHTML', 'Sanitize with DOMPurify or render plain escaped JSX text.');
       }
     }
@@ -257,15 +286,35 @@ function scanFile(rel, ext, txt, repoAll) {
       ? new RegExp(`\\b(?:${[...taintedVars].slice(0, 30).join('|')})\\b`)
       : null;
 
-    // String-concatenated SQL (direct or 1-hop tainted; skip pure constant string-literal line wraps `'SELECT ' + 'FROM t'`)
+    // String-concatenated SQL (direct or 1-hop tainted; skip pure constant literals, static ternaries, and PRAGMA/sqlite_schema allowlisted column/table builders)
     for (const m of txt.matchAll(/\.(?:query|prepare|exec)\s*\(\s*(['"`])[^'"`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`]*\1\s*\+\s*([^\n;]+)/gi)) {
       const rhs = m[2].trim();
       if (/^['"`][^'"`]*['"`]\s*(?:\)|,|\+\s*['"`])/.test(rhs)) continue;
+      // Static ternary clause with pure string literal branches: `+ (activeColumn ? ' WHERE ZISACTIVE = 1' : '')`
+      const rhsWin = txt.slice(m.index, m.index + 220);
+      if (/\+\s*\(?\s*[A-Za-z_$][A-Za-z0-9_$]*\s*\?\s*['"][^'"]*['"]\s*:\s*['"][^'"]*['"]\s*\)?/.test(rhsWin) && !/\breq\./.test(rhsWin)) continue;
+      // Local identifier proven to come from static column-name array or PRAGMA/sqlite_schema metadata
+      const varM = /^([A-Za-z_$][A-Za-z0-9_$]*)\b/.exec(rhs);
+      if (varM) {
+        const vName = varM[1];
+        const pre = txt.slice(Math.max(0, m.index - 700), m.index);
+        const defRe = new RegExp(`\\b(?:const|let)\\s+${vName}\\s*=\\s*([^;]+)`);
+        const dm = defRe.exec(pre);
+        const isStaticColBuilder = dm && (
+          /^\[\s*(?:['"][A-Za-z0-9_]+['"]\s*,?\s*)+(?:\.\.\.\s*\([^)]*\?\s*\[\s*['"][A-Za-z0-9_]+['"]\s*\]\s*:\s*\[\s*\]\)\s*)?\]\.join\(\s*['"][,\s]+['"]\s*\)/.test(dm[1].trim())
+          || /\.map\([^)]*['"]\s+IS\s+NOT\s+NULL['"]\)\.join\(\s*['"]\s+OR\s+['"]\s*\)/.test(dm[1])
+        );
+        const isSqliteSchemaTable = vName === 'table' && /sqlite_schema|PRAGMA\s+table_info/i.test(pre) && !/\breq\./.test(pre);
+        if (isStaticColBuilder || isSqliteSchemaTable) continue;
+      }
       add('sh-ts-sqli-concat', 'HIGH', 'CWE-89', m.index, 'SQL statement built via string concatenation', 'Use bound SQL parameters (`?` / `$1` / `replacements`) instead of concatenating variables into SQL.');
     }
 
     // NoSQL injection ($where with dynamic value OR Mongo find/update with tainted $ne/$gt or raw req.body)
     for (const m of txt.matchAll(/\$where\s*:\s*(?:`[^`]*\$\{|['"][^'"]*['"]\s*\+)/g)) {
+      const win = txt.slice(Math.max(0, m.index - 120), m.index + 160);
+      // Skip Socrata Open Data REST query params (`{ $select: ..., $where: ... }`), not MongoDB
+      if (/\$select\s*:/.test(win) && !/\.(?:find|findOne|aggregate|collection)\b/.test(win)) continue;
       add('sh-nosql-injection', 'HIGH', 'CWE-943', m.index, 'Dynamic input interpolated into MongoDB $where operator (NoSQL injection)', 'Replace `$where` with parameterized field filters and validate input types explicitly.');
     }
     for (const m of txt.matchAll(/\.(?:find|findOne|update|deleteOne|deleteMany)\s*\(\s*\{[^}\n]{0,140}\b(?:req\.(?:body|query)|\$where)\b/g)) {
@@ -361,9 +410,13 @@ function scanFile(rel, ext, txt, repoAll) {
 
     // OAuth authorize/callback handler missing cryptographic state parameter (OAuth CSRF / account-linking takeover)
     if (/(?:oauth|auth\/callback|linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2)/i.test(txt)) {
-      const mAuthUrl = /(?:linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2|\/oauth\/authorize|oauth\/callback)/i.exec(txt);
+      const noComments = txt.replace(/(?<!:)\/\/[^\n]*/g, m => ' '.repeat(m.length)).replace(/\/\*[\s\S]*?\*\//g, m => ' '.repeat(m.length));
+      const mAuthUrl = /(?:linkedin\.com\/oauth|facebook\.com\/[^\n]*oauth|accounts\.google\.com\/o\/oauth2|\/oauth\/authorize|oauth\/callback)/i.exec(noComments);
       const delegatesToOauthModule = /from\s+['"][^'"]*oauth[^'"]*['"]/i.test(txt) && /\b(?:code_verifier|code_challenge|pkce|state\s*=\s*random|verifyState|takeSocialFlow)\b/i.test(repoAll);
-      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt) && !delegatesToOauthModule) {
+      const isServerBoundPostForm = mAuthUrl
+        && /<form\b[^>]*action\s*=\s*['"]\/oauth\/authorize['"][^>]*>/i.test(txt.slice(Math.max(0, mAuthUrl.index - 80), mAuthUrl.index + 260))
+        && /\b(?:name\s*=\s*['"](?:flow|csrf_token|csrf)['"]|flowId|csrfToken)\b/i.test(txt.slice(mAuthUrl.index, mAuthUrl.index + 320));
+      if (mAuthUrl && !/\bstate\b/i.test(txt) && !/pkce|code_verifier|code_challenge/i.test(txt) && !delegatesToOauthModule && !isServerBoundPostForm) {
         add('sh-oauth-missing-state', 'HIGH', 'CWE-352', mAuthUrl.index, 'OAuth authorization or callback flow lacks cryptographic `state` parameter validation (OAuth CSRF risk)', 'Generate a session-bound random `state` (and PKCE `code_challenge`) on authorize and verify it with `timingSafeEqual` on callback.');
       }
       for (const mRedir of txt.matchAll(/\bredirect_uri\s*[:=]\s*[^\n,;]*(?:req\.(?:query|body)|searchParams\.get)/gi)) {
