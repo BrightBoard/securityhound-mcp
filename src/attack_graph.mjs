@@ -31,7 +31,7 @@ function classifyRuleVector(rule = '', source = '') {
   const r = String(rule).toLowerCase();
   if (source === 'cloud' || r.startsWith('sh-cloud-')) return 'cloud_cspm';
   if (source === 'live' || r.startsWith('sh-live-')) return 'live_edge_tls';
-  if (source === 'mcp' || r.startsWith('sh-mcp-') || r.startsWith('sh-agent-')) return 'ai_mcp_agents';
+  if (source === 'mcp' || r.startsWith('sh-mcp-') || r.startsWith('sh-agent-') || r.startsWith('sh-camel-') || r.startsWith('sh-ai-')) return 'ai_mcp_agents';
   if (source === 'deps' || r.startsWith('sh-npm-') || r.startsWith('sh-py-pth') || r.startsWith('sh-pkg-') || r.includes('sri') || r.includes('osv')) return 'dependencies_supply_chain';
   if (r.startsWith('sh-tf-') || r.startsWith('sh-k8s-') || r.startsWith('sh-docker-') || r.startsWith('sh-rls-') || r.startsWith('sh-supabase-')) return 'iac_containers';
   if (source === 'workstation' || source === 'attack_surface' || r.startsWith('sh-ws-') || r.startsWith('sh-2fa-')) return 'identity_workstation';
