@@ -176,8 +176,15 @@ function scanGo(rel, rawTxt) {
       'Call exec.Command(binary, arg1, arg2) directly without a shell and validate untrusted inputs.');
   }
 
-  // 3. Unescaped template.HTML / template.JS XSS
+  // 3. Unescaped template.HTML / template.JS XSS (skip bluemonday/sanitizer/HTMLEscapeString-wrapped values)
   for (const m of txt.matchAll(/\btemplate\.(?:HTML|JS|URL)\s*\(\s*([^"`')][^)\n]{0,80})\)/g)) {
+    const arg = m[1] || '';
+    const lineStart = Math.max(0, txt.lastIndexOf('\n', m.index) + 1);
+    const ctx = txt.slice(Math.max(0, lineStart - 360), m.index + m[0].length + 40);
+    if (/(?:bluemonday|Sanitize(?:Bytes|String)?|HTMLEscapeString|IsLogoDataURI|base64\.StdEncoding\.DecodeString|markdownToHTML)\b/.test(arg) ||
+        /(?:bluemonday|Sanitize(?:Bytes|String)?|HTMLEscapeString|IsLogoDataURI|base64\.StdEncoding\.DecodeString|markdownToHTML)\b/.test(ctx)) {
+      continue;
+    }
     push('sh-go-template-xss', 'HIGH', 'CWE-79', m.index,
       `Dynamic value wrapped in ${m[0].split('(')[0]}() bypasses Go html/template auto-escaping.`,
       'Pass raw strings to html/template directly or sanitize with bluemonday before wrapping.');
