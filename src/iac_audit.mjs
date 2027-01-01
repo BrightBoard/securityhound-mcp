@@ -80,6 +80,90 @@ function scanTerraform(rel, txt) {
       'Set storage_encrypted = true / encrypted = true with a KMS key.');
   }
 
+  // 5. CIS AWS Terraform hardening checks (S3, KMS, ALB/ELB, ECR, EKS, ES/OpenSearch, RDS, EC2 IMDSv1)
+  for (const m of txt.matchAll(/\bresource\s+"aws_s3_bucket"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 1600);
+    if (/versioning\s*\{[^}]*enabled\s*=\s*false/i.test(block)) {
+      push('sh-iac-tf-s3-no-versioning', 'MEDIUM', 'CWE-693', m.index,
+        `Terraform S3 bucket "${m[1]}" explicitly disables versioning.`,
+        'Enable bucket versioning to protect against accidental deletion and ransomware overwrites.');
+    }
+    if (/force_destroy\s*=\s*true/i.test(block) && !/aws_s3_bucket_public_access_block/i.test(txt)) {
+      push('sh-iac-tf-s3-no-public-block', 'MEDIUM', 'CWE-732', m.index,
+        `Terraform S3 bucket "${m[1]}" has force_destroy = true without an aws_s3_bucket_public_access_block.`,
+        'Attach aws_s3_bucket_public_access_block and restrict destructive deletion on production buckets.');
+    }
+  }
+  for (const m of txt.matchAll(/["']Principal["']\s*:\s*(?:\{\s*["']AWS["']\s*:\s*)?["']\*["']/gi)) {
+    const win = txt.slice(Math.max(0, m.index - 220), m.index + 260);
+    if (!/["']Effect["']\s*:\s*["']Deny["']/i.test(win)) {
+      push('sh-iac-tf-wildcard-principal', 'HIGH', 'CWE-732', m.index,
+        'Terraform resource policy allows wildcard Principal "*" without Deny.',
+        'Restrict Principal to specific AWS account ARNs or IAM roles.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_kms_key"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 900);
+    if (/enable_key_rotation\s*=\s*false/i.test(block) || !/enable_key_rotation\s*=\s*true/i.test(block)) {
+      push('sh-iac-tf-kms-no-rotation', 'MEDIUM', 'CWE-324', m.index,
+        `Terraform KMS key "${m[1]}" does not enable automatic annual key rotation.`,
+        'Set enable_key_rotation = true on aws_kms_key.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_(?:alb|lb)_listener"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 900);
+    if (/\bprotocol\s*=\s*["']HTTP["']/i.test(block) && !/\btype\s*=\s*["']redirect["']/i.test(block)) {
+      push('sh-iac-tf-alb-http-plaintext', 'HIGH', 'CWE-319', m.index,
+        `Terraform load balancer listener "${m[1]}" serves unencrypted HTTP without redirecting to HTTPS.`,
+        'Use protocol = "HTTPS" with a modern TLS policy or redirect port 80 to 443.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_ecr_repository"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 900);
+    if (/scan_on_push\s*=\s*false/i.test(block) || !/scan_on_push\s*=\s*true/i.test(block)) {
+      push('sh-iac-tf-ecr-no-scan', 'MEDIUM', 'CWE-693', m.index,
+        `Terraform ECR repository "${m[1]}" does not enable image scanning on push.`,
+        'Set image_scanning_configuration { scan_on_push = true } and image_tag_mutability = "IMMUTABLE".');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_eks_cluster"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 1400);
+    if (!/endpoint_public_access\s*=\s*false/i.test(block) || !/enabled_cluster_log_types/i.test(block)) {
+      push('sh-iac-tf-eks-public-or-unlogged', 'HIGH', 'CWE-284', m.index,
+        `Terraform EKS cluster "${m[1]}" exposes public control-plane access or omits audit logging.`,
+        'Set endpoint_public_access = false (or restrict public_access_cidrs) and enable enabled_cluster_log_types.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_(?:elasticsearch|opensearch)_domain"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 1400);
+    if (/enabled\s*=\s*false/i.test(block) || !/encrypt_at_rest/i.test(block) || !/node_to_node_encryption/i.test(block)) {
+      push('sh-iac-tf-es-unencrypted', 'HIGH', 'CWE-311', m.index,
+        `Terraform Elasticsearch/OpenSearch domain "${m[1]}" disables or omits encryption at rest / node-to-node TLS.`,
+        'Enable encrypt_at_rest, node_to_node_encryption, and enforce_https = true.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_db_instance"\s+"([^"]+)"\s*\{/gi)) {
+    const block = txt.slice(m.index, m.index + 1600);
+    if (!/storage_encrypted\s*=\s*true/i.test(block)) {
+      push('sh-iac-tf-rds-unencrypted', 'HIGH', 'CWE-311', m.index,
+        `Terraform RDS instance "${m[1]}" does not set storage_encrypted = true.`,
+        'Set storage_encrypted = true and configure automated backups.');
+    }
+  }
+  for (const m of txt.matchAll(/\bresource\s+"aws_iam_policy(?:_attachment)?"|\bresource\s+"aws_iam_role_policy"\s+"([^"]+)"|\bdata\s+"aws_iam_policy_document"\s+"([^"]+)"/gi)) {
+    const block = txt.slice(m.index, m.index + 1400);
+    if (/(?:["']Action["']|actions)\s*[:=]\s*(?:\[\s*)?["'](?:[a-z0-9_-]+:\*|\*)["']/i.test(block) && /(?:["']Resource["']|resources)\s*[:=]\s*(?:\[\s*)?["']\*["']/i.test(block)) {
+      push('sh-iac-tf-iam-overprivileged', 'HIGH', 'CWE-269', m.index,
+        'Terraform IAM policy grants broad wildcard service actions (e.g. s3:* / iam:* / *) on Resource "*".',
+        'Restrict IAM actions and resource ARNs to least privilege.');
+    }
+  }
+  for (const m of txt.matchAll(/\bhttp_tokens\s*=\s*["']optional["']/gi)) {
+    push('sh-iac-tf-ec2-imdsv1', 'HIGH', 'CWE-918', m.index,
+      'Terraform EC2 instance allows IMDSv1 (http_tokens = "optional"), increasing SSRF credential-theft blast radius.',
+      'Set metadata_options { http_tokens = "required" } to enforce IMDSv2.');
+  }
+
   return out;
 }
 

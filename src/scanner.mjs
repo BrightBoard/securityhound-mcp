@@ -257,7 +257,7 @@ function scanFile(rel, ext, txt, repoAll) {
       add('sh-dynamic-eval', 'HIGH', 'CWE-95', m.index, 'Dynamic code execution sink (eval / new Function)', 'Replace dynamic evaluation with a safe parser or explicit allowlist.');
     }
 
-    for (const m of txt.matchAll(/dangerouslySetInnerHTML/g)) {
+    for (const m of txt.matchAll(/\bdangerouslySetInnerHTML\s*(?:=\s*\{|:\s*\{)/g)) {
       if (m.index > 0 && txt[m.index - 1] === '/') continue;
       const win = txt.slice(Math.max(0, m.index - 120), m.index + 200);
       const isStaticIconMap = /dangerouslySetInnerHTML\s*=\s*\$?\{\{\s*__html\s*:\s*(?:logos|icons|svgs)\[[A-Za-z_$][A-Za-z0-9_$]*\]\s*\}\}/.test(win);

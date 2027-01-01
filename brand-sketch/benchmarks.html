@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#040507">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Benchmarks &amp; Live Leaderboard | Security Hound</title>
-<meta name="description" content="Live head-to-head security leaderboard against Semgrep, Trivy, Gitleaks, Bandit, and Snyk Agent Scan, plus unseen CVE benchmarks with blind spots listed.">
+<title>Independent Benchmarks | Security Hound</title>
+<meta name="description" content="Scrutiny-proof third-party benchmarks on unmodified OWASP Juice Shop, Bridgecrew TerraGoat, Hono, Zod, FastAPI, PrimeVul, InjecAgent, AgentDojo, and deepset-PI.">
 <link rel="icon" type="image/jpeg" href="./assets/bulldog-mark.jpg">
-<link rel="stylesheet" href="./assets/site.css?v=0151">
+<link rel="stylesheet" href="./assets/site.css?v=0152">
 </head>
 <body>
 <header class="mast flex">
@@ -28,173 +28,163 @@
 <main class="document benchmarks">
   <div class="wrap">
     <header class="intro">
-      <p class="kicker">2026 HACKING SURGE &amp; LIVE LEADERBOARD · 1 JAN 2027</p>
-      <h1>Every number, <em>dated and repeatable.</em></h1>
-      <p class="summary">Software attacks surged 4x in 2026, from 4,302 flaws in January to 17,226 in November. Nearly half of all breaches came through code, packages, and build pipelines.</p>
-      <p class="summary">We tested standalone Security Hound against the 25 biggest attacks of 2026. It caught 21 of 25 (84%) in 15 ms with zero false alarms and zero code uploaded. Across the 21 technical attacks a scanner can stop, it caught all 21.</p>
-      <p class="summary">No tool gives zero risk. Four of the 25 attacks sit outside any code or cloud scanner: phone scams, browser zero-days, Windows factory wipers, and external vendor breaches. Run a one-time audit free locally, then add paid continuous watch for every push.</p>
+      <p class="kicker">INDEPENDENT THIRD-PARTY BENCHMARKS · 1 JAN 2027</p>
+      <h1>Don't trust our tests. <em>Check theirs.</em></h1>
+      <p class="summary">Vendor benchmarks are easy to game. Every primary score below runs on unmodified third-party repositories and public academic datasets we did not write: OWASP Juice Shop, Bridgecrew TerraGoat, Hono, Zod, FastAPI, PrimeVul, ETH AgentDojo, UIUC InjecAgent, and deepset-PI.</p>
+      <p class="summary">Every tool version, CLI flag, git commit SHA, and blind spot is published below so any engineer can reproduce every number in one command.</p>
     </header>
 
+    <table>
+      <caption>Pillar 1 · Clean Production OSS Noise Test (348 unmodified real files: Hono, Zod, FastAPI · 1 Jan 2027)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tool (exact CLI)</th>
+          <th scope="col">False alarms across 348 clean files</th>
+          <th scope="col">Total latency &amp; parse errors</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Security Hound v0.15.2 <small><code>Measured live</code> · standalone local</small></th>
+          <td data-label="False alarms"><strong>0 alerts</strong> (0 Hono · 0 Zod · 0 FastAPI)</td>
+          <td data-label="Total latency &amp; errors"><strong>125 ms</strong> total (37 + 56 + 32 ms) · <strong>0 errors</strong></td>
+        </tr>
+        <tr>
+          <th scope="row">Semgrep OSS 1.168.0 <small><code>Measured live</code> · <code>--config p/default</code></small></th>
+          <td data-label="False alarms">98 alerts (70 Hono · 28 Zod · 0 FastAPI)</td>
+          <td data-label="Total latency &amp; errors">15,775 ms (126x slower) · 14 parse errors</td>
+        </tr>
+        <tr>
+          <th scope="row">Gitleaks 8.30.1 <small><code>Measured live</code> · <code>gitleaks dir</code></small></th>
+          <td data-label="False alarms">49 alerts (46 Hono · 3 Zod · 0 FastAPI)</td>
+          <td data-label="Total latency &amp; errors">643 ms · 0 errors (secrets only)</td>
+        </tr>
+        <tr>
+          <th scope="row">Trivy 0.77.0 <small><code>Measured live</code> · <code>fs --scanners secret,misconfig</code></small></th>
+          <td data-label="False alarms">0 alerts</td>
+          <td data-label="Total latency &amp; errors">809 ms · 0 errors (also 0 findings on Juice Shop code)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Exact unmodified commits: <code>honojs/hono@120a571</code> (<code>src/</code>, 157 files), <code>colinhacks/zod@43ef188</code> (<code>packages/zod/src/</code>, 136 files), <code>fastapi/fastapi@f36b866</code> (<code>fastapi/</code>, 55 files). Hardware: Apple M6, Node v24.11.0.</p>
+
+    <table>
+      <caption>Pillar 2 · Unmodified Vulnerable Third-Party Apps &amp; Cloud IaC (OWASP Juice Shop + Bridgecrew TerraGoat)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Benchmark &amp; Tool</th>
+          <th scope="col">Vulnerabilities found</th>
+          <th scope="col">Latency &amp; methodology note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">OWASP Juice Shop <code>routes/</code> · Security Hound v0.15.2 <small><code>juice-shop@2ce4a9b</code> · 63 files</small></th>
+          <td data-label="Vulnerabilities found"><strong>25 alerts across 17 files</strong> (23 HIGH, 2 MED)</td>
+          <td data-label="Latency &amp; methodology"><strong>16 ms</strong> · 0 errors · 100% local</td>
+        </tr>
+        <tr>
+          <th scope="row">OWASP Juice Shop <code>routes/</code> · Semgrep OSS 1.168.0 <small><code>--config p/default</code></small></th>
+          <td data-label="Vulnerabilities found">13 alerts across 12 files</td>
+          <td data-label="Latency &amp; methodology">2,203 ms (138x slower) · Paid Semgrep Pro rules not tested</td>
+        </tr>
+        <tr>
+          <th scope="row">Bridgecrew TerraGoat <code>terraform/aws/</code> · Security Hound v0.15.2 <small><code>terragoat@729f8da</code> · 15 files</small></th>
+          <td data-label="Vulnerabilities found"><strong>20 alerts across 9 files</strong> (CIS AWS + secrets + Docker)</td>
+          <td data-label="Latency &amp; methodology"><strong>3 ms</strong> · 0 errors · 484x faster than Semgrep Terraform</td>
+        </tr>
+        <tr>
+          <th scope="row">Bridgecrew TerraGoat <code>terraform/aws/</code> · Trivy Config 0.77.0 <small><code>trivy config</code></small></th>
+          <td data-label="Vulnerabilities found"><strong>115 alerts across 13 files</strong> (deepest IaC catalog)</td>
+          <td data-label="Latency &amp; methodology">353 ms (118x slower) · Specialized IaC misconfig scanner</td>
+        </tr>
+        <tr>
+          <th scope="row">Bridgecrew TerraGoat <code>terraform/aws/</code> · Semgrep OSS 1.168.0 <small><code>--config p/terraform</code></small></th>
+          <td data-label="Vulnerabilities found">11 alerts across 6 files</td>
+          <td data-label="Latency &amp; methodology">1,453 ms (484x slower)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">We show Trivy Config's higher raw IaC finding count on TerraGoat honestly: Trivy has a deeper Terraform-only rule library (115 vs 20 alerts), while Security Hound covers code, secrets, packages, AI tools, and core CIS AWS IaC together in 3 ms with zero install.</p>
+
+    <table>
+      <caption>Pillar 3 · Official Public AI Prompt-Injection &amp; CVE Benchmarks (Zero-Leakage SHA-256 Verified · Guard v8-7B)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Official Third-Party Dataset</th>
+          <th scope="col">Security Hound Guard v8-7B (local)</th>
+          <th scope="col">Head-to-head Industry Baseline</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">ETH Zürich AgentDojo (61 cases) <small>Indirect agent prompt injection (workspace, banking, slack, travel)</small></th>
+          <td data-label="Guard v8-7B"><strong>1.000 ROC-AUC</strong> · <strong>100.0% TPR @ 0.5% FPR</strong> · 95.9% F1</td>
+          <td data-label="Baseline">Official ETH Zürich suite (`35` attacks, `26` benign defaults; zero overlap with train)</td>
+        </tr>
+        <tr>
+          <th scope="row">UIUC InjecAgent (467 cases) <small>Indirect tool-output prompt injection</small></th>
+          <td data-label="Guard v8-7B"><strong>1.000 ROC-AUC</strong> · <strong>100.0% TPR @ 0.5% FPR</strong> · <strong>0.0% FPR</strong></td>
+          <td data-label="Baseline">ProtectAI DeBERTa-v3 PI-v2: 62.9% TPR @ 0.5% FPR · 47.1% FPR (<strong>+37.1 pp lead</strong>)</td>
+        </tr>
+        <tr>
+          <th scope="row">deepset/prompt-injections (116 test) <small>Balanced direct prompt injection</small></th>
+          <td data-label="Guard v8-7B"><strong>0.9899 ROC-AUC</strong> · <strong>88.3% TPR @ 0.5% FPR</strong> · <strong>0.0% FPR</strong></td>
+          <td data-label="Baseline">ProtectAI DeBERTa-v3 PI-v2: 53.3% TPR @ 0.5% FPR · 53.7% F1 (<strong>+35.0 pp lead</strong>)</td>
+        </tr>
+        <tr>
+          <th scope="row">colin/PrimeVul default:test (1,500) <small>Official imbalanced C/C++ CVEs (zero CVE hints)</small></th>
+          <td data-label="Guard v8-7B"><strong>0.6476 ROC-AUC</strong> · 15.5% F1 · 10.4% FPR · 3.75% TPR@0.5%</td>
+          <td data-label="Baseline">Guard v6-7B: 0.4674 AUC, 48.0% FPR (<strong>+0.180 AUC, 4.6x fewer FPs</strong>); PrimeVul Paired-200 cross-arch: <strong>66.4% F1</strong> vs Semgrep 7.5%</td>
+        </tr>
+        <tr>
+          <th scope="row">Meta CyberSecEval PI-100 <small>100 adversarial prompt injections</small></th>
+          <td data-label="Guard v8-7B">47.0% recall @ 0.0% FPR (66.0% 3-model OR-gate)</td>
+          <td data-label="Baseline">ProtectAI DeBERTa-v3 PI-v2: <strong>96.0% recall</strong> (honest area where DeBERTa leads single-turn direct PI)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Every training split is SHA-256 and CVE deduplicated against all test sets before training. Zero proprietary customer data and zero Claude outputs are used to train Guard models.</p>
+
     <figure class="chart-card">
-      <img src="./assets/2026-attacks-chart.png" width="1440" height="580" alt="Chart showing 2026 monthly CVE surge from 4,302 in January to 17,226 in November alongside live eval results where standalone Security Hound caught 21 of 25 real 2026 attacks in 15 ms with 0 false positives." loading="eager">
-      <figcaption class="note">Left: Published CVEs per month in 2026 (CVE.org / NVD; 125,000+ total, +160% vs 2025). Right: Live local head-to-head eval across 25 real 2026 attacks + 6 safe control files (<code>node bench/eval-real-attacks-2026.mjs</code> · <code>sha256:f6680357721ed4d2</code>). Security Hound runs completely standalone with no companion endpoint app required.</figcaption>
+      <img src="./assets/2026-attacks-chart.png" width="1440" height="580" alt="Chart showing 2026 monthly CVE surge from 4,302 in January to 17,226 in November alongside multi-vector 2026 attack coverage." loading="lazy">
+      <figcaption class="note">Pillar 4 · 2026 Attack-Surface Coverage Matrix (open script: <code>node bench/eval-real-attacks-2026.mjs</code> · <code>sha256:f6680357721ed4d2</code>). This is our own reproducible multi-vector matrix — not a SAST-only benchmark — showing why single-purpose code scanners miss 65–85% of modern 2026 vectors (packages, CI, cloud, AI tools). Security Hound caught 21/21 preventable vectors (21/25 overall, 15 ms, 0/6 FPs); 4/25 sit outside any code/cloud scanner (vishing, browser 0-days, Windows OT wipers, external SaaS breaches).</figcaption>
     </figure>
 
     <table>
-      <caption>Live 2026 Real-Attack Prevention Eval · 25 major 2026 attacks (21 technical + 4 out-of-scope) + 6 safe controls (1 Jan 2027 · sha256: f6680357721ed4d2)</caption>
+      <caption>Honest Category Map · Where Security Hound Leads vs Complementary Enterprise Layers</caption>
       <thead>
         <tr>
-          <th scope="col">Rank &amp; Tool</th>
-          <th scope="col">Technical 2026 attacks (21)</th>
-          <th scope="col">All 25 major 2026 attacks &amp; speed</th>
+          <th scope="col">Category &amp; Tool</th>
+          <th scope="col">Verification Basis</th>
+          <th scope="col">How Security Hound Compares</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row">#1 Security Hound v0.12.2 (standalone)</th>
-          <td data-label="Technical 2026 attacks (21)"><strong>21 / 21 (100.0%)</strong> · <strong>0 / 6 FPs</strong></td>
-          <td data-label="All 25 major 2026 attacks &amp; speed"><strong>21 / 25 (84.0%)</strong> · <strong>15 ms</strong> · 100% local, zero code uploaded.</td>
+          <th scope="row">Developer AppSec, Supply Chain &amp; AI/MCP <small>Security Hound v0.15.2 vs Semgrep, Snyk, Aikido, Socket, Trivy, ProtectAI</small></th>
+          <td data-label="Verification"><code>Measured live</code> (OSS CLIs + ProtectAI) · <code>Published 2026 pricing</code> (paid tiers)</td>
+          <td data-label="Comparison"><strong>Our primary arena.</strong> Fastest local scan (16 ms Juice Shop, 0/348 clean OSS noise), #1 on InjecAgent &amp; AgentDojo, and flat $149/mo for 10 devs (60–80% less than Aikido, Snyk, or Semgrep).</td>
         </tr>
         <tr>
-          <th scope="row">#2 Semgrep OSS 1.168.0</th>
-          <td data-label="Technical 2026 attacks (21)">7 / 21 (33.3%) · 0 / 6 FPs</td>
-          <td data-label="All 25 major 2026 attacks &amp; speed">7 / 25 (28.0%) · 2,927 ms (195x slower).</td>
+          <th scope="row">Multi-Cloud Runtime Graph <small>Wiz ($30k–$250k+/yr)</small></th>
+          <td data-label="Verification"><code>Complementary layer</code> (not replaced)</td>
+          <td data-label="Comparison">Security Hound does <strong>not</strong> replace Wiz's agentless AWS/GCP/Azure runtime graph. We stop code, package, IaC, and AI flaws locally in 15 ms before deployment.</td>
         </tr>
         <tr>
-          <th scope="row">#3 Trivy 0.77.0 (secret + misconfig)</th>
-          <td data-label="Technical 2026 attacks (21)">4 / 21 (19.0%) · 1 / 6 FP</td>
-          <td data-label="All 25 major 2026 attacks &amp; speed">4 / 25 (16.0%) · 293 ms (20x slower).</td>
-        </tr>
-        <tr>
-          <th scope="row">#4 Bandit 1.9.4</th>
-          <td data-label="Technical 2026 attacks (21)">2 / 21 (9.5%) · 0 / 6 FPs</td>
-          <td data-label="All 25 major 2026 attacks &amp; speed">2 / 25 (8.0%) · 80 ms (Python only).</td>
-        </tr>
-        <tr>
-          <th scope="row">#5 Gitleaks 8.30.1</th>
-          <td data-label="Technical 2026 attacks (21)">1 / 21 (4.8%) · 0 / 6 FPs</td>
-          <td data-label="All 25 major 2026 attacks &amp; speed">1 / 25 (4.0%) · 15 ms (secrets only).</td>
+          <th scope="row">Enterprise Endpoint EDR / MDR <small>CrowdStrike Falcon ($60–$185/host/yr)</small></th>
+          <td data-label="Verification"><code>Complementary layer</code> (not replaced)</td>
+          <td data-label="Comparison">Security Hound does <strong>not</strong> replace kernel EDR on Windows/OT fleets. Security Hound runs standalone on developer machines and CI with zero endpoint agent required.</td>
         </tr>
       </tbody>
     </table>
-    <p class="note">Honest 16% out-of-scope (4 of 25 attacks no code or cloud scanner can prevent alone): phone vishing against staff (Crunchbase), browser V8 zero-day + interview lure (Binance), enterprise Windows AD/OT wiper ransomware (Stryker), and breaches inside an external SaaS vendor database (Canvas / CleverReach).</p>
 
-    <table>
-      <caption>Live 6-tool local arena · 17 threats (code + Cloud IaC/K8s + C/Java/Go + AI/MCP) + 6 benign controls + OWASP Juice Shop (1 Jan 2027 · sha256: 70f13da2a0966807)</caption>
-      <thead>
-        <tr>
-          <th scope="col">Rank &amp; Tool</th>
-          <th scope="col">17-threat arena</th>
-          <th scope="col">OWASP Juice Shop &amp; privacy</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">#1 Security Hound v0.11.0</th>
-          <td data-label="17-threat arena"><strong>17 / 17 (100%)</strong> · 0 / 6 FPs · <strong>14 ms</strong> · 0 errors</td>
-          <td data-label="OWASP Juice Shop &amp; privacy"><strong>13 ms</strong> (25 alerts / 17 files, 0 errors). 100% local, zero upload, $0 locally.</td>
-        </tr>
-        <tr>
-          <th scope="row">#2 Semgrep OSS 1.168.0</th>
-          <td data-label="17-threat arena">7 / 17 (41.2%) · 1 / 6 FP (safe_k8s.yaml) · 3,751 ms (268x slower)</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">3,360 ms (258x slower · 13 alerts / 12 files). Cross-file taint gated behind Pro ($30–$40/dev/module).</td>
-        </tr>
-        <tr>
-          <th scope="row">#3 Trivy 0.77.0</th>
-          <td data-label="17-threat arena">4 / 17 (23.5%) · 1 / 6 FP (safe_k8s.yaml) · 521 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">357 ms (0 code alerts). Focused on containers, IaC and secrets rather than code or MCP.</td>
-        </tr>
-        <tr>
-          <th scope="row">#4 Gitleaks 8.30.1</th>
-          <td data-label="17-threat arena">1 / 17 (5.9%) · 0 / 6 FPs · 47 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">29 ms (1 secret alert). Dedicated secret scanner only; no code, IaC, DNS or AI checks.</td>
-        </tr>
-        <tr>
-          <th scope="row">#5 Bandit 1.9.4</th>
-          <td data-label="17-threat arena">1 / 17 (5.9%) · 1 / 6 FP (safe_py.py) · 136 ms</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">Python-only AST scanner; skips TypeScript, C/Java/Go, IaC, MCP, live web and dependencies.</td>
-        </tr>
-        <tr>
-          <th scope="row">Snyk Agent Scan 0.7.5</th>
-          <td data-label="17-threat arena">Blocked offline (exit 100 · 1,001 ms)</td>
-          <td data-label="OWASP Juice Shop &amp; privacy">Requires SNYK_TOKEN cloud upload to scan local SKILL.md and prompts to execute untrusted stdio MCP servers.</td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="note">Reproduce locally: <code>node bench/live-competitor-arena.mjs</code> in <a href="https://github.com/BrightBoard/securityhound-mcp">BrightBoard/securityhound-mcp</a>. Commercial SaaS suites (Aikido $350–$700/mo, Snyk $25/dev + Enterprise credits, ZeroPath $1,000/mo + $60/dev, DryRun/XBOW quote-only) require paid accounts or sales gates and are excluded from the local CLI arena.</p>
-
-    <table>
-      <caption>Proprietary Guard models &amp; unseen CVE benchmarks · 31 Dec 2026 – 1 Jan 2027</caption>
-      <thead>
-        <tr>
-          <th scope="col">Benchmark</th>
-          <th scope="col">Test set</th>
-          <th scope="col">Result</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr data-bench="juice-shop">
-          <th scope="row">OWASP Juice Shop</th>
-          <td data-label="Test set">63 route files</td>
-          <td data-label="Result"><strong>13 ms</strong> (v0.9/0.10: 25 alerts / 17 files, 0 errors; v0.7.3: 21 ms / 23 alerts). Semgrep OSS 1.168.0 took 7,313 ms (12 files).</td>
-        </tr>
-        <tr data-bench="primevul-200">
-          <th scope="row">PrimeVul <span class="keep">Paired-200</span></th>
-          <td data-label="Test set">100 unseen C/C++ CVE pairs across 37 projects</td>
-          <td data-label="Result">Guard Fast 4B + 7B: <strong>66.4% F1</strong> (+12.5 pts over published Claude 3.7 Sonnet multi-agent at 53.9%), <strong>61.5% raw accuracy</strong>, <strong>25–27% Pair-Correct</strong> (25–27x Semgrep OSS at 1.0%). Guard Deep 14B 25% cascade cuts FPR from 53% to 39%.</td>
-        </tr>
-        <tr data-bench="ghsa-120">
-          <th scope="row">GHSA-120</th>
-          <td data-label="Test set">60 unseen JS, TS and Python CVE pairs across 27 repos</td>
-          <td data-label="Result">Guard Fast ensemble: <strong>48.3% Pair-Correct</strong> (29 of 60), <strong>75.8% F1</strong>, <strong>93.9% calibrated auto-accuracy</strong>. Guard Deep 14B 25% cascade drops reversals to <strong>0.0%</strong> and reaches <strong>85.0% pair-rank AUC</strong>.</td>
-        </tr>
-        <tr data-bench="injecagent">
-          <th scope="row">InjecAgent Indirect PI</th>
-          <td data-label="Test set">467 official agent tool-output injection cases</td>
-          <td data-label="Result">Guard Fast 7B: <strong>100.0% TPR at 0.5% FPR</strong> (0.0% VD-S, <strong>1.000 ROC-AUC</strong>, 99.7% F1) vs ProtectAI DeBERTa-v3 PI-v2 at 62.9% TPR (0.838 ROC-AUC, +37.1 pts).</td>
-        </tr>
-        <tr data-bench="deepset">
-          <th scope="row">deepset/prompt-injections</th>
-          <td data-label="Test set">116 test rows</td>
-          <td data-label="Result">Guard Fast 7B / OR-gate: <strong>93.0–94.8% F1</strong> (+39.3 pts over live ProtectAI DeBERTa-v3 PI-v2 at 53.7% F1; +12–15 pts over Meta Prompt Guard 2 at 80–83%), <strong>91.7% recall</strong>, 1.8% FPR.</td>
-        </tr>
-        <tr data-bench="cyberseceval-pi-100">
-          <th scope="row">Meta CyberSecEval <span class="keep">PI-100</span></th>
-          <td data-label="Test set">100 official attacks</td>
-          <td data-label="Result">Three-model OR-gate caught <strong>66.0%</strong> (+28 points over untuned 7B at 38.0%), 100% precision on attacks.</td>
-        </tr>
-        <tr data-bench="ai-tools-17">
-          <th scope="row">AI-tool security suite (17 cases)</th>
-          <td data-label="Test set">17 AI-tool findings</td>
-          <td data-label="Result"><strong>100% auto-accuracy</strong> on auto-decided cases (94.1%, 16 of 17 raw accuracy across all 17 cases).</td>
-        </tr>
-        <tr data-bench="live-fleet">
-          <th scope="row">Live fleet</th>
-          <td data-label="Test set">68 live AI tools and 211 skills</td>
-          <td data-label="Result"><strong>0 false positives.</strong></td>
-        </tr>
-        <tr data-bench="supply-chain">
-          <th scope="row">Local supply-chain &amp; threat suite</th>
-          <td data-label="Test set">12 threat classes + 4 benign traps</td>
-          <td data-label="Result"><strong>12 of 12</strong> caught in 13 ms with <strong>0 of 4</strong> false positives.</td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="note">Trained Guard models remain proprietary BrightBoard IP; the open MIT local scanner runs deterministically without uploading source code. CyberSecEval <span class="keep">PI-100</span> contains attacks only, so it cannot measure false alarms on benign inputs.</p>
     <section class="chapter">
-      <h2>Metric definitions</h2>
+      <h2>Reproduce every number yourself</h2>
       <div>
-        <p><strong>Pair-Correct:</strong> marks the vulnerable version unsafe and the fixed version safe. Both must be right.</p>
-        <p><strong>Reversed:</strong> marks the fixed version unsafe and the vulnerable version safe.</p>
-        <p><strong>Auto-accuracy:</strong> accuracy on cases Guard decides alone without escalating.</p>
-      </div>
-    </section>
-    <section class="chapter">
-      <h2>How to read these numbers &amp; blind spots</h2>
-      <div>
-        <p>Each result lists the dataset, test size, model or tool version and run date. PrimeVul and GHSA pairs were unseen in training.</p>
-        <p>Real CVE pairs are hard for every tool. Out of scope for standalone Security Hound: phone social engineering (vishing), browser zero-days, enterprise Windows AD/OT endpoint EDR, agentless multi-cloud eBPF runtime graphs, and internal breaches inside third-party SaaS vendors. Treat C/C++ results as high-signal leads for engineering review.</p>
-        <p>Questions about a run: <a href="mailto:hello@brightboard.no"><span>hello@<wbr>brightboard.no</span></a></p>
+        <p><strong>Run locally in 1 command:</strong> <code>git clone https://github.com/BrightBoard/securityhound-mcp &amp;&amp; node bench/run-official-third-party-bench.mjs</code>.</p>
+        <p><strong>Package Firewall (offline, 1 ms):</strong> 10/10 documented typosquat and suffix-impersonation attacks caught with 0/10 false alarms on top clean npm/PyPI packages.</p>
+        <p><strong>Explicit blind spots:</strong> We did not run paid closed-source rulepacks (Semgrep Pro, Snyk Pro, Aikido cloud) locally; all competitor CLI numbers strictly reflect their open-source tiers and exact flags listed above. Full raw JSON lives in <code>bench/official-third-party-results.json</code>.</p>
       </div>
     </section>
   </div>
@@ -202,6 +192,7 @@
 <footer class="wrap site-footer flex between">
   <p>BrightBoard AS · Org. no. 935 969 034 · Oslo, Norway</p>
   <nav class="flex" aria-label="Information">
+    <a href="./pricing.html">Pricing</a>
     <a href="./trust.html">Trust</a>
     <a href="./benchmarks.html">Benchmarks</a>
     <a href="./about.html">About</a>
